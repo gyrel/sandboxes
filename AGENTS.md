@@ -13,13 +13,33 @@
 ## 2. Go 1.27 и модульность
 
 - Язык: **Go 1.27**; toolchain pin в CI (`GOTOOLCHAIN=local`), версия и digest build image фиксируются.
-- **Один модуль = один отдельный git-репозиторий.** В продукте нет `replace`; локальная разработка нескольких репозиториев — через `go.work` в отдельном workspace-каталоге (не коммитить в релизный корень).
+- **Один модуль = один отдельный git-репозиторий.** В продукте нет `replace`; локальные checkout-ы лежат в `modules/<repo>`, а `modules/go.work` связывает их для разработки. Каталог `modules/` исключён через `.git/info/exclude` и не коммитится в план-репозиторий.
 - Каждый модуль имеет собственный `go.mod`, `go.sum`, semver-теги и CI. Зависимости только на tagged versions; `@latest` запрещён в воспроизводимой сборке.
-- `github.com/klorq/klorq-api` — единственный публичный контракт API/protobuf. Доменные модули не импортируют `internal` друг друга.
-- Направление зависимостей: `cli → api/control`; `control → store/runtime/network/credentials/mcp/oci/environment/agent`; `api` не зависит от control; `guest` не зависит от host keychain/cloud. Циклы запрещены.
-- `go.work` использовать только для локальной разработки; CI собирает модули по тегам без workspace-подмен.
-- Ломающее изменение публичного API = major tag + migration note + contract test. Generated protobuf коммитится с source hash/version.
+- `github.com/KLORQ/sandboxes-api` — единственный публичный контракт API/protobuf/OpenAPI. Доменные модули не импортируют `internal` друг друга.
+- Направление зависимостей: `cli/tui → sandboxes-go-sdk → sandboxes-api`; `daemon → api/core/runtime/gateway`; `api` не зависит от core/daemon/runtime; `guest` не зависит от host keychain/cloud. Циклы запрещены.
+- `modules/go.work` использовать только для локальной разработки; CI собирает модули по тегам без workspace-подмен. Каждый `modules/<repo>` остаётся отдельным git-репозиторием со своим remote.
+- Ломающее изменение публичного API = major tag + migration note + contract test. Generated protobuf/OpenAPI коммитится с source hash/version.
 - Новый модуль добавляется только с owner, назначением, зависимостями, тестами и ADR/PLAN update.
+
+### 2.1 SDK family
+
+- Официальный SDK сейчас один: `sandboxes-go-sdk` для local daemon. CLI/TUI/native UI используют его, а не внутренние пакеты daemon.
+- `sandboxes-go-sdk` зависит только от `sandboxes-api`. Ему запрещено импортировать `core`, `runtime`, `daemon` и принимать решения о policy/security.
+- SDK — это generated raw layer + идиоматичный curated layer. Публичные типы не светят protobuf; для необёрнутых RPC допускается явный `Raw()`.
+- SDK обязан покрывать: auth/token refresh, retries, idempotency, operation wait/watch, stream reconnect, pagination, typed errors, fake client для тестов.
+- Local и cloud SDK — разные контуры. `sandboxes-go-sdk` не тащит tenant/quota/billing; cloud SDK — HTTPS/OpenAPI.
+- Именование: `sandboxes-go-sdk`, `sandboxes-cloud-ts-sdk`, `sandboxes-python-sdk`. Общий `sandboxes-sdk` без языка запрещён.
+- Новый официальный SDK языка добавляется только при реальном потребителе, стабильном spec, conformance suite, CI, docs и release-процессе. Generated/community SDK не считается официальным.
+- При появлении второго SDK обязателен `sandboxes-conformance` с общими fixtures; нельзя копировать поведение руками.
+
+### 2.2 CLI naming and grammar
+
+- Canonical user-facing binary — `ksbx` (Klorq SandBoxes). Репозиторий/модуль остаётся `sandboxes-cli`; binary `sandboxes` не выпускается.
+- `sbx` — сокращение Docker Sandboxes. Мы **не занимаем** это имя: `sbx` допускается только как opt-in compatibility alias, если `command -v sbx` пуст и пользователь явно согласился.
+- Не перезаписывать существующий Docker `sbx`, не менять PATH и не править shell rc без согласия. Для Docker-интеграции использовать отдельный plugin `docker klorq`, не `docker sbx`.
+- Грамматика CLI: `ksbx <verb>`. Основная команда — `ksbx run [agent] [path]`; остальные — `ksbx ls`, `ksbx get`, `ksbx start`, `ksbx stop`, `ksbx rm`, `ksbx exec`.
+- `ksbx run` = create + start + attach; `--detach` завершает после start; workspace по умолчанию — текущий каталог; `--name`, `--template`, `--kit` и аргументы агента после `--`.
+- В документации и примерах использовать `ksbx`; `sbx` показывать только в разделе compatibility alias.
 
 ## 3. Ветки и PR
 
@@ -37,11 +57,10 @@
 Локально и в CI:
 
 ```sh
-gofmt -l .                 # должен быть пустым
+gofmt -l .                     # должен быть пустым
 go vet ./...
-staticcheck ./...
-golangci-lint run ./...    # конфиг в репозитории, не отключать правила без причины
-gosec ./...
+golangci-lint config verify
+golangci-lint run ./...        # strict v2 baseline, не отключать правила без причины
 govulncheck ./...
 go test -race ./...
 go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
@@ -56,7 +75,7 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - Cached test run не считается свежим runtime evidence; сохранять raw output, selected-test count, artifact hashes.
 - Security-изменения требуют отдельного review и evidence; нельзя «починить» тест отключением policy.
 
-`golangci-lint` baseline (адаптировать под версию): `errcheck`, `govet`, `staticcheck`, `ineffassign`, `unused`, `gosec`, `revive`, `misspell`, `bodyclose`, `noctx`, `rowserrcheck`, `sqlclosecheck`, `errorlint`, `nilerr`, `prealloc`, `unconvert`. Не добавлять линтер, который не запускается в CI.
+`golangci-lint` baseline: strict v2-конфиг в каждом репозитории. Включены complexity (`gocyclo`, `cyclop`, `gocognit`, `funlen`, `maintidx`, `nestif`), bug/security (`govet`, `staticcheck`, `errcheck`, `errorlint`, `gosec`, `nilnil`, `nilerr`, `ineffassign`), style (`misspell`, `whitespace`, `unconvert`, `unparam`, `revive`), performance (`prealloc`, `makezero`, `bodyclose`) и practice (`goconst`, `gocritic`, `goprintffuncname`, `nolintlint`, `nakedret`, `dupl`, `dogsled`, `durationcheck`). Порог: `gocyclo/cyclop=15`, `gocognit=20`, `funlen=100/50`, `nestif=4`. Generated-код исключается через `generated: lax`; test-исключения ограничены complexity/errcheck/gosec/dupl. `issues.max-same-issues=0`; `//nolint` только точечно и с причиной.
 
 ## 5. Код и архитектура
 
