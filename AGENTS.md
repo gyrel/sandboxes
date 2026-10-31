@@ -95,7 +95,7 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 
 - Unit/table tests для policy, parsers, path/merge, state machine.
 - Fuzz для config/kit/tar/API framing; сохранять regression seeds.
-- Integration: real VM только на выделенном runner; fake services — по умолчанию.
+- Integration: real VM на выделенном runner или на локальном Mac по явному разрешению пользователя; использовать изолированные временные каталоги и только собственные uniquely named ресурсы с проверяемой очисткой. Fake services — по умолчанию.
 - Contract: одинаковый fixture для Docker baseline и Klorq; нормализовать только random IDs/ports/time.
 - Fault: daemon/gateway/shim/guest kill, disk full, stale PID/socket, interrupted migration, concurrent create/stop/rm, power-loss simulation.
 - Security: positive + negative controls; DNS rebind/TTL, redirect, TLS hostname, wrong-host injection, IPv6/QUIC/DoH bypass, hardlink/symlink races.
