@@ -10,7 +10,7 @@
 
 > The unused gateway `policy.Evaluate` placeholder now always denies when no engine is configured; it is not an authoritative policy-check implementation. CLI `policy check` still simulates stored rules locally and must not be described as a gateway decision. A gateway-backed check and shared enforcement conformance are still required before closing the review finding.
 
-> Release train, 2026-10-31: the nine module PRs were marked ready, merged, and tagged in dependency order. Published releases: API `v0.0.3`, core `v0.0.4`, gateway `v0.0.3`, runtime `v0.0.6`, SDK `v0.0.4`, daemon `v0.0.7`, CLI `v0.0.6`. Each merge produced a green independent `main` CI run; SDK/daemon/CLI were validated against published API/SDK tags with `GOWORK=off`, no `replace` in module manifests. `policy check` was corrected to evaluate a single IPv4 destination and to default an empty rule protocol to TCP, matching gateway enforcement; daemon tests now isolate account logout from host keychain availability, and invalid deny rules are rejected rather than silently dropped. M7 product gates (macOS+Linux suite, SBOM/NOTICE, signatures, upgrade/rollback, independent security review) remain open; module releases are not a full Docker Sandboxes parity claim. Local uncommitted development changes and the local `modules/go.work` development replacements were preserved.
+> Release train, 2026-10-31: the nine module PRs were marked ready, merged, and tagged in dependency order. Published releases: API `v0.0.3`, core `v0.0.4`, gateway `v0.0.3`, runtime `v0.0.6`, SDK `v0.0.4`, daemon `v0.0.7`, CLI `v0.0.6`. Each merge produced a green independent `main` CI run; SDK/daemon/CLI were validated against published API/SDK tags with `GOWORK=off`, no `replace` in module manifests. `policy check` was corrected to evaluate a single IPv4 destination and to default an empty rule protocol to TCP, matching gateway enforcement; daemon tests now isolate account logout from host keychain availability, and invalid deny rules are rejected rather than silently dropped. M7 product gates (macOS+Linux suite, SBOM/NOTICE, signatures, upgrade/rollback, independent security review) remain open; module releases are not a full Docker Sandboxes parity claim. Review cleanup 2026-10-31: локальные незакоммиченные снапшоты в `sandboxes-runtime`, `sandboxes-gateway` и `sandboxes-cli` проверены против `origin/main` и сброшены как полностью перекрытые merge-ами release train (единственное уникальное содержимое — README-заметка TUI — восстановлена в `KLORQ/sandboxes-cli#2`); локальные `main` приведены к `origin/main`; уникальные изменения остались только в `sandboxes-guest` (CI pin, PR `KLORQ/sandboxes-guest#1`). Локальный `modules/go.work` development replacement сохранён.
 
 Дата: 2026-10-30. Статус: **единый исполнимый план**, не отчёт о готовности. Объект исследования: Docker Sandboxes `sbx v0.50.1` на macOS 27.0 ARM64. Консолидированные результаты реверс-инжиниринга: [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md). Правила проекта и агентов: [AGENTS.md](AGENTS.md).
 
@@ -156,7 +156,7 @@ SDK — отдельный продукт, а не «тонкая обёртка
 
 Локальные checkout-ы модулей лежат в `modules/<repo>`; каждый подкаталог — отдельный git-репозиторий. Каталог `modules/` исключён из план-репозитория через `.git/info/exclude`.
 
-На 2026-10-30 `modules/go.work` связывает восемь checkout-ов: `sandboxes-api`, `sandboxes-go-sdk`, `sandboxes-core`, `sandboxes-runtime`, `sandboxes-gateway`, `sandboxes-daemon`, `sandboxes-cli`, `sandboxes-guest`. Это подтверждает только наличие module manifest, не полноту реализации. В `sandboxes-cli` оставалось ранее подготовленное пользователем README-изменение; оно committed в отдельной ветке `feature/L21-cli-tui-dashboard` (commit `c7ea1a3`). TUI dependency и реализация ещё отсутствуют.
+На 2026-10-30 `modules/go.work` связывает восемь checkout-ов: `sandboxes-api`, `sandboxes-go-sdk`, `sandboxes-core`, `sandboxes-runtime`, `sandboxes-gateway`, `sandboxes-daemon`, `sandboxes-cli`, `sandboxes-guest`. Это подтверждает только наличие module manifest, не полноту реализации. Ранее подготовленная README-заметка о TUI-runtime (commit `c7ea1a3`) была потеряна при squash-merge CLI-PR и восстановлена отдельным docs-PR `KLORQ/sandboxes-cli#2` (ветка `docs/L21-tui-runtime-note`). TUI dependency и реализация ещё отсутствуют.
 
 ```go
 go 1.27
@@ -204,20 +204,20 @@ type SandboxInterface interface {
 
 Требования к поверхности: доменные типы SDK не являются protobuf-типами; `Pager` и `Watch` не делают скрытых запросов; `Raw()` явно помечен как менее стабильный; fake-реализация `Client` доступна для тестов CLI/TUI без daemon.
 
-### 5.5 Состояние репозиториев (2026-10-29)
+### 5.5 Состояние репозиториев (2026-10-29, обновлено 2026-10-31)
 
-Все восемь репозиториев созданы в `https://github.com/KLORQ`, **public**, ветка `main`, стартовый тег `v0.0.1`. M1-модули обновлены до `v0.0.2`–`v0.0.4`:
+Все восемь репозиториев созданы в `https://github.com/KLORQ`, **public**, ветка `main`, стартовый тег `v0.0.1`. Release train 2026-10-31: девять модульных PR смержены и протегированы в порядке зависимостей; каждый merge дал зелёный независимый CI на `main`; SDK/daemon/CLI проверены против опубликованных тегов API/SDK с `GOWORK=off`, без `replace`.
 
-| Репозиторий | Состояние |
-|---|---|
-| `KLORQ/sandboxes-api` | protobuf/OpenAPI, generated Go, registry credential RPC, buf drift check, next `v0.0.3` |
-| `KLORQ/sandboxes-go-sdk` | gRPC client, events, typed errors, registry credential service, next `v0.0.4` |
-| `KLORQ/sandboxes-core` | lifecycle, journal ports, reconciliation port, `v0.0.3` |
-| `KLORQ/sandboxes-runtime` | M0 pins/patches + containerd lifecycle + network attach, `v0.0.5` |
-| `KLORQ/sandboxes-gateway` | per-sandbox gvproxy manager, policy config, reload, `v0.0.2` |
-| `KLORQ/sandboxes-daemon` | SQLite, journal, reconcile, watch, gRPC, runtime + gateway wiring, next `v0.0.7` |
-| `KLORQ/sandboxes-cli` | binary `ksbx`; create/ls/get/start/stop/rm/wait/login/logout via SDK, next `v0.0.6` |
-| `KLORQ/sandboxes-guest` | command, guest info types, `v0.0.1` |
+| Репозиторий | Опубликованный тег | Содержание |
+|---|---|---|
+| `KLORQ/sandboxes-api` | `v0.0.3` | protobuf/OpenAPI, generated Go, registry credential RPC, buf drift check |
+| `KLORQ/sandboxes-go-sdk` | `v0.0.4` | gRPC client, events, typed errors, registry credential service, sessions, policy/ports services |
+| `KLORQ/sandboxes-core` | `v0.0.4` | lifecycle, journal ports, reconciliation port, workspace/network metadata |
+| `KLORQ/sandboxes-runtime` | `v0.0.6` | M0 pins/patches + containerd lifecycle + network attach + exec adapters |
+| `KLORQ/sandboxes-gateway` | `v0.0.3` | per-sandbox gvproxy manager, policy config, verified reload ACK, supervisor lease, registryauth primitives |
+| `KLORQ/sandboxes-daemon` | `v0.0.7` | SQLite, journal, reconcile, watch, gRPC, runtime + gateway wiring, exec streams, OAuth/PAT account flow |
+| `KLORQ/sandboxes-cli` | `v0.0.6` | binary `ksbx`: run/create/ls/get/start/stop/rm/wait/exec/cp/ports/policy/prune/diagnose/login/logout/secret/completion |
+| `KLORQ/sandboxes-guest` | `v0.0.1` | command, guest info types |
 
 Во всех репозиториях есть Apache-2.0 `LICENSE`, `.gitignore`, `.golangci.yml`, `Makefile` и CI workflow (`gofmt`, `go vet`, `golangci-lint config verify`, strict `golangci-lint`, `go test -race`, `govulncheck`). Локальный `go.work` живёт в отдельном workspace-каталоге и не коммитится.
 
@@ -247,7 +247,7 @@ type SandboxInterface interface {
 | `govulncheck ./...` | CI-pinned v1.9.0 blocked во всех 8 модулях: DNS не разрешает `vuln.go.dev`; уязвимости не оценены этим запуском |
 | Fuzz smoke | добавлены `sandboxes-runtime/internal/manifest.FuzzParseManifest` (ветка `feature/M0-fuzz-runtime-manifest`) и `sandboxes-api.FuzzCreateRequestWire` (ветка `feature/API-fuzz-protobuf-framing`); CI запускает каждый fuzz target в одном package; 30 s runs pass (273,371 и 2,709,587 executions), без crash; остальные запланированные parser/fuzz targets отсутствуют |
 
-CI follow-up: текущие module workflows читают версию из `go.mod`, но не выставляют `GOTOOLCHAIN=local` и не фиксируют build image digest согласно AGENTS.md. Исправить во всех восьми отдельных репозиториях отдельной веточной серией.
+CI follow-up (закрыт 2026-10-31): все восемь модульных CI теперь пинят Go 1.27.3 с `GOTOOLCHAIN=local` (см. «Toolchain follow-up» ниже; для `sandboxes-guest` — PR `KLORQ/sandboxes-guest#1`). Остаётся открытым: фиксация digest build image согласно AGENTS.md.
 
 Raw check outputs: `/private/tmp/klorq-module-validation-20261030.log`, SHA-256 `802c49771fff794a1dba9aa59b4958294743be097a798f0d6dbe4400b3c278f8`; pinned golangci v2.14.0, tagged mode `/private/tmp/klorq-golangci-2.14-gowork-off-20261030.log`, SHA-256 `5ef685018efd047f3c32c674d6cc8416fc8149db8e99773dfe1cae35853c11ca`; tagged vet `/private/tmp/klorq-vet-gowork-off-20261030.log`, SHA-256 `6e0db55014d6fd1a4ae657cbb69baa4e40cd0d35852f90993fa1e8346415cca9`; govulncheck v1.9.0 `/private/tmp/klorq-govulncheck-1.9-20261030.log`, SHA-256 `098786cec66786295f008f4200408b16bf89c8e82440326e059a436327679337`; final tagged race JSON `/private/tmp/klorq-race-final-20261030.log`, SHA-256 `c918efe5fe4250b672cae4334189592c1c84a18af14511a50c203adbc3f38fa2`; Unix socket probe `/private/tmp/klorq-daemon-socket-probe-20261030.log`, SHA-256 `17ec353fbcfa1357116d0f3d18351855b348638fbc94fd46560e5817375ad4b7`; runtime CI fuzz `/private/tmp/klorq-runtime-ci-fuzz-20261030.log`, SHA-256 `065ac51cc540636caa370c4861605dca3757f11c6743439bfb94efaaaf7f79ee`; API CI fuzz `/private/tmp/klorq-api-ci-fuzz-20261030.log`, SHA-256 `a8fdcab3e5b8e6285168b16ed16c10c8e520ddbce7d4e09ba070110ebb892cdf`; API lint/race/vet/tidy `/private/tmp/klorq-api-checks-20261030.log`, SHA-256 `a41ce1b69d054e4c42dd3963e34c79757ecfb9c9216b16016a2e7a03629c4aa5`. Полный release gate не закрыт: требуется повторить vulnerability scan при доступе к DB, SBOM/license audit и daemon lifecycle/race suite на runner, разрешающем Unix sockets; остальные parser/fuzz targets ещё предстоит добавить по backlog.
 
