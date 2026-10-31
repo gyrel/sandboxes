@@ -48,6 +48,7 @@
 - Одна ветка — одна логическая задача; не смешивать рефакторинг и функциональность без необходимости.
 - PR обязателен: минимум 1 review, green CI, no force-push в `main`, squash merge (или принятый repo policy).
 - PR body: requirement IDs, что изменено, evidence/recipe, риски, cleanup, обратная совместимость, static analysis results.
+- Язык GitHub — английский: все публичные материалы (commit messages, PR, issues, описания, release notes, review-комментарии, тексты релизов) пишутся на английском. Русский допустим только во внутренних плановых документах (PLAN.md, docs/REVERSE-ENGINEERING.md).
 - Перед PR — rebase на актуальный `main`; конфликты решать в ветке, не в main.
 - Коммиты: императивный заголовок, тело с «почему», ссылки на ID; без секретов и больших бинарников.
 - Release tag только из `main` после M7 gates; hotfix — отдельная ветка и PR.
