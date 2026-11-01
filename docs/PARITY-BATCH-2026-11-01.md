@@ -14,7 +14,7 @@ at the end.
 | runtime | `v0.0.13` | domain rule input, DNS-bound gvproxy policy, nerdbox 128-layer patch/build scripts |
 | SDK | `v0.0.10` | global policy and service-secret clients |
 | daemon | `v0.0.21` | settings, global policy live reapply, keychain service secrets, exec-time env refs, mathutil NOTICE |
-| CLI | `v0.0.24` | domain/filesystem policy, settings, attach, kit seeds, service secrets, dsh, env refs, daemon status, reset |
+| CLI | `v0.0.25` | domain/filesystem policy incl. `--deny-write`, settings, attach, kit seeds, service secrets, dsh, env refs, daemon status, reset |
 
 ## What works
 
@@ -103,7 +103,7 @@ contract. This is a documented gap, not full metadata parity.
 Directory: `/private/tmp/ksbx-parity-batch-evidence.HvMGrH`
 (`/private/tmp/ksbx-parity-evidence-path`).
 
-Manifest SHA-256: `96d1eed869c9fbec1a530a513b2e099295ff958483535346855dde2be37c16dd`.
+Manifest SHA-256: `3c46427d6ed1b95096081f7c812e9ba3efdd230f6e96f2f47bf3c3a3712d5643`.
 
 Files: `d2-domain-live.log`, `dsh-live.log`, `dsh-index.html`,
 `secrets-keychain.log`, `multilayer-13-live.log`, `runtime-build-*.log`,
@@ -138,7 +138,7 @@ signing/notarization, clean-room rebuild and upgrade/rollback are still open.
 ## Still open
 
 1. D4 host proxy (no guest env exposure), OAuth service secrets, `--ref`/`--command`.
-2. D2 filesystem/HTTP policy rules, IPv6 CIDRs, domain SNI/Host binding against
+2. D2 HTTP policy, IPv6 CIDRs, domain SNI/Host binding; global filesystem rules against
    direct-IP reuse of an allowed address, DoH/DoT/QUIC matrix.
 3. D5 kits from OCI, signatures, MCP; other agents. Host-side workspace seed is implemented.
 4. P-39 `template`, `volume`, `env`, `daemon`, `mcp`, TUI, cloud move/TTL.

@@ -1457,7 +1457,8 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
 
 - **Filesystem policy v1 (CLI v0.0.21):** `policy ls` reports read and
   read/write/deny workspace rules with stable IDs; `policy check filesystem`
-  evaluates the mount boundary. Subpath/global filesystem rules remain open.
+  evaluates the mount boundary; `--deny-write PATH` installs a read-only
+  subpath mount. Global filesystem rules remain open.
 - **D2 network policy v2 (partial full scope):** domain/wildcard/glob rules,
   global+sandbox scope, stable `rule_id`, rich JSON/YAML, deny-wins, live
   reapply. Domain enforcement is DNS-bound in patched gvproxy: matching names
@@ -1486,7 +1487,7 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
   setuid/setgid; ownership/xattrs/times/sparse/links/specials dropped).
 
 Evidence: `/private/tmp/ksbx-parity-batch-evidence.*`, manifest
-`96d1eed869c9fbec1a530a513b2e099295ff958483535346855dde2be37c16dd`.
+`3c46427d6ed1b95096081f7c812e9ba3efdd230f6e96f2f47bf3c3a3712d5643`.
 All eight modules passed race/vet/strict lint with published-tag dependencies.
 
 M7 progress: internal security review `docs/SECURITY-REVIEW-2026-11-01.md`;
