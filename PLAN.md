@@ -1455,6 +1455,9 @@ P-37 limits: [docs/P-37-CP-METADATA.md](docs/P-37-CP-METADATA.md).
 Реализовано и выпущено: API `v0.0.9`, core `v0.0.8`, gateway `v0.0.6`,
 runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
 
+- **Filesystem policy v1 (CLI v0.0.21):** `policy ls` reports read and
+  read/write/deny workspace rules with stable IDs; `policy check filesystem`
+  evaluates the mount boundary. Subpath/global filesystem rules remain open.
 - **D2 network policy v2 (partial full scope):** domain/wildcard/glob rules,
   global+sandbox scope, stable `rule_id`, rich JSON/YAML, deny-wins, live
   reapply. Domain enforcement is DNS-bound in patched gvproxy: matching names
@@ -1482,7 +1485,7 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
   setuid/setgid; ownership/xattrs/times/sparse/links/specials dropped).
 
 Evidence: `/private/tmp/ksbx-parity-batch-evidence.*`, manifest
-`dd0b3b2c557bbeee8aff4dbb473153c78626cc26fb9d67248b82aedaafb67cbf`.
+`a119689446564d8a12437522395b07bcc1d9e725239deb38168b7be79da1ed32`.
 All eight modules passed race/vet/strict lint with published-tag dependencies.
 
 Остаётся до полного parity: D4 injection/OAuth/ref-command, D2
