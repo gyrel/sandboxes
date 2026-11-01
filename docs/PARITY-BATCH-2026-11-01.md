@@ -13,7 +13,7 @@ at the end.
 | gateway | `v0.0.6` | domain-aware policy; DNS upstream required for domain rules |
 | runtime | `v0.0.13` | domain rule input, DNS-bound gvproxy policy, nerdbox 128-layer patch/build scripts |
 | SDK | `v0.0.10` | global policy and service-secret clients |
-| daemon | `v0.0.20` | settings, global policy live reapply, keychain service secrets, exec-time env refs |
+| daemon | `v0.0.21` | settings, global policy live reapply, keychain service secrets, exec-time env refs, mathutil NOTICE |
 | CLI | `v0.0.23` | domain/filesystem policy, settings, attach, kit with host-side seeds, service secrets, dsh, env refs, daemon status |
 
 ## What works
@@ -131,8 +131,8 @@ tags; no `replace` and no `@latest`.
 `docs/SECURITY-REVIEW-2026-11-01.md` records the internal D4/D6/gateway review.
 `govulncheck` (GOWORK=off) reported no reachable vulnerabilities for all eight
 modules. CycloneDX SBOMs and `go-licenses` reports are under
-`<evidence>/sbom/`. `modernc.org/mathutil` is the only `Unknown` license and is
-upstream BSD-3-Clause; its NOTICE remains a manual task. Independent review,
+`<evidence>/sbom/`. `modernc.org/mathutil` is still reported `Unknown` by the scanner, but its
+upstream BSD-3-Clause text is now recorded in the daemon NOTICE (v0.0.21). Independent review,
 signing/notarization, clean-room rebuild and upgrade/rollback are still open.
 
 ## Still open

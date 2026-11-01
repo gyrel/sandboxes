@@ -71,8 +71,9 @@ Residual risks:
 
 `govulncheck` (GOWORK=off) reported no reachable vulnerabilities for all eight
 modules. CycloneDX SBOMs and `go-licenses` reports were generated for every
-module. The only `Unknown` license is `modernc.org/mathutil`, whose upstream
-license is BSD-3-Clause and still needs a manual NOTICE entry.
+module. `go-licenses` still reports `modernc.org/mathutil` as `Unknown` because
+it misses the upstream LICENSE file; the BSD-3-Clause text is now recorded
+manually in the daemon NOTICE (daemon v0.0.21).
 
 Not closed: signed/notarized release artifacts, clean-room rootfs rebuild,
 reproducible-build digest comparison, upgrade/rollback, and independent review.

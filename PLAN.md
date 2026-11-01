@@ -1491,7 +1491,8 @@ All eight modules passed race/vet/strict lint with published-tag dependencies.
 
 M7 progress: internal security review `docs/SECURITY-REVIEW-2026-11-01.md`;
 `govulncheck` clean for all eight modules; CycloneDX SBOM and license reports
-stored in evidence. Independent review, signing/notarization, clean-room
+stored in evidence; `modernc.org/mathutil` BSD-3-Clause NOTICE added in daemon
+v0.0.21. Independent review, signing/notarization, clean-room
 rebuild, reproducible digest comparison and upgrade/rollback remain open.
 
 Остаётся до полного parity: D4 injection/OAuth/ref-command, D2
