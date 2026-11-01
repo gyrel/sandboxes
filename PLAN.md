@@ -1811,7 +1811,7 @@ metadata. Реальный credential повторно читается из key
 применяется только broker-ом и немедленно обновляется/отзывается в активных
 broker-ах при secret set/rm. Перед каждым запросом broker проверяет sandbox
 network policy; host DNS обязан разрешать только публичные unicast адреса с TLS
-hostname verification. CLI передаёт proxy reference для подготовки канала,
+hostname verification. HTTP method/path/query scopes пока не ограничиваются; request body имеет лимит 64 MiB, response body общего size cap не имеет, отдельный audit log отсутствует. CLI передаёт proxy reference для подготовки канала,
 daemon удаляет его до runtime env и на exec подставляет placeholder + provider
 base URL. Начальная реализация ограничивает sandbox одним service и образами с
 `/bin/sh`; runtime/daemon/CLI изменения и тесты написаны, прошли `make check/test/lint/vuln` в `GOWORK=off`, runtime fuzz smoke 30s и Linux ARM64 helper cross-build; live owned-VM acceptance, cross-VM negative test, remote CI/review и independent review ещё не сделаны. Пока эти gates не пройдены, parity остаётся partial, не pass.
