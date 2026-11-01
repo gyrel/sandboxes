@@ -123,7 +123,7 @@ where safe; no security weakening without an explicit decision.
 - [x] **P-36 prune output**: `--dry-run` renders `Would remove N stopped sandboxes:` with a SANDBOX/AGENT/STOPPED/WORKSPACE table; the confirmed prune renders `Removed N stopped sandboxes:` with the same table. Live verified.
 - [x] **P-37 cp metadata**: documented and tested sanitize contract (payload and permission bits preserved, setuid/setgid stripped; ownership/xattrs/times/sparse/links/specials dropped). See `docs/P-37-CP-METADATA.md`; not full metadata parity.
 - [~] **P-38 secret surface**: service `set/ls/rm/import` and registry credentials share one host-keychain surface. `--ref`/`--command`/`--oauth` and guest injection are explicitly unsupported.
-- [~] **P-39 missing command families**: `attach`, `settings`, `kit` (local) and service-secret commands are released. `move/ttl/daemon/mcp/reset/template/tui/volume/env/setup/skills` remain open; cloud commands stay blocked without a tenant.
+- [~] **P-39 missing command families**: `attach`, `settings`, `kit` (local), service-secret commands and `daemon status` are released; cloud/UI families fail closed with an explicit reason. Functional `move/ttl/mcp/reset/template/tui/volume/env/setup/skills` remain open; cloud commands stay blocked without a tenant.
 
 ## Verification recipe
 

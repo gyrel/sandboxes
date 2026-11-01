@@ -1485,7 +1485,7 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
   setuid/setgid; ownership/xattrs/times/sparse/links/specials dropped).
 
 Evidence: `/private/tmp/ksbx-parity-batch-evidence.*`, manifest
-`a119689446564d8a12437522395b07bcc1d9e725239deb38168b7be79da1ed32`.
+`86e4575af9fe2cc8a9ccd31c0490675cc9190cec327dcf9a36fabd8caca839d9`.
 All eight modules passed race/vet/strict lint with published-tag dependencies.
 
 Остаётся до полного parity: D4 injection/OAuth/ref-command, D2
