@@ -251,7 +251,7 @@ CI follow-up (закрыт 2026-10-31): все восемь модульных C
 
 Raw check outputs: `/private/tmp/klorq-module-validation-20261030.log`, SHA-256 `802c49771fff794a1dba9aa59b4958294743be097a798f0d6dbe4400b3c278f8`; pinned golangci v2.14.0, tagged mode `/private/tmp/klorq-golangci-2.14-gowork-off-20261030.log`, SHA-256 `5ef685018efd047f3c32c674d6cc8416fc8149db8e99773dfe1cae35853c11ca`; tagged vet `/private/tmp/klorq-vet-gowork-off-20261030.log`, SHA-256 `6e0db55014d6fd1a4ae657cbb69baa4e40cd0d35852f90993fa1e8346415cca9`; govulncheck v1.9.0 `/private/tmp/klorq-govulncheck-1.9-20261030.log`, SHA-256 `098786cec66786295f008f4200408b16bf89c8e82440326e059a436327679337`; final tagged race JSON `/private/tmp/klorq-race-final-20261030.log`, SHA-256 `c918efe5fe4250b672cae4334189592c1c84a18af14511a50c203adbc3f38fa2`; Unix socket probe `/private/tmp/klorq-daemon-socket-probe-20261030.log`, SHA-256 `17ec353fbcfa1357116d0f3d18351855b348638fbc94fd46560e5817375ad4b7`; runtime CI fuzz `/private/tmp/klorq-runtime-ci-fuzz-20261030.log`, SHA-256 `065ac51cc540636caa370c4861605dca3757f11c6743439bfb94efaaaf7f79ee`; API CI fuzz `/private/tmp/klorq-api-ci-fuzz-20261030.log`, SHA-256 `a8fdcab3e5b8e6285168b16ed16c10c8e520ddbce7d4e09ba070110ebb892cdf`; API lint/race/vet/tidy `/private/tmp/klorq-api-checks-20261030.log`, SHA-256 `a41ce1b69d054e4c42dd3963e34c79757ecfb9c9216b16016a2e7a03629c4aa5`. Полный release gate не закрыт: требуется повторить vulnerability scan при доступе к DB, SBOM/license audit и daemon lifecycle/race suite на runner, разрешающем Unix sockets; остальные parser/fuzz targets ещё предстоит добавить по backlog.
 
-Tagged `go mod verify` raw output: `/private/tmp/klorq-mod-verify-gowork-off-20261030.log`, SHA-256 `dd0b3b2c557bbeee8aff4dbb473153c78626cc26fb9d67248b82aedaafb67cbf`.
+Tagged `go mod verify` raw output: `/private/tmp/klorq-mod-verify-gowork-off-20261030.log`, SHA-256 `4361867ffcaa52eefaccd5b36965a45e09425aeecdfb234fd394f394dc6feec6`.
 
 ### 5.6 M1 vertical slice (2026-10-29)
 
@@ -1482,7 +1482,7 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
   setuid/setgid; ownership/xattrs/times/sparse/links/specials dropped).
 
 Evidence: `/private/tmp/ksbx-parity-batch-evidence.*`, manifest
-`5a40d2f73251528a936200ebb25397637b8797038bef865ea04f87107a5f8cd5`.
+`dd0b3b2c557bbeee8aff4dbb473153c78626cc26fb9d67248b82aedaafb67cbf`.
 All eight modules passed race/vet/strict lint with published-tag dependencies.
 
 Остаётся до полного parity: D4 injection/OAuth/ref-command, D2
