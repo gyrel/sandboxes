@@ -365,5 +365,9 @@ policy-check fix (single IPv4 destination; empty protocol defaults to TCP).
   DNS upstream changes and existing gateway consumers require a daemon restart;
   new sandboxes consume profile/resource/volume overrides at create time.
 - Service secrets are host-keychain-only and indexed without values. There is
-  no guest injection or MITM proxy yet, so this is storage parity, not D4
-  runtime parity.
+  no guest injection in the released build, so this is storage parity, not D4
+  runtime parity. Branches `feature/P-04-enable-secret-proxy` (daemon),
+  `feature/P-04-mount-proxy-helper` (runtime), and
+  `feature/P-04-enable-secret-proxy-cli` (CLI) implement the host-backed path;
+  the local CI-equivalent verification run passed; runtime parity remains
+  unproven until owned-VM acceptance and independent security review pass.

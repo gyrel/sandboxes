@@ -41,7 +41,7 @@
 | Docker Engine в Klorq guest | implemented (security review open) | Docker 29.9.2, overlayfs on a 10 GiB ext4 `/var/lib/docker`; auto label profile and capability set documented in §16.4; live `docker run hello-world`; independent security review remains open. |
 | Registry pulls/auth в microVM | absent/blocked | host-side credential exchange primitives exist but have no guest/network integration; gateway rejects unsupported domain rules; private pulls unsupported, registry DNS under default-deny unproven |
 | Docker baseline | observed pass | 29.7.2 overlayfs; pull/run/build/compose; no host socket |
-| Secrets | partial | registry credentials and service secrets are host-keychain-only with non-secret indexes and sandbox cleanup; registry auth is not verified and service-secret guest injection/proxying is not implemented |
+| Secrets | partial; P-04 implementation in review prep | released daemon remains host-keychain-only/fail-closed; feature branches add per-VM proxy start-path and env contract; local CI-equivalent checks pass, while owned-VM acceptance, independent security review, remote CI/review and release remain pending |
 | Install and account sign-in | partial | Docker distributes an installable macOS package; `ksbx login` supports Docker device OAuth and validated `--username`/`--password-stdin` PAT login, with `ksbx logout` handling owned local credentials. Klorq has a local workspace dev bundle, but no released installer; live Docker authorization/browser parity is unverified. |
 | OAuth/MCP/clone/templates/kits/env/agents/TUI | absent | план ниже |
 | L7/IPv6/DNS/TLS/QUIC bypass | absent | security gate open |
@@ -1789,9 +1789,32 @@ v0.0.18 (патч nerdbox shim: аннотация `io.klorq.proxy`, порт ч
 per-VM токен, инъекция секрета, стриминг; guest helper: loopback→vsock,
 токен, отказ CONNECT, `/dev/vsock` из `/proc/misc`). Тесты покрывают
 инъекцию секрета, path/method, 403 на неверный токен.
-`${proxy:service}` **остаётся fail-closed**: нет start-path (создание
-broker/токена, монтирование и запуск helper) и env-контракта. Evidence
+В опубликованных версиях `${proxy:service}` **остаётся fail-closed**. Рабочие ветки ниже добавляют start-path и env-контракт, но до verification/live acceptance/review/release это не считается реализованной parity. Evidence
 shim: `/private/tmp/ksbx-proxy-channel-evidence.462ff6f0`.
+
+**Follow-up P-04 broker socket hardening, 2026-11-02 (implementation locally verified; release pending).** В daemon branch
+`feature/P-04-enable-secret-proxy` broker больше не удаляет существующий путь
+перед `net.Listen`: требует абсолютный Unix-socket path короче 104 байт,
+реальный приватный каталог, его owner UID должен совпадать с daemon euid, и
+отсутствие уже существующего объекта. Добавлены
+регрессионные тесты на сохранность существующего файла и отказ для каталога с
+правами доступа группы/остальных. Эти изменения прошли итоговый CI-equivalent прогон вместе с тремя модулями; они не выпущены и сами по себе не закрывают P-04.
+
+**Реализация `${proxy:service}` в feature branches прошла локальный CI-equivalent прогон.** Вместо
+token-файла helper запрашивает 32-byte token через bootstrap route на своём
+уникальном per-VM vsock→Unix-сокете при каждом запросе. Token остаётся в памяти
+daemon и helper; нигде не записывается в argv/env/SQLite/host-файл. Broker
+socket создаётся только в коротком приватном каталоге owner daemon UID, существующий
+путь не удаляется. Runtime монтирует статический Linux ARM64 helper read-only и
+запускает его init-командой; service name — единственное сохраняемое proxy
+metadata. Реальный credential повторно читается из keychain на Create/Start,
+применяется только broker-ом и немедленно обновляется/отзывается в активных
+broker-ах при secret set/rm. Перед каждым запросом broker проверяет sandbox
+network policy; host DNS обязан разрешать только публичные unicast адреса с TLS
+hostname verification. CLI передаёт proxy reference для подготовки канала,
+daemon удаляет его до runtime env и на exec подставляет placeholder + provider
+base URL. Начальная реализация ограничивает sandbox одним service и образами с
+`/bin/sh`; runtime/daemon/CLI изменения и тесты написаны, прошли `make check/test/lint/vuln` в `GOWORK=off`, runtime fuzz smoke 30s и Linux ARM64 helper cross-build; live owned-VM acceptance, cross-VM negative test, remote CI/review и independent review ещё не сделаны. Пока эти gates не пройдены, parity остаётся partial, не pass.
 
 **Create failure cleanup, 2026-11-02.** runtime v0.0.17
 (PR KLORQ/sandboxes-runtime#17) и daemon v0.0.28: если `ctr run` создал
