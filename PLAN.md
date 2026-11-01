@@ -38,10 +38,10 @@
 | Mountless/direct workspace + cp | implemented subset | E2E; fresh Docker baseline mountless recheck |
 | IPv4 TCP/UDP egress policy, revision, audit, revoke | implemented (PoC gateway) | gateway v2 evidence |
 | TCP publish create-time | implemented | manual/E2E |
-| Docker Engine в Klorq guest | partial/blocked | `docker info` 28.5.2 vfs cgroupfs; nested `unshare` blocked. Unsafe cgroup/capability patch removed from runtime manifest; no supported privileged workload profile yet. |
+| Docker Engine в Klorq guest | implemented (security review open) | Docker 29.9.2, overlayfs on a 10 GiB ext4 `/var/lib/docker`; auto label profile and capability set documented in §16.4; live `docker run hello-world`; independent security review remains open. |
 | Registry pulls/auth в microVM | absent/blocked | host-side credential exchange primitives exist but have no guest/network integration; gateway rejects unsupported domain rules; private pulls unsupported, registry DNS under default-deny unproven |
 | Docker baseline | observed pass | 29.7.2 overlayfs; pull/run/build/compose; no host socket |
-| Registry credentials | partial | `ksbx secret set/ls/rm --registry`, non-secret SQLite index, sandbox-scoped cleanup on rm, daemon keychain RPC; values stay host-side, but registry auth is not verified and sandbox pulls remain disabled |
+| Secrets | partial | registry credentials and service secrets are host-keychain-only with non-secret indexes and sandbox cleanup; registry auth is not verified and service-secret guest injection/proxying is not implemented |
 | Install and account sign-in | partial | Docker distributes an installable macOS package; `ksbx login` supports Docker device OAuth and validated `--username`/`--password-stdin` PAT login, with `ksbx logout` handling owned local credentials. Klorq has a local workspace dev bundle, but no released installer; live Docker authorization/browser parity is unverified. |
 | OAuth/MCP/clone/templates/kits/env/agents/TUI | absent | план ниже |
 | L7/IPv6/DNS/TLS/QUIC bypass | absent | security gate open |
@@ -1480,7 +1480,7 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
   setuid/setgid; ownership/xattrs/times/sparse/links/specials dropped).
 
 Evidence: `/private/tmp/ksbx-parity-batch-evidence.*`, manifest
-`20841927ac8d437d2c4c6f04a896b2185d25c64b113651ec08672540778b07ac`.
+`5a40d2f73251528a936200ebb25397637b8797038bef865ea04f87107a5f8cd5`.
 All eight modules passed race/vet/strict lint with published-tag dependencies.
 
 Остаётся до полного parity: D4 injection/OAuth/ref-command, D2

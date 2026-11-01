@@ -96,15 +96,16 @@ contract. This is a documented gap, not full metadata parity.
 
 ## Evidence
 
-Directory: `/private/tmp/ksbx-parity-batch-evidence.<suffix>` (path recorded in
-`/private/tmp/ksbx-parity-evidence-path`).
+Directory: `/private/tmp/ksbx-parity-batch-evidence.HvMGrH`
+(`/private/tmp/ksbx-parity-evidence-path`).
 
-Manifest SHA-256: `20841927ac8d437d2c4c6f04a896b2185d25c64b113651ec08672540778b07ac`.
+Manifest SHA-256: `5a40d2f73251528a936200ebb25397637b8797038bef865ea04f87107a5f8cd5`.
 
 Files: `d2-domain-live.log`, `dsh-live.log`, `dsh-index.html`,
 `secrets-keychain.log`, `multilayer-13-live.log`, `runtime-build-*.log`,
 `gvproxy-tests.log`, per-module `*-tests.log`, `released-tag-*.log`
-(13-layer, domain policy, public dsh UI, kit run), `kit-inspect.log`,
+(13-layer, domain policy, public dsh UI, kit run, service secrets),
+`kit-inspect.log`,
 released `ksbx`/`sandboxesd` binaries and `binary-hashes.txt`.
 
 Selected binary hashes:
