@@ -1,14 +1,30 @@
 # Klorq: финальный план и Go-реализация
 
-Дата: 2026-10-29. Статус: **единый исполнимый план**, не отчёт о готовности. Объект исследования: Docker Sandboxes `sbx v0.50.1` на macOS 27.0 ARM64. Консолидированные результаты реверс-инжиниринга: [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md). Правила проекта и агентов: [AGENTS.md](AGENTS.md).
+> Security review follow-up: host-to-guest copies whose source is identified inside a workspace now use an `os.Root`-anchored traversal; hard-linked files and absolute symlinks in this path are rejected. A local concurrent symlink-swap test, CLI command race tests, vet and strict lint passed; cross-platform and broader adversarial validation remain open. Live policy changes persist desired rules and unknown state before reload; a reported reload failure attempts to stop the VM and gateway. The gateway supervisor watches an owner lease; the patched gvproxy independently watches a supervisor lease. Local macOS live tests passed for normal lifecycle/reload, owner kill, supervisor kill while the owner remained alive, and rejection of the older gvproxy binary. Runtime, gateway and daemon race tests, vet and strict lint passed in the local workspace. The previously failing upstream DNS tests now use a controlled resolver and ephemeral port; 39/39 Ginkgo cases and three additional DNS tests passed under `-race`. This validates fixture-based forwarding, not external system DNS. `GOWORK=off` gateway tests passed, but daemon compilation failed: its tagged core/runtime/API dependencies do not contain the uncommitted workspace changes and go.sum is incomplete. Full VM fault injection, cross-platform behavior, tagged module releases and independent security review remain open. Do not treat either security gate as closed.
+
+> Raw evidence: `/tmp/klorq-lease-review.Z9bO8N/live-tests.log` SHA-256 `4d24d14bf04b559b6c3bc47a2c7d8e4347a3200e74ef529744af839f8588bc5f`; `upstream-tests.log` SHA-256 `aaa3cbcdc793433079d107654336d2ae71092207a3fcd2c9b1bc9642a4db2e3a`; `daemon-independent-tests.log` SHA-256 `1e767010c95d3de15301b19d4a0805c7c0f48a8b3e01bf10e0bce4393daf0ea7`. The experiment used owned short-lived gateway processes, not a VM.
+
+> DNS recheck: `/tmp/klorq-dns-review.w8aQBn/dns-verbose.log` SHA-256 `37785883ab88e3630364587b2c19ad9565daa35e3734fea2d8d19237d4ef0e62`; combined upstream race output `upstream-race.log` SHA-256 `579dde12eb06b3b91ee2796d1fe8d08494b1d41bacd4add08844f225aca80cb4`. The source patch and manifest hash were updated; the DNS fixture uses documentation addresses and no external lookup.
+
+> Review follow-up: `cp` uses nonblocking source opens on supported Unix platforms and rejects special files, including a FIFO reached through a followed symlink. Fresh CLI race suite, vet and strict lint passed; Linux ARM64 cross-build passed. Selected test count 1, raw `/tmp/ksbx-review-fifo-20261031.log`, SHA-256 `1ea0ae966960fa248dfb3be23b6c7eeba459910a588ccc5f6ec2d5f1a38e919d`. Policy mutations use a new atomic RPC under the sandbox lifecycle gate; the legacy full-replacement RPC is rejected. One concurrent revoke/add race test passed; raw `/tmp/ksbx-atomic-policy-review.log`, SHA-256 `84fd299fcebc4a1319eafe761f9a8f38410e0260fe9d578d3fd899dacfb0f2ce`. API, daemon, CLI and SDK race, vet and strict lint passed. SDK conversion rejects invalid network fields instead of truncating or dropping a deny rule; selected test output `/tmp/ksbx-sdk-conversion-review.log`, SHA-256 `5b208fccd6c9bbab962d92a7509a1a92a830f69e799681bbbf8dcda7ac4791e4`. Atomic policy migration is a breaking contract change requiring major-version release and independent security review. Enforcement/diagnostic conformance remains open.
+
+> The unused gateway `policy.Evaluate` placeholder now always denies when no engine is configured; it is not an authoritative policy-check implementation. CLI `policy check` still simulates stored rules locally and must not be described as a gateway decision. A gateway-backed check and shared enforcement conformance are still required before closing the review finding.
+
+> Release train, 2026-10-31: the nine module PRs were marked ready, merged, and tagged in dependency order. Published releases: API `v0.0.3`, core `v0.0.4`, gateway `v0.0.3`, runtime `v0.0.6`, SDK `v0.0.4`, daemon `v0.0.7`, CLI `v0.0.6`. Each merge produced a green independent `main` CI run; SDK/daemon/CLI were validated against published API/SDK tags with `GOWORK=off`, no `replace` in module manifests. `policy check` was corrected to evaluate a single IPv4 destination and to default an empty rule protocol to TCP, matching gateway enforcement; daemon tests now isolate account logout from host keychain availability, and invalid deny rules are rejected rather than silently dropped. M7 product gates (macOS+Linux suite, SBOM/NOTICE, signatures, upgrade/rollback, independent security review) remain open; module releases are not a full Docker Sandboxes parity claim. Review cleanup 2026-10-31: локальные незакоммиченные снапшоты в `sandboxes-runtime`, `sandboxes-gateway` и `sandboxes-cli` проверены против `origin/main` и сброшены как полностью перекрытые merge-ами release train (единственное уникальное содержимое — README-заметка TUI — восстановлена в `KLORQ/sandboxes-cli#2`); локальные `main` приведены к `origin/main`; уникальные изменения остались только в `sandboxes-guest` (CI pin, PR `KLORQ/sandboxes-guest#1`). Локальный `modules/go.work` development replacement сохранён.
+
+Дата: 2026-10-30. Статус: **единый исполнимый план**, не отчёт о готовности. Объект исследования: Docker Sandboxes `sbx v0.50.1` на macOS 27.0 ARM64. Консолидированные результаты реверс-инжиниринга: [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md). Правила проекта и агентов: [AGENTS.md](AGENTS.md).
 
 Разрешение владельца задачи на изучение установленной версии, использование результатов в Klorq и распространение Klorq зафиксировано в этом плане. Ограничения: не извлекать и не публиковать чужие секреты/персональные данные, не копировать проприетарный код или брендинг, использовать synthetic credentials и контролируемые endpoints.
 
+**Цель продукта: Klorq — функциональный клон Docker Sandboxes без запланированных различий в пользовательском поведении.** Сценарии, грамматика, значения по умолчанию, ограничения, ошибки, состояния и lifecycle должны совпадать с документированным и проверенным `sbx` на соответствующей платформе и версии. Согласованное имя нашей команды — `ksbx` вместо `sbx`. Проприетарный код и брендинг не копируем; внутреннюю архитектуру реализуем самостоятельно. Совместимость заявляем только после одинаковых проверок на одной платформе. Все текущие расхождения — незавершённые требования, а не целевые особенности Klorq.
+
 ## 1. Что считается готовым
 
-«Полный перенос» — покрытие **всех документированных пользовательских возможностей** Docker Sandboxes в local, cloud и governance scopes, кроме заведомо ошибочного поведения и проприетарных внутренностей. Для каждого требования ведутся три независимых статуса:
+«Полный перенос» — покрытие **всех документированных пользовательских возможностей и наблюдаемого поведения** Docker Sandboxes в local, cloud и governance scopes. Проприетарные внутренности не копируются; подтверждённые дефекты baseline документируются и сравниваются отдельно, без автоматического исключения из оценки совместимости. Для каждого требования ведутся три независимых статуса:
 
-- `research`: `documented` | `observed` | `unknown` | `intentional-difference` | `documented-defect`
+Требования `AGENTS.md` к изоляции и approval остаются обязательными: если доказанное поведение `sbx` с ними конфликтует, фиксируем блокирующее противоречие и получаем решение по security-контракту; расхождение остаётся открытым и не становится принятой особенностью. Исторические PoC и прежние проектные предпочтения не подтверждают совместимость нового модульного продукта.
+
+- `research`: `documented` | `observed` | `unknown` | `documented-defect`
 - `implementation`: `absent` | `partial` | `implemented`
 - `validation`: `not-run` | `pass` | `fail` | `blocked`
 
@@ -22,17 +38,20 @@
 | Mountless/direct workspace + cp | implemented subset | E2E; fresh Docker baseline mountless recheck |
 | IPv4 TCP/UDP egress policy, revision, audit, revoke | implemented (PoC gateway) | gateway v2 evidence |
 | TCP publish create-time | implemented | manual/E2E |
-| Docker Engine в Klorq guest | partial | `docker info` 28.5.2 vfs cgroupfs; nested run/build/compose blocked |
+| Docker Engine в Klorq guest | implemented (security review open) | Docker 29.9.2, overlayfs on a 10 GiB ext4 `/var/lib/docker`; auto label profile and capability set documented in §16.4; live `docker run hello-world`; independent security review remains open. |
+| Registry pulls/auth в microVM | absent/blocked | host-side credential exchange primitives exist but have no guest/network integration; gateway rejects unsupported domain rules; private pulls unsupported, registry DNS under default-deny unproven |
 | Docker baseline | observed pass | 29.7.2 overlayfs; pull/run/build/compose; no host socket |
-| Secrets/OAuth/MCP/clone/templates/kits/env/agents/TUI | absent | план ниже |
+| Secrets | partial | registry credentials and service secrets are host-keychain-only with non-secret indexes and sandbox cleanup; registry auth is not verified and service-secret guest injection/proxying is not implemented |
+| Install and account sign-in | partial | Docker distributes an installable macOS package; `ksbx login` supports Docker device OAuth and validated `--username`/`--password-stdin` PAT login, with `ksbx logout` handling owned local credentials. Klorq has a local workspace dev bundle, but no released installer; live Docker authorization/browser parity is unverified. |
+| OAuth/MCP/clone/templates/kits/env/agents/TUI | absent | план ниже |
 | L7/IPv6/DNS/TLS/QUIC bypass | absent | security gate open |
 | Cloud/governance/audit/RBAC | absent/blocked | нет tenant/budget |
 
-Ключевое различие: Docker baseline в cached `docker/sandbox-templates:codex-docker` полностью прошёл `docker info`, `pull`, `run`, `build`, `compose version`; это **не** доказывает, что Klorq guest engine это умеет. В Klorq остаются cgroup/capabilities/unshare и registry path.
+Ключевое различие: Docker baseline в cached `docker/sandbox-templates:codex-docker` полностью прошёл `docker info`, `pull`, `run`, `build`, `compose version`; это **не** доказывает, что Klorq guest engine это умеет. В Klorq остаются cgroup/capabilities/unshare, registry DNS/policy и credential broker.
 
 ## 3. Пробелы, которые план обязан закрыть
 
-1. Klorq nested Docker: capabilities/crun, `unshare`, overlay/iptables/bridge или явный vfs/no-network profile, registry через policy.
+1. Klorq nested Docker: capabilities/crun, `unshare`, storage/network profile и registry через policy. Целевой пользовательский default — как у проверенного `sbx`; unsafe patch удалён. Guest-scoped profile, доказательство минимальных capabilities и negative isolation tests необходимы до включения совместимого поведения.
 2. Durable control plane: daemon, SQLite, operation journal, reconcile, idempotency, crash recovery; текущий JSON+flock этого не даёт.
 3. Credentials: keychain, sentinel proxy, TLS/redirect/DNS binding, OAuth/PKCE/refresh/revoke, registry auth; host-only guarantee только для поддерживаемых механизмов.
 4. MCP: remote/local stdio/OCI, static/dynamic, OAuth/headers, policy/revoke, host process lifecycle, SSRF.
@@ -48,7 +67,7 @@
 ## 4. Целевая архитектура
 
 ```text
-CLI/TUI (cobra/bubbletea)
+CLI/TUI (Cobra + tcell v3; dashboard is a separate client view)
   │ local gRPC over Unix socket / named pipe
   ▼
 klorqd (control plane)
@@ -73,49 +92,350 @@ Host trust boundary: VM, host gateway/proxy, keychain, MCP stdio, lifecycle hook
 
 Требование: **один модуль = один отдельный git-репозиторий**. В продукте нет `replace`; локальная разработка нескольких репозиториев использует `go.work` в отдельном workspace-каталоге (не в релизном корне), CI собирает по semver-тегам. Каждый модуль имеет `go 1.27` и pinned toolchain; зависимости фиксируются в `go.mod/go.sum`, лицензии — в SBOM.
 
+### 5.1 Базовые модули
+
+Восемь модулей на старте. Всё остальное — пакеты внутри них, пока не появится отдельная граница деплоя, trust boundary или релизного цикла.
+
 | Репозиторий/модуль | Ответственность | Зависит от |
 |---|---|---|
-| `github.com/klorq/klorq-api` | protobuf, generated Go, version/capability, typed errors | только protobuf/runtime |
-| `github.com/klorq/klorq-store` | SQLite migrations, transactions, leases, audit spool | api |
-| `github.com/klorq/klorq-runtime` | Backend interface, containerd client, nerdbox adapter, VM lifecycle | api |
-| `github.com/klorq/klorq-network` | policy compiler, DNS, dialer, HTTP/CONNECT/TLS proxy, ports | api |
-| `github.com/klorq/klorq-credentials` | keychain, secret providers, OAuth, injection broker | api, network |
-| `github.com/klorq/klorq-mcp` | registry, gateway, transports, policies, revoke | api, credentials, network |
-| `github.com/klorq/klorq-oci` | images, templates, kit v1/v2/v3, signatures/provenance | api, runtime |
-| `github.com/klorq/klorq-environment` | sbxenv schema, plan/apply, approvals, owned resources | api, store, oci |
-| `github.com/klorq/klorq-agent` | 11 agent adapters, launch/config/auth contracts | api, oci |
-| `github.com/klorq/klorq-skills` | shared skills store, import/update modes | api |
-| `github.com/klorq/klorq-control` | daemon, operations, reconciler, API server | store, runtime, network, credentials, mcp, oci, environment, agent |
-| `github.com/klorq/klorq-cli` | CLI/TUI, completion, JSON/YAML, diagnostics | api/control client |
-| `github.com/klorq/klorq-guest` | guest init/agent, exec/PTY/files, Docker bootstrap | api (guest subset) |
-| `github.com/klorq/klorq-cloud-api` | cloud client/SDK, auth, pagination/idempotency | api |
-| `github.com/klorq/klorq-cloud` | cloud control plane, scheduler/worker, tenancy, quota/billing | cloud-api, store |
-| `github.com/klorq/klorq-governance` | org/team policy distribution, Cedar/subset, audit query/SIEM | api, network, mcp, store |
-| `github.com/klorq/klorq-testkit` | fake DNS/HTTP/TLS/OAuth/MCP/registry, contract runner | api |
+| `github.com/KLORQ/sandboxes-api` | protobuf, OpenAPI, generated Go, version/capability, typed errors. Только контракт, без бизнес-логики. | protobuf/runtime |
+| `github.com/KLORQ/sandboxes-go-sdk` | официальный Go SDK: typed sub-clients, auth, retries, idempotency, operations/wait, streams, pagination, fake client. | api |
+| `github.com/KLORQ/sandboxes-core` | домен и сценарии: lifecycle, state machine, operation journal, workspace rules, policy model, порты. Без SQLite/containerd/HTTP/os/exec. | api |
+| `github.com/KLORQ/sandboxes-runtime` | containerd/nerdbox, VM lifecycle, workspace mounts, OCI images, templates, kits. Реализует порты core. | api, core |
+| `github.com/KLORQ/sandboxes-gateway` | policy enforcement, DNS, TCP/UDP, HTTP/CONNECT/TLS, audit, revoke; отдельный процесс. На старте здесь же credential injection. | api, core |
+| `github.com/KLORQ/sandboxes-daemon` | composition root: локальный gRPC API, SQLite/migrations, operation journal, reconciler, супервизор, MCP. Секретов в открытом виде не хранит. | api, core, runtime, gateway |
+| `github.com/KLORQ/sandboxes-cli` | binary `ksbx`: CLI + TUI, `ksbx run`, completion, JSON/YAML, diagnostics. Только через Go SDK. | go-sdk |
+| `github.com/KLORQ/sandboxes-guest` | guest init/agent, exec/PTY, files, Docker bootstrap. | api (guest subset) |
 
 Правила зависимостей:
 
-- `api` не зависит от control/runtime/store.
-- `control` — единственная точка сборки доменных сервисов; не циклические импорты.
-- `cli` не импортирует внутренние пакеты сервисов, только API/SDK.
+- `api` не зависит от SDK/core/daemon/runtime.
+- `go-sdk` зависит только от `api`; не импортирует `core`, `runtime`, `daemon` и не содержит бизнес-логики.
+- `core` определяет порты; `runtime` и `gateway` их реализуют. `core` не импортирует адаптеры.
+- `daemon` — единственная точка сборки доменных сервисов; циклы запрещены.
+- `cli`/TUI используют только `sandboxes-go-sdk`, не внутренние пакеты daemon.
 - `guest` не импортирует host-only keychain/cloud.
+- TUI runtime: **`github.com/gdamore/tcell/v3`**, фиксировать стабильный release tag. Не использовать Bubble Tea. Виджеты/dashboard реализовать в `sandboxes-cli` как тонкий rendering/input слой над SDK; не добавлять второй control plane. Проверить Linux/macOS/Windows terminal behavior и accessibility в conformance. `github.com/rivo/tview` не выбран: его release page отмечает v0.42 как alpha; `tcell` даёт прямой зрелый terminal runtime и не навязывает framework/event model.
 - Один модуль не «знает» о другом через `internal`; публичные контракты только в `api` или явно версионированных пакетах.
+- SQLite store, credentials/keychain, MCP и OCI/templates/kits на старте — пакеты внутри `daemon`/`gateway`/`runtime`, а не отдельные репозитории.
 - Ломающие изменения = major tag; совместимость проверяется generated API и contract tests.
 
-Локальный `go.work` (пример, не коммитить в продукт):
+### 5.2 SDK family: правила и границы
+
+SDK — отдельный продукт, а не «тонкая обёртка над gRPC». Ориентиры: Docker публикует OpenAPI и один официальный TypeScript SDK для cloud, остальные языки используют REST; NVIDIA OpenShell генерирует несколько SDK из protobuf, добавляет curated-слой и testkit. Klorq использует гибрид: **local — Go SDK, cloud — OpenAPI + TypeScript SDK, остальные языки — по спросу**.
+
+Обязательные правила:
+
+1. **Один source of truth.** `sandboxes-api` содержит `proto/local/v1`, `proto/guest/v1`, `openapi/cloud/v1.yaml` и generated Go. Generated-код не редактируется руками; CI проверяет отсутствие drift.
+2. **Два слоя.** Generated raw client + идиоматичный curated SDK. Публичный API SDK не светит protobuf-типы; для необёрнутых RPC есть явный `Raw()`/`raw` escape hatch.
+3. **Только клиент.** SDK делает auth/token refresh, retries, idempotency, operation wait/watch, stream reconnect, pagination, typed errors, fake client. Он не принимает решений о policy, не ходит в SQLite/containerd/keychain и не дублирует домен.
+4. **Dogfooding.** CLI/TUI и future native UI обязаны использовать `sandboxes-go-sdk`; если SDK неудобен CLI, он неудобен внешнему пользователю.
+5. **Local и cloud раздельно.** `sandboxes-go-sdk` — local daemon (gRPC/Unix socket). Cloud SDK — отдельный контур (HTTPS/OpenAPI); не тащить tenant/quota/billing в локальный клиент.
+6. **Версионирование.** SDK semver, проверка API version/capabilities, совместимость с daemon/cloud, migration note при breaking change, отдельный release workflow.
+7. **Уровни поддержки.** Tier 1: Go сейчас, TypeScript для cloud позже. Tier 2: Python/другие generated-клиенты по спросу. Tier 3: community. Официальный SDK = codegen + tests + docs + release + поддержка.
+8. **Новый SDK только по trigger.** Реальный потребитель + стабильный spec + conformance suite. Не создавать язык «на всякий случай».
+9. **Именование.** `sandboxes-go-sdk`, `sandboxes-cloud-ts-sdk`, `sandboxes-python-sdk`. Общий `sandboxes-sdk` без языка запрещён, иначе непонятно, local это или cloud.
+10. **Conformance.** При появлении второго SDK — `sandboxes-conformance` с общими fixtures: create, exec stream, errors, pagination, auth, files, policy. Каждый SDK проходит один и тот же набор против fake gateway.
+
+Позже, по явному trigger:
+
+| Репозиторий | Trigger |
+|---|---|
+| `sandboxes-cloud-ts-sdk` | web UI / editor integrations / M8 |
+| `sandboxes-cloud-go-sdk` | публичный Go-клиент к cloud, автоматизация |
+| `sandboxes-python-sdk` | реальный Python-потребитель, Tier 2 |
+| `sandboxes-conformance` | появился второй официальный SDK |
+| `sandboxes-cloud` | M8, отдельный control plane |
+| `sandboxes-governance` | M9, org policy/audit |
+| `sandboxes-credentials` | credential broker стал отдельным процессом/релизом |
+| `sandboxes-mcp` | MCP gateway стал отдельным сервисом |
+| `sandboxes-store` | появился второй потребитель SQLite |
+| `sandboxes-testkit` | fixtures нужны трём и более репозиториям |
+
+### 5.3 Локальный `go.work` (`modules/`)
+
+Локальные checkout-ы модулей лежат в `modules/<repo>`; каждый подкаталог — отдельный git-репозиторий. Каталог `modules/` исключён из план-репозитория через `.git/info/exclude`.
+
+На 2026-10-30 `modules/go.work` связывает восемь checkout-ов: `sandboxes-api`, `sandboxes-go-sdk`, `sandboxes-core`, `sandboxes-runtime`, `sandboxes-gateway`, `sandboxes-daemon`, `sandboxes-cli`, `sandboxes-guest`. Это подтверждает только наличие module manifest, не полноту реализации. Ранее подготовленная README-заметка о TUI-runtime (commit `c7ea1a3`) была потеряна при squash-merge CLI-PR и восстановлена отдельным docs-PR `KLORQ/sandboxes-cli#2` (ветка `docs/L21-tui-runtime-note`). TUI dependency и реализация ещё отсутствуют.
 
 ```go
 go 1.27
 
 use (
-    ../klorq-api
-    ../klorq-store
-    ../klorq-runtime
-    ../klorq-network
-    ../klorq-control
-    ../klorq-cli
+    ./sandboxes-api
+    ./sandboxes-go-sdk
+    ./sandboxes-core
+    ./sandboxes-runtime
+    ./sandboxes-gateway
+    ./sandboxes-daemon
+    ./sandboxes-cli
+    ./sandboxes-guest
 )
 ```
+
+### 5.4 Публичная поверхность Go SDK
+
+```go
+package sandboxes
+
+type Client interface {
+    Sandboxes() SandboxInterface
+    Operations() OperationInterface
+    Exec() ExecInterface
+    Files() FileInterface
+    Policy() PolicyInterface
+    Raw() RawClient // escape hatch для RPC без curated-обёртки
+    Close() error
+}
+
+type SandboxInterface interface {
+    Create(ctx context.Context, req CreateRequest, opts ...RequestOption) (*Operation, error)
+    Get(ctx context.Context, id string) (*Sandbox, error)
+    List(ctx context.Context, opts ListOptions) *Pager[Sandbox]
+    Watch(ctx context.Context, opts WatchOptions) (Watch[Sandbox], error)
+    Delete(ctx context.Context, id string) (*Operation, error)
+}
+
+// Использование:
+// sdk, err := sandboxes.New(sandboxes.Config{Socket: path})
+// op, err := sdk.Sandboxes().Create(ctx, sandboxes.CreateRequest{Name: "dev"})
+// sb, err := sdk.Operations().Wait(ctx, op.ID)
+```
+
+Требования к поверхности: доменные типы SDK не являются protobuf-типами; `Pager` и `Watch` не делают скрытых запросов; `Raw()` явно помечен как менее стабильный; fake-реализация `Client` доступна для тестов CLI/TUI без daemon.
+
+### 5.5 Состояние репозиториев (2026-10-29, обновлено 2026-10-31)
+
+Все восемь репозиториев созданы в `https://github.com/KLORQ`, **public**, ветка `main`, стартовый тег `v0.0.1`. Release train 2026-10-31: девять модульных PR смержены и протегированы в порядке зависимостей; каждый merge дал зелёный независимый CI на `main`; SDK/daemon/CLI проверены против опубликованных тегов API/SDK с `GOWORK=off`, без `replace`.
+
+| Репозиторий | Опубликованный тег | Содержание |
+|---|---|---|
+| `KLORQ/sandboxes-api` | `v0.0.3` | protobuf/OpenAPI, generated Go, registry credential RPC, buf drift check |
+| `KLORQ/sandboxes-go-sdk` | `v0.0.4` | gRPC client, events, typed errors, registry credential service, sessions, policy/ports services |
+| `KLORQ/sandboxes-core` | `v0.0.4` | lifecycle, journal ports, reconciliation port, workspace/network metadata |
+| `KLORQ/sandboxes-runtime` | `v0.0.6` | M0 pins/patches + containerd lifecycle + network attach + exec adapters |
+| `KLORQ/sandboxes-gateway` | `v0.0.3` | per-sandbox gvproxy manager, policy config, verified reload ACK, supervisor lease, registryauth primitives |
+| `KLORQ/sandboxes-daemon` | `v0.0.7` | SQLite, journal, reconcile, watch, gRPC, runtime + gateway wiring, exec streams, OAuth/PAT account flow |
+| `KLORQ/sandboxes-cli` | `v0.0.6` | binary `ksbx`: run/create/ls/get/start/stop/rm/wait/exec/cp/ports/policy/prune/diagnose/login/logout/secret/completion |
+| `KLORQ/sandboxes-guest` | `v0.0.1` | command, guest info types |
+
+Во всех репозиториях есть Apache-2.0 `LICENSE`, `.gitignore`, `.golangci.yml`, `Makefile` и CI workflow (`gofmt`, `go vet`, `golangci-lint config verify`, strict `golangci-lint`, `go test -race`, `govulncheck`). Локальный `go.work` живёт в отдельном workspace-каталоге и не коммитится.
+
+Состояние на 2026-10-30:
+
+- Все восемь репозиториев public; commit author email переписан на GitHub noreply.
+- GitHub Actions зелёный для всех восьми модулей; CI проверяет `gofmt`, `go vet`, `go test -race`, strict `golangci-lint`, `govulncheck`, buf contract drift.
+- Branch rulesets активны: PR required, status check `go`, запрещены force-push и deletion. Required approvals пока `0`, пока нет второго maintainer.
+- `govulncheck` закреплён на `v1.9.0`; `buf`/protoc plugins закреплены в API workflow.
+- Local module checkouts лежат в `modules/` и не коммитятся в план-репозиторий.
+
+### 5.5.1 Локальная проверка восьми модулей (2026-10-30)
+
+Среда: Go 1.27.0 darwin/arm64, golangci-lint 2.14.0 и govulncheck 1.9.0 (CI-pinned); Go/tool caches перенесены в `/private/tmp`, dependencies использовались из локального proxy cache; доступ к vulnerability DB заблокирован DNS.
+
+| Проверка | Результат |
+|---|---|
+| `gofmt -l .`, `go vet ./...` | pass для всех 8 модулей; vet перепроверен с `GOWORK=off` |
+| `golangci-lint config verify`, `golangci-lint run ./...` | pass для всех 8 на pinned v2.14.0 с `GOWORK=off`: 0 issues |
+| `go test -race -count=1 ./...` | актуальное состояние всех 8 модулей, `GOWORK=off`: 51 test pass, 1 daemon test blocked окружением: `TestRunStartsAndStops` не получил Unix socket; retry с `TMPDIR=/private/tmp` также не прошёл, probe подтвердил `bind: operation not permitted`; остальные daemon packages pass |
+| `go mod tidy -diff`, `go list -m all`, `go build ./...` | pass для всех 8, включая повторный tagged dependency path с `GOWORK=off`; после tidy correction в `sandboxes-daemon`, которая находится локально в ветке `fix/M1-daemon-module-tidy`, без commit |
+| `go mod verify` | all modules verified для всех 8 с `GOWORK=off` |
+| `buf lint`, `buf generate`, `git diff --exit-code -- gen/go` в `sandboxes-api` | pass, generated drift отсутствует |
+| CLI smoke | `ksbx help` и `ksbx version` pass (`0.0.5`), daemon не требуется |
+| `make runtime-verify` | pass: pinned runtime manifest и patch hashes проверены |
+| SBOM/license audit | не запускался: `syft`, `go-licenses`, `cyclonedx-gomod` не установлены; release gate остаётся открытым |
+| `govulncheck ./...` | CI-pinned v1.9.0 blocked во всех 8 модулях: DNS не разрешает `vuln.go.dev`; уязвимости не оценены этим запуском |
+| Fuzz smoke | добавлены `sandboxes-runtime/internal/manifest.FuzzParseManifest` (ветка `feature/M0-fuzz-runtime-manifest`) и `sandboxes-api.FuzzCreateRequestWire` (ветка `feature/API-fuzz-protobuf-framing`); CI запускает каждый fuzz target в одном package; 30 s runs pass (273,371 и 2,709,587 executions), без crash; остальные запланированные parser/fuzz targets отсутствуют |
+
+CI follow-up (закрыт 2026-10-31): все восемь модульных CI теперь пинят Go 1.27.3 с `GOTOOLCHAIN=local` (см. «Toolchain follow-up» ниже; для `sandboxes-guest` — PR `KLORQ/sandboxes-guest#1`). Остаётся открытым: фиксация digest build image согласно AGENTS.md.
+
+Raw check outputs: `/private/tmp/klorq-module-validation-20261030.log`, SHA-256 `802c49771fff794a1dba9aa59b4958294743be097a798f0d6dbe4400b3c278f8`; pinned golangci v2.14.0, tagged mode `/private/tmp/klorq-golangci-2.14-gowork-off-20261030.log`, SHA-256 `5ef685018efd047f3c32c674d6cc8416fc8149db8e99773dfe1cae35853c11ca`; tagged vet `/private/tmp/klorq-vet-gowork-off-20261030.log`, SHA-256 `6e0db55014d6fd1a4ae657cbb69baa4e40cd0d35852f90993fa1e8346415cca9`; govulncheck v1.9.0 `/private/tmp/klorq-govulncheck-1.9-20261030.log`, SHA-256 `098786cec66786295f008f4200408b16bf89c8e82440326e059a436327679337`; final tagged race JSON `/private/tmp/klorq-race-final-20261030.log`, SHA-256 `c918efe5fe4250b672cae4334189592c1c84a18af14511a50c203adbc3f38fa2`; Unix socket probe `/private/tmp/klorq-daemon-socket-probe-20261030.log`, SHA-256 `17ec353fbcfa1357116d0f3d18351855b348638fbc94fd46560e5817375ad4b7`; runtime CI fuzz `/private/tmp/klorq-runtime-ci-fuzz-20261030.log`, SHA-256 `065ac51cc540636caa370c4861605dca3757f11c6743439bfb94efaaaf7f79ee`; API CI fuzz `/private/tmp/klorq-api-ci-fuzz-20261030.log`, SHA-256 `a8fdcab3e5b8e6285168b16ed16c10c8e520ddbce7d4e09ba070110ebb892cdf`; API lint/race/vet/tidy `/private/tmp/klorq-api-checks-20261030.log`, SHA-256 `a41ce1b69d054e4c42dd3963e34c79757ecfb9c9216b16016a2e7a03629c4aa5`. Полный release gate не закрыт: требуется повторить vulnerability scan при доступе к DB, SBOM/license audit и daemon lifecycle/race suite на runner, разрешающем Unix sockets; остальные parser/fuzz targets ещё предстоит добавить по backlog.
+
+Tagged `go mod verify` raw output: `/private/tmp/klorq-mod-verify-gowork-off-20261030.log`, SHA-256 `4361867ffcaa52eefaccd5b36965a45e09425aeecdfb234fd394f394dc6feec6`.
+
+### 5.6 M1 vertical slice (2026-10-29)
+
+Сделано в пяти репозиториях через feature-ветки и PR:
+
+| Репозиторий | Что добавлено |
+|---|---|
+| `sandboxes-api` | local/guest protobuf, generated Go, buf lint/generate drift check, gRPC/protobuf pins |
+| `sandboxes-core` | sandbox/operation persistence ports, operation invariants, journal transitions, unfinished-operation query |
+| `sandboxes-go-sdk` | gRPC Unix-socket client, domain mapping, pagination, typed errors, operation wait, event stream, bufconn tests |
+| `sandboxes-daemon` | SQLite migrations/store, atomic sandbox+operation writes, service, gRPC server, Unix socket lifecycle, startup reconcile, watch stream |
+| `sandboxes-cli` | create/ls/get/start/stop/rm/wait commands via SDK |
+
+Local end-to-end scenario прошёл на macOS ARM64:
+
+```text
+create dev           -> operation done, sandbox stopped
+ls                   -> one sandbox
+start <id>           -> sandbox running, generation 2
+stop <id>            -> sandbox stopped
+rm <id>              -> sandbox deleted
+get <deleted id>     -> not_found, exit 1
+```
+
+Это **не** M1 complete: reconcile и watch добавлены, но ещё нет exec/PTY, runtime adapter, полной crash-matrix и recovery на каждом checkpoint. Runtime/gateway/guest пока остаются скелетами.
+
+Pre-release проверки на 2026-10-29 прошли для всех восьми модулей с `GOWORK=off`: `gofmt`, `go mod tidy` без diff, `go vet`, `go test -race`, `go build`, `golangci-lint`, `govulncheck`. E2E: create/start → kill -9 daemon → restart → state `unknown`, затем force delete. GitHub Actions для всех восьми модулей прошёл успешно.
+
+M2.1: в `sandboxes-runtime/ctr` добавлен первый lifecycle adapter — pinned `ctr`, image pull, detached nerdbox run, task start/stop/delete, workspace bind mount. `Capabilities.Network=false`, exec/PTY/snapshots/GPU пока отсутствуют; это осознанный bridge до gateway/Go-client этапов. Команда сборки покрыта unit-тестами, live VM test ещё не добавлен.
+
+M2.2: `sandboxes-daemon` принимает optional `runtime.Backend`; с `--containerd` create/start/stop/delete вызывают runtime adapter, без него остаётся state-only control plane. Добавлены флаги `--ctr`, `--runtime`, `--snapshotter`, `--image`, `--fifo-dir`; lifecycle с fake backend покрыт тестом. Gateway/NIC, exec/PTY и live VM E2E ещё не подключены; state-only E2E продолжает проходить.
+
+M2.3: `sandboxes-gateway` получил `Manager` на один sandbox: default-deny YAML, audit path, revision reload через SIGHUP, TCP forwards, deterministic MAC и nerdbox network annotations. `runtime.Network` пробрасывает gateway attachment в `ctr` adapter; `Capabilities.Network=true` только при наличии gateway. `sandboxes-daemon` принимает `--gvproxy`, `--run-dir`, `--dns-upstream` и использует default-deny adapter. Config/adapter tests проходят; live gvproxy/VM E2E ещё не запускался, потому что в среде нет patched `gvproxy`.
+
+M2.3.1 lifecycle fault handling: runtime creation no longer treats a failed container listing as absence. Stop checks task state and propagates inspection, signal and delete errors; delete checks whether the task exists before deleting the container, so a task already removed by stop does not prevent container cleanup. Daemon force-delete retains the sandbox record on runtime deletion failure and allows a later retry. Local fake-runtime/ctr tests, race, vet and strict lint pass; live containerd/VM validation and concurrency/crash recovery remain open. The legacy exported boolean inspection helpers still cannot represent errors and must not be used for lifecycle decisions.
+
+M2.3.2 cleanup: a failed persistence step after runtime creation now runs bounded cleanup independently of request cancellation and returns any cleanup error. Runtime network rollback after failed create/start likewise uses a bounded non-cancelled context and returns cleanup failures. A fresh isolated macOS state-only CLI/daemon smoke test passed create/list/start/get/stop/remove and verified that its own daemon socket was removed. It did not start a VM or exercise containerd; crash-safe orphan recovery is still absent.
+
+M2.3.3: `ksbx stop --grace` now reaches the runtime through the existing API field instead of being ignored. Zero selects five seconds; SDK rounds positive fractional seconds up, and SDK/daemon reject durations outside 0–3600 seconds. SDK and daemon race, vet and strict lint pass with fake gRPC/runtime controls; this does not establish actual guest termination timing.
+
+M2.3.4: the task-list parser was checked against containerd v2.4.2 source (`cmd/ctr/commands/tasks/list.go`, module sum `h1:p6Qg+xbEz8lvwdhHDx0U469xENvp4LgGBx+E7djXkGw=`): `ctr tasks ls` emits `TASK PID STATUS`. This is a source compatibility check, not a live VM test. Bearer challenge fuzzing passed 30 seconds on Go 1.27.3 (5,667,043 executions); it does not prove registry or gateway parity.
+
+M1 idempotency increment: within one daemon process, concurrent create requests with the same name or non-empty key are serialized without holding a SQLite transaction across VM I/O. Repeating the same effective name/image/workspace returns the original operation; a different request or reuse after sandbox deletion is a conflict. An existing name is rejected before runtime creation. Fixed stripes bound memory but may serialize unrelated requests. Startup holds a nonblocking OS lock on a regular non-symlink `daemon.lock` in the state directory before opening SQLite; a two-process macOS smoke test verified exclusion and reacquisition after shutdown. This coordinates cooperating daemons using the same lock file, but is not protection against adversarial lock-file or directory replacement, and it does not make create crash-safe: runtime creation still precedes the persisted operation. Tests use fake runtime and SQLite; full journal/reconcile work remains open.
+
+M1 lifecycle increment: start/stop/delete for the same sandbox are serialized within a daemon using bounded stripes, and canceled waiters do not reach runtime. If a runtime operation or subsequent persistence fails, daemon attempts to persist `unknown` with a generic error using a bounded independent context; if that write fails both errors are returned. Deleting a potentially running/unknown sandbox requires force. Fake-runtime race tests cover stop/delete ordering and cancellation. Abrupt process loss between runtime changes and state persistence still needs a durable operation journal and full recovery matrix.
+
+M1 shutdown increment: on cancellation the gRPC server attempts graceful shutdown, then forcibly closes active connections after two seconds. A local macOS race test kept a watch stream open, verified shutdown completed and checked removal of the owned socket. This does not prove cleanup of a non-cooperative runtime or guest process.
+
+M1 cleanup increment: gateway-manager cleanup is bounded, occurs before the daemon releases its state lock, and failures are returned instead of silently discarded. A synthetic cleanup failure test confirms both error propagation and lock ordering. Cleanup remains best effort if the operating system refuses to stop a managed process; a durable recovery journal is not yet implemented.
+
+### Docker blockers — security hardening in progress
+
+**M2.4 Docker workload profile:** безопасность: небезопасный nerdbox cgroup/capability patch удалён из manifest. Nested Docker пока blocked; профиль потребует guest-only cgroup namespace/subtree и доказанного минимального набора capabilities. После security review профиль должен обеспечивать тот же пользовательский default, что проверенный `sbx`; временное ручное включение при разработке не считается parity. Acceptance: default как baseline, `unshare`, nested `docker load/run/build/compose`, negative test доступа к чужим cgroups, store persistence, no host socket.
+
+**M3.1 registry path and credentials:** gateway fail-closed отклоняет `Domain` policy (текущий gvproxy patch поддерживает только CIDR), пустой/невалидный CIDR и неподдерживаемый protocol. В `sandboxes-gateway/registryauth` добавлен и протестирован parser Bearer challenge: HTTPS-only realm, exact host/path allowlist, запрет userinfo/query/fragment, duplicate parameter rejection. Добавлены `ksbx login/logout`: пароль идёт через скрытый TTY prompt либо stdin, daemon кладёт scoped запись в OS keychain и не пишет secret в SQLite/log/response; login пока не проверяет учётку и не включает guest pulls. Для контракта требуются последовательные публикации `sandboxes-api v0.0.3` → `sandboxes-go-sdk v0.0.4` → daemon/CLI tags; локально workspace tests используют текущие checkout-ы. Следующий этап: enforcement доменов с защитой прямых-IP/TLS-host обходов; затем controlled Registry v2 verification и host-only broker. Docker Hub contract — отдельная `ksbx login` запись; другие registries — host-only/all-sandboxes/sandbox scope. Секреты не монтировать и не передавать через guest env/argv. Acceptance: controlled fake Registry v2 + HTTPS challenge, public/private pull positive controls, unconfigured registry/realm negative controls, cross-sandbox isolation and revoke, audit without credentials.
+
+M3.1.1 verification: API buf lint/generate/source-hash test, SDK/CLI registry RPC tests, daemon vault + gRPC tests, race and strict golangci/vet/gofmt all pass in the local workspace. Daemon root `TestRunStartsAndStops` remains blocked by this sandbox's denied Unix-socket bind; daemon internal packages pass race. `govulncheck` is blocked because `vuln.go.dev` DNS is unavailable. Native OS-keychain live roundtrip and registry credential verification are not claimed.
+
+M3.1.2 macOS recheck after execution permissions changed: Unix socket bind and daemon lifecycle now pass; `go test -race -count=1 ./...`, `go vet ./...` and strict golangci-lint pass in daemon workspace. Live `ksbx login --password-stdin` with a unique synthetic registry stored a host-only entry; logout removed it, a second logout reported absence, and macOS `security` confirmed the entry was absent. The isolated daemon and temporary state were removed. Registry verification and guest pulls remain unimplemented; this is not a Docker parity test.
+
+M3.1.3: `registryauth.Exchange` adds an isolated bearer token exchange primitive with exact trusted realm and caller-authorized service/scope, no redirects, deadline and bounded response. Local TLS fixture verifies success, scope rejection and redirect denial; gateway race/vet/strict lint pass. It is not wired to guest traffic or keychain, and its caller must provide a TLS-verifying transport and enforce registry/identity policy. No private pull parity claimed.
+
+M3.1.4: daemon credential store can read an exact scoped keychain entry and pass it to the gateway token exchange; a local TLS fixture checks success and denial for another sandbox. Daemon race/vet/strict lint pass in the workspace. This internal method has no runtime or guest caller yet: authorization of caller, verified transport, domain enforcement and proxy integration remain required. Release builds require a new gateway tag and a corresponding daemon dependency update; the current workspace resolves the untagged implementation locally.
+
+M3.1.5: bearer challenge parsing rejects empty query/fragment delimiters, unescaped quotes and control characters. Gateway race tests, vet and strict lint pass. This hardening does not connect the broker to guest traffic.
+
+M3.1.6: gateway derives a pull-only repository scope from a constrained HTTPS manifest/blob GET/HEAD URL and configured authority; invalid paths, authorities and methods fail closed. This is a standalone primitive, not an authorization decision or guest integration. Gateway also validates sandbox IDs before constructing paths and refuses an already existing socket path rather than deleting an unknown resource. Crash recovery and concurrent process ownership still need a race-safe design; stale sockets are not removed automatically. Gateway CI pins Go 1.27.3 after govulncheck identified reachable standard-library advisories in Go 1.27.0; scans with 1.27.3 reported no vulnerabilities. Other modules and their CI toolchains remain to be assessed separately.
+
+M3.1.6 verification: on macOS ARM64, gateway race tests, vet, strict golangci-lint v2.14.0 compiled with Go 1.27.3, govulncheck and a 30-second `FuzzPullScope` run passed. Daemon workspace race/lint also passed with Go 1.27.3; govulncheck found no reachable vulnerabilities but reported GO-2026-6866 and GO-2026-6860 in the required `golang.org/x/net` module (fixed in v0.62.0), outside imported packages. These checks do not establish VM registry pull, gateway process recovery, or released-build security.
+
+M3.1.7: the internal daemon broker derives a pull-only scope from the request URL and configured registry before credential lookup, then validates the trusted realm and challenge. A controlled TLS fixture covers a successful exchange, wrong method/registry/scope/realm, a different sandbox and a subsequent exchange after logout. Bearer tokens remain host secrets; logout prevents future exchanges but does not revoke already-issued tokens. The broker still requires trusted caller identity, network policy and verified transport and is not connected to VM traffic.
+
+M3.1.8: daemon startup no longer removes an unrecognized existing socket path after a failed liveness probe. It rejects existing files, sockets and dangling symlinks; ordinary shutdown removes the listener's own socket. Stale socket recovery, including adversarial replacement races during shutdown, remains unimplemented and needs an ownership-safe design. This change does not connect guest traffic or change registry access.
+
+M3.1.9: gateway has an opt-in host token transport pinned to an exact HTTPS realm and explicit host-configured IP prefixes. It verifies TLS hostname and certificates, ignores proxy environment, re-resolves on each connection, and dials only a checked resolved IP. Controlled local TLS tests include positive control, disallowed IP, wrong TLS hostname, untrusted certificate, wrong endpoint/Host and changed DNS answer; daemon broker fixture uses this transport. Race, vet, strict lint and govulncheck pass on Go 1.27.3. No production caller selects this transport yet; guest identity, guest network enforcement, revocation, policy distribution and live VM pull remain unimplemented. Prefix configuration must itself be authorized; an overly broad prefix weakens its destination restriction.
+
+M3.1.9 evidence (macOS ARM64, synthetic fixtures): `/private/tmp/ksbx-evidence-pvslwhvi/` holds fresh race output with selected counts gateway=3, broker=2, runtime=5, service=4; SHA-256 respectively `6694eae5808f713fab6e4211f230895bc653004f4e8f2ca533ac4a6de741879e`, `66839241adaec1f410ca25f54a5d4b7c4d120ae52e2cbbec367324a006356d04`, `4bb886214cdc8c5e7476e692fff8eb546e4e7471eb37557ad2e140a0038088ca`, `6731bf4786f72faadd6888b94a47aaf154ee156c2153458c0734d784864c5452`. Daemon's internal pull exchange now accepts the restricted transport type rather than an arbitrary RoundTripper; trusted identity and policy remain the caller's responsibility.
+
+M3.1.10: an internal read-only pull handler now joins the restricted registry transport, scoped host vault and token transport. Synthetic local TLS fixtures cover public and private manifests, dropping guest authorization, cross-sandbox denial, logout, wrong realm/scope, rejected writes and redirects, oversized and truncated responses. The handler is not registered or reachable from a VM: a trusted per-sandbox listener binding and guest Docker configuration are still missing. Its current buffered implementation limits each response to 32 MiB, requires a known content length and allows four concurrent requests per handler, so large or chunked image layers are unsupported. Redirected object storage, production streaming, token revocation and VM isolation remain open; no Docker pull parity is claimed.
+
+M3.1.10 fresh race evidence: `/private/tmp/ksbx-evidence-pvslwhvi/pull-proxy-final.txt` (one selected test, SHA-256 `61c94a4fa2ea96308b61c5513a39f3e0b661dc9455d83763775d9e907d51fb0c`), `idempotency-final.txt` (four, `3759a253ed062724f5986c81643bf38d144bd645f2d6f59da2903d2e76dbd47c`) and `registry-transport-final.txt` (four, `37f9560bd489df46e67f9ce20ed9026376c93c3c3921a38797cbf80f793e0ae6`). `/v2/` probe checks the upstream response and trusted challenge without reading credentials; it does not authorize the guest.
+
+M3.1.11: gateway process ownership now retains `exec.Cmd`, waits/reaps the child, survives cancellation of the completed start request, rejects duplicate starts, and retains tracking when stop or startup cleanup fails. It does not delete a remaining socket of unverified ownership. A fresh macOS ARM64 live process test used patched gvproxy SHA-256 `2d15b9e84aaf854b4a6a04f498636ed88e81748bcfd010731a64dc81192787dc`; one selected test passed, raw output `/private/tmp/ksbx-evidence-pvslwhvi/live-gateway.txt` SHA-256 `b308ae22d9617664c29bfa672a2a3dddba6ab6f5fadba500c2e93d855d47e6c4`. This tests process/socket lifecycle only, not network policy enforcement, VM connectivity, or races with an adversarial actor in the run directory.
+
+M3.1.12: the manager no longer reports policy reload success merely after sending SIGHUP. The pinned gvproxy has no revision ACK and can retain the old policy after a rejected reload, so a reload request now stops the managed gateway and returns `ErrReloadUnverified`; verified reload/revocation remains unimplemented. A live process test verifies the gateway exits and its socket disappears: one selected test, `/private/tmp/ksbx-evidence-pvslwhvi/live-reload.txt`, SHA-256 `70d4fb4f819abb288e58f7b8859fc098d0209291d6ffcdbb608095cda97fbb02`. In-progress startup is waited for within a bounded timeout; adversarial filesystem races and independent enforcement review remain open.
+
+M3.1.13: gateway config and process-log files are opened without following final-component symlinks and checked through their descriptors for regular-file type, private permissions and a single hardlink before writing. Tests verify symlink and hardlink targets stay unchanged, with a regular-file positive control; the live gvproxy lifecycle still passes. This does not establish race-safe resolution of parent directories, resistance to hardlinks added after the check, or safe opening of gvproxy's separate audit file.
+
+**M2.4/M3.1 registry security contract — user selected Docker-compatible behavior on 2026-10-30:** target documented Docker user-visible behavior on local macOS, without claiming identical internal design. Each sandbox has its own persistent Docker Engine and no host Docker socket. A sandbox may use only registry credentials bound to its host-established sandbox identity; guest headers, source addresses, sentinel values and a guest-supplied sandbox name do not establish that identity. Host-only credentials are usable by host template/kit pulls, never by guests; all-sandboxes and named-sandbox grants permit guest registry access according to their scope. The Docker documentation describes both pull and push: a grant to push permits an agent to modify an authorized remote registry. Docker Hub's Docker-account login session is distinct from `docker login`; a Klorq account/provider integration and migration away from the current registry-only `ksbx login` remain unimplemented.
+
+Credential resolution and upstream auth stay on the host, and guest traffic cannot select arbitrary registry, identity, token realm, service or repository scope. The registry host must also pass network policy; upstream TLS certificates and hostname are verified. External auth endpoints require exact explicit HTTPS host/path authorization, with no userinfo/query/fragment; built-in Docker Hub relationships and same-host rules require explicit implementation and tests. All-sandboxes grant timing, named-sandbox updates, logout, already-issued tokens and in-flight transfer behavior must be version-bound against Docker before declaring behavioral parity. In particular, no assertion that Docker never exposes derived tokens follows solely from its statement that stored credentials remain on the host.
+
+Candidate implementation: a host-owned per-VM gateway channel associates requests with the VM through an unforgeable, lifecycle-bound transport identity, then invokes a scoped broker. The transport (dedicated gateway connection, vsock or another mechanism) is **not selected or validated yet**; a listener reachable by the host or another sandbox is insufficient without proven identity and isolation. Registry uploads, resumable transfers, large/chunked layers and allowed object-storage redirects require bounded streaming, backpressure, deadlines, integrity/error propagation and strict redirect destination policy. A pull-only 32 MiB buffered prototype does not satisfy this contract. End-to-end acceptance requires controlled private registry fixtures and two real owned VMs: public/private pull and push positive controls; host-only, cross-sandbox, wrong realm/host/scope and policy-deny negative controls; no credential or token leakage checks; DNS rebinding/redirect tests; large/interrupted/concurrent transfers; lifecycle, restart, revoke and cleanup checks. Independent security review remains required before opening any guest-facing broker.
+
+M3.1.14: gateway has an isolated manifest PUT scope parser producing repository push-only scope and rejecting blob uploads, other methods, unsafe URLs and invalid repository paths. It is not wired to token exchange or transport; the existing transport still rejects all writes. Pull URL validation also rejects opaque URLs and inconsistent raw fragments. Go 1.27.3 race, vet, strict lint and govulncheck pass. Two selected tests: `/private/tmp/ksbx-evidence-pvslwhvi/registry-push-scope.txt` SHA-256 `34b37b069c035927793f04bd339924967442c322d8ea73275b75dc78288c1b12`; 30-second manifest-scope fuzz run, 5,221,617 executions, `/private/tmp/ksbx-evidence-pvslwhvi/fuzz-manifest-push.txt` SHA-256 `f46c0348cbc15a2452ec1c79639e7c2486c777ef96584a018007f4489e494046`. OCI Distribution 1.1.1 specifies upload sessions with registry-provided `Location`, optional query parameters and potentially separate host; safe session tracking and destination authorization remain unimplemented: https://github.com/opencontainers/distribution-spec/blob/v1.1.1/spec.md#pushing-blobs.
+
+M4 OAuth foundation: daemon has internal provider-independent S256 PKCE/state helpers with random transaction values, HTTPS authorization endpoint validation, loopback IP/port redirect validation, duplicate callback rejection and atomic single-use successful callbacks. An isolated code exchange and refresh client sends requests to a host-configured HTTPS endpoint, rejects redirects, bounds response size and checks bearer token type; a successful callback is bound to the client ID, redirect and one code exchange. Tests use a synthetic local TLS provider; daemon race, vet, strict lint and govulncheck pass (two previously reported module-only advisories remain). Fresh five selected tests: `/private/tmp/ksbx-evidence-pvslwhvi/oauth-exchange-refresh.txt`, SHA-256 `a8d4a871fd38e45a34acda2a665dfc01798725be1ce6a0cd4ed547df893d5457`; concurrent replay test also passed 25 race repetitions. This is not an integrated OAuth flow: browser launch, automatic refresh and secure storage, issuer/token-endpoint binding, provider registration and CLI/RPC wiring remain absent; the later L14-OA-04 step adds an internal IPv4 callback listener only. The exchange helper requires the caller to supply an authorized endpoint and TLS-verifying transport; it must not be exposed to untrusted configuration. No Docker OAuth client registration or interoperable Docker account session has been established. Native app guidance: https://www.rfc-editor.org/rfc/rfc8252 and https://www.rfc-editor.org/rfc/rfc9700.
+
+### 5.6.1 OAuth parity plan — L14 / AG / API
+
+**Baseline and scope.** On macOS arm64, original `sbx v0.50.1 ddb0268d7124b9cf98955d0b08ffd71a0dfcebe4` help distinguishes Docker account `sbx login`/`logout` from provider `sbx secret set openai --oauth`; the latter is global-only locally. `sbx logout` help says it stops running local sandboxes and offers `--force` to skip confirmation; actual binary runtime ordering is still unprobed. Docker Hub login is a Device Authorization Grant that obtains a Hub PAT, not the loopback PKCE flow used by some providers. Docker CLI source at commit `8c8a77521af82b08bf3499cafb4c0e2e7b024936` confirms its public client ID, Auth0 device/token/revoke endpoints, `openid offline_access`, Docker Hub audience, and Hub `desktop-generate` PAT endpoint. The same public client ID is present in the installed `sbx v0.50.1` binary. This is Docker's client registration, not a Klorq client registration; no Klorq OAuth app is needed for Docker account login. Docker documentation also describes host-side OpenAI OAuth, in-guest Claude login mediated by the host proxy, host keychain and proxy-managed credentials. Cloud account credentials remain a separate product flow. The source of these observations, hashes and caveats are in `docs/REVERSE-ENGINEERING.md` §8. Documentation: https://docs.docker.com/ai/sandboxes/install/, https://docs.docker.com/reference/cli/sbx/login/, https://docs.docker.com/ai/sandboxes/configuration/credentials/, https://docs.docker.com/ai/sandboxes/agents/codex/, https://docs.docker.com/ai/sandboxes/agents/claude-code/.
+
+**Research gates.** Before selecting a Docker account implementation, determine through documented provider registration or authorized controlled probes the permitted public-client registration, exact grant, issuer/endpoints, scopes, callback, renewal and Docker Hub credential exchange. Treat public device-login SDK, `docker login`, and `sbx login` as separate flows until proven equivalent; do not reuse a third-party confidential client secret or assert Docker account support from generic PKCE. For agent providers separately establish permitted client integration, scopes, token semantics and proxy interception; version-pin agents and sandbox images. Without a dedicated test account and isolated own state, do not perform real sign-in/logout or inspect existing keychain entries. No implementation may depend on copying Docker-owned code or branding.
+
+| ID | Requirement and module ownership | Research | Implementation | Validation |
+|---|---|---|---|---|
+| L14-OA-01 | `sandboxes-cli`: `ksbx login` Docker-account device flow and `ksbx logout`; keep registry credentials under the separately documented registry command with migration and no silent overwrites. Match browser and `--username`/`--password-stdin` modes documented by `sbx`; `--help` exits 0. | partial | partial: Docker public client, browser device OAuth, confirmed logout and validated PAT stdin are wired; one-time-code/Enter UX remains open | synthetic provider/Hub auth and CLI fakes; no real provider |
+| L14-OA-02 | `sandboxes-cli` + SDK: provider `ksbx secret set <service> --oauth`, scope/precedence, headless errors; account and provider commands never silently substitute each other. | partial | planned | Docker help/docs only |
+| API-OA-01 | `sandboxes-api`: versioned begin/status/cancel/logout/refresh metadata RPCs, typed machine errors and operation lifecycle; no token/verifier/code in RPC responses or logs. Contract/source-hash tests, compatibility migration and tagged dependency order. | partial | partial: blocking Login and Logout RPCs only; status/cancel/refresh metadata absent | SDK bufconn + daemon fail-closed RPC tests |
+| L14-OA-03 | daemon OAuth provider adapters: trusted immutable issuer, authorization/token endpoints, client registration and scope mapping; native auth code + S256 PKCE where provider supports it, device grant only for providers that document it; defend mix-up and downgrade; no guest-provided endpoints or credentials. | partial | partial: PKCE plus bounded Docker device grant, built-in Docker public client, Hub PAT exchange; only trusted daemon config | synthetic local TLS flow; real provider E2E not run |
+| L14-OA-04 | Browser handoff and loopback: bind exclusive ephemeral IP loopback before opening browser; exact callback host/path/method, random state, one-shot code, timeout/cancellation, bounded requests, cleanup on every exit; manual URL fallback. | researched | partial: PKCE loopback + macOS browser and device verification URL; manual fallback absent | synthetic callback/device tests; browser not opened |
+| L14-OA-05 | Host vault: account/provider/scope namespace, OS keychain, token expiry metadata, rotation and deletion; no secret in SQLite, VM, argv, logs, artifacts or snapshots; fail closed on vault errors. Docker's documented headless Linux fallback is a parity requirement; reconcile any conflict with the host-broker/keychain rules in `AGENTS.md` through an explicit security decision before implementation. | Docker docs partial | partial: OAuth tokens, ownership fingerprint and PAT use native vault; opt-in macOS roundtrip | fake vault pass; earlier macOS synthetic keychain pass; Linux/Windows unverified |
+| L14-OA-06 | Token lifecycle: expiry-aware bounded refresh, per-credential single-flight, atomic refresh-token rotation, restart recovery, invalid_grant/revoked handling, no duplicate refresh or secret-bearing errors; distinguish provider revocation from local deletion. | partial | partial: refresh manager/coordinator primitives exist; account logout revokes first and retains retryable local state on provider failure; daemon restart recovery is absent | synthetic tests; process crash/invalid_grant and real revocation unknown |
+| L14-OA-07 | `sandboxes-gateway` + daemon broker: host-established VM identity, allowed service/domain/method/phase and org/local policy, sentinel injection, upstream TLS/DNS/redirect controls, prevent wrong-host/cross-sandbox leakage. Passthrough is separate explicit opt-in with a different guarantee. | partial | not wired | fake services + two owned VMs needed |
+| L14-OA-08 | Agent adapters: Codex host-first login; Claude/other supported agents' guest initiation and callback relay where documented; support multiple sessions without exposing refresh/access tokens, explicitly track exceptions. | docs partial | absent | pinned agent contract fixtures needed |
+| L14-OA-09 | Docker Hub integration: use the authorized Docker account session for host template and scoped guest pulls/pushes with registry/network policy, without host Docker socket; map revocation and logout behavior. | docs/source partial | partial: generates/stores PAT for host-only and all-sandboxes scopes; pulls/pushes still disconnected | synthetic PAT flow only; guest broker E2E absent |
+| L14-OA-10 | Logout/revoke: inspect effective behavior safely; stop only owned affected sandboxes when required by accepted UX, close active streams where enforceable, erase exact owned vault entry, cancel refresh and audit without secrets; report partial cleanup. | help/source partial, runtime unknown | partial: CLI confirmation/--force stops local running sandboxes; deletes fingerprint-matched OAuth PAT and revokes refresh token | CLI fakes + synthetic revocation; no live `sbx` comparison |
+| L14-OA-11 | `sandboxes-go-sdk`: curated typed auth/status API, context deadlines/cancel, fake client and reconnect; no token return by default, no internal daemon imports. | planned | partial: typed blocking account Login/Logout; no status/refresh/watch | bufconn service tests; reconnect not applicable to current unary contract |
+| C09-OA-01 | Cloud auth/storage/token scope, billing/test tenant and cloud SDK: independent from local implementation; no claim based on local tests. | docs partial | absent | budgeted test tenant only |
+
+L14-OA-01 local step: `ksbx secret set/rm --registry` now accesses existing scoped registry entries; `ksbx login/logout` and help are separate account commands but return an explicit unimplemented error for actual use. No migration of keychain contents is needed. This does not implement general secret management or Docker's full removal semantics. CLI race, vet, strict lint and govulncheck pass (two module-only advisories); four selected race tests `/private/tmp/ksbx-evidence-pvslwhvi/cli-clone-grammar.txt` SHA-256 `eab6dc3f16e05a382cb22fbd5fa8369ac3482d0558fd3ee0b05b88dd77b977f4`. Fresh local `ksbx login --help` exits 0.
+
+L14 CLI follow-up: `ksbx secret --help` and `ksbx secrets --help` now exit 0, and `secrets` is an alias as in the observed `sbx` help. The help explicitly reports the current registry-only subset; other secret operations remain unimplemented. CLI race, vet, strict lint and govulncheck pass, with the previously recorded module-only advisories. One selected race test: `/private/tmp/ksbx-evidence-pvslwhvi/cli-secret-help.txt` SHA-256 `4309ddf93d0ec1b75c6a3af0f9debd5cd1fd9799d48832b75fde5ec0ecfbb77d`.
+
+L14-OA-04 local step: an internal callback listener binds an ephemeral IPv4 loopback address, checks method, Host, path, transaction-bound redirect and state, accepts one successful response, requires a caller deadline and closes on completion/cancellation. Two local race tests cover a valid callback, wrong Host/state, deadline requirement and closure; `/private/tmp/ksbx-evidence-pvslwhvi/oauth-loopback.txt` SHA-256 `b834bd65fc3d989aa89d850c6d7be88419ba7aa8f4bb932ae7f27455ea108b0f`. Daemon race/vet/strict lint/govulncheck pass, with two previously reported module-only advisories. IPv6 loopback fallback, explicit denial handling, provider integration, browser, storage and complete CLI/API flow remain unimplemented. Original `sbx` comparison in this step was limited to version and login help; no live account flow or parity is claimed.
+
+L14-OA-03/04 additional local step: internal `Authorize` composes PKCE, loopback callback, code exchange and an injected host token sink. A synthetic local TLS provider verifies that the exchanged verifier matches the challenge; one fresh race test `/private/tmp/ksbx-evidence-pvslwhvi/oauth-flow.txt` SHA-256 `e78439e7fe490f4180fda3a8adb525240e3b38cfbbb9342bc205f9923812a02e`. Daemon race/vet/strict lint and govulncheck pass with two existing module-only advisories. The opener and sink are interfaces, not a real browser or keychain integration; issuer binding, registered provider, refresh lifecycle, cancellation of a blocked opener and API/CLI wiring remain unimplemented. This internal test does not establish Docker login or parity.
+
+L14-OA-05/06 local step: OAuth vault sink stores one record per host-selected provider and records expiry; token string formatting and vault errors are redacted. A single `TokenManager` serializes concurrent refreshes, stores rotated refresh tokens and fails closed when expiry is unknown; state-validated authorization denial terminates the callback. Four fresh race tests, including a synthetic TLS flow through a fake vault and 20 concurrent refresh callers, passed: `/private/tmp/ksbx-evidence-pvslwhvi/oauth-vault-refresh.txt` SHA-256 `a01f872ee1e130820a0ac022c72bf923e434346210e9ae3b9b2846b9a86eacb9`. Daemon race/vet/strict lint/govulncheck pass; two module-only advisories remain. Multiple manager instances/processes are not coordinated, logout can race refresh, crash-safe rotation and native keychain integration are unverified, and no user-facing OAuth or Docker account flow is enabled.
+
+L14-OA-03/06 follow-up: authorization and token endpoints are now bound to the transaction; managers sharing an explicitly injected bounded coordinator serialize refresh and local logout for the same provider. Seven fresh selected race tests passed, including two managers, concurrent refresh, logout during refresh, unbound endpoint, denial and fake-vault flow: `/private/tmp/ksbx-evidence-pvslwhvi/oauth-coordinated-refresh.txt` SHA-256 `72080aebd34196aef11f36293e6a9520537c28962bfadef10f2b855ae8f7e929`; refresh/logout race tests also passed 20 repetitions. Daemon race/vet/strict lint/govulncheck pass; the module-only advisories remain. Coordination requires all managers to share the same coordinator and does not protect separate processes; provider issuer binding, upstream revocation, keychain integration into a user-facing flow, actual browser, API/CLI, crash-safe refresh rotation and Docker provider registration remain open. No real account access or Docker OAuth parity is claimed.
+
+L14-OA-05 native follow-up: OAuth vault sink can use the existing OS keychain adapter. On macOS, an opt-in race test created a uniquely named synthetic entry, loaded it, deleted it and verified absence; one selected test `/private/tmp/ksbx-evidence-pvslwhvi/oauth-native-vault.txt` SHA-256 `aa5c87ca6cdccd524d3f1dc43e57d95eb4c36e7926398407cc9a24908bde35a5`. Default daemon race/vet/strict lint pass. This tests keychain roundtrip and cleanup only: no OAuth command is wired to it, no real provider token was used, and crash-safe rotation remains unverified.
+
+L14-OA-04 browser/loopback follow-up: a macOS browser opener passes a validated HTTPS URL via osascript stdin, not process argv; other OSes explicitly report unsupported. The loopback binder falls back from IPv4 to IPv6, with failure-path selection verified by a test. Five selected race tests covering browser URL validation, fallback selection, endpoint binding and coordinated refresh/logout passed: `/private/tmp/ksbx-evidence-pvslwhvi/oauth-final-components.txt` SHA-256 `41c6e41553a8655e6cc2bc9098da0b0d69cd5a5b3422ff61048239ee6bcb88d9`. Daemon race/vet/strict lint/govulncheck pass, with two module-only advisories. Actual browser launch, IPv6 socket operation, provider-specific issuer trust and end-to-end CLI invocation remain unverified; opener is not connected to user commands.
+
+L14-OA-01/03/05/06/09/10/11 implementation step: added account Login/Logout RPCs, optional typed SDK account service without changing the root `Client` interface, and `ksbx login/logout` calls. The daemon supports trusted PKCE and Docker's Device Authorization Grant using the same embedded public client ID as Docker CLI and the installed `sbx`; it opens Docker's verified completion URL, handles rate limiting, and exchanges the access token for a Hub PAT. PAT creation requires HTTP 201 as in Docker CLI. The JWT username is used only as keychain metadata; the PAT endpoint remains the authorization check. OAuth tokens, PAT, and a non-authenticating PAT fingerprint stay in the native host vault. Login rejects existing OAuth or registry credentials before opening a browser or minting a PAT. Logout revokes the upstream refresh token before deleting local state; a failed revoke retains retryable credentials, while an unconfigured revoke endpoint is reported after local cleanup. Partial PAT storage failures preserve the refresh token/fingerprint for `ksbx logout`; if the provider creates a PAT but the local vault cannot store its fingerprint, remote PAT cleanup is not established. CLI logout confirms, and `--force` stops only running sandboxes listed by the connected local daemon before logout. Docker CLI source recheck at commit `8c8a77521af82b08bf3499cafb4c0e2e7b024936` confirms the client ID, device grant, Hub audience, PAT exchange endpoint and source logout help contract; exact references and file hashes are in `docs/REVERSE-ENGINEERING.md` §8. Synthetic service coverage includes device grant → PAT → both keychain scopes → no-overwrite/no-extra-PAT → failed-revoke retry → local cleanup → successful upstream revoke; API/SDK tests cover account RPC, and CLI tests cover confirmation/force stop. Fresh `go test -race -count=1 ./...` passed before this provider-default correction in API, SDK, CLI and daemon; rerun checks on the final tree. Docker docs also specify `--username/--password-stdin`; that noninteractive path remains open. Klorq does not need a separate Docker OAuth registration; cloud auth remains separate. Remaining gates: exact one-time-code/Enter/cancel UX, Docker PAT stdin, API status/cancel lifecycle, refresh manager restart recovery, `secret --oauth` provider adapters, platform vault/browser tests, actual provider comparison, and connected registry/guest broker. No full Docker Sandboxes parity claim.
+
+**Execution order and acceptance.** (1) Reproduce original CLI help/errors and obtain version-bound, controlled provider behavior; record output/hash and all cleanup. (2) Design API and split login vs registry commands; implement fake-provider vertical slice from CLI through SDK/API/daemon. (3) Harden provider config, callback, issuer binding, TLS/redirects, keychain and refresh rotation; verify restart and concurrent cancellation. (4) Implement trusted VM-channel + policy broker before agent integration; reject cross-sandbox, mismatched host/port, DNS rebind, redirect, IPv6/QUIC/DoH and replay, each with a positive control. (5) Implement named provider adapters only after permitted registration and pinned behavior; integrate Docker Hub and guest Docker separately. (6) Run owned macOS live comparison, then platform-specific runners. A passing fake test is not OAuth parity; independent security review, contract/fuzz/race/fault checks, canary absence in guest/log/snapshot, actual browser completion and cleanup are release gates.
+
+Docker account OAuth correction and final local verification: the public client ID and device flow are built into Docker CLI and present in the installed `sbx` binary, so no Klorq registration is required. PAT endpoint now requires the observed HTTP 201 response; OAuth pending/denied fixtures use Auth0's observed 403. Final daemon `go test -race -count=1 ./...`, `go vet ./...`, strict golangci-lint and config verification pass. Race output: `/private/tmp/ksbx-oauth-round-20261030-r1/sandboxes-daemon-race-final4.txt`, SHA-256 `70667f61a350a799b0a55c12fe4a398ec820711d42ad0334e81d61a96a497eae`; lint output: `/private/tmp/ksbx-oauth-round-20261030-r1/daemon-lint-final4.txt`, SHA-256 `e92606b0bf483111dff0a120c315ea165821348f31365020e2468a0059095c47`. OAuth browser handoff opens automatically; it still lacks Docker's one-time code/Enter/cancel prompt. Private-image pulls remain disconnected from the guest broker.
+
+**Comparison fixture.** Use unique owned sandbox names, temporary workspace/state and synthetic provider plus controlled TLS endpoints; normalise only random IDs, ports and time. Capture CLI exit/status and process lifecycle, not secrets, callback URLs, codes, tokens, personal IDs or browser history. Scenarios: no session, valid/expired/revoked session, cancellation, bad state/replay, duplicate response, port collision, untrusted CA, wrong issuer/token endpoint, denied consent, concurrent login/refresh/logout, daemon/gateway crash, network outage, vault failure, restart and isolated cleanup. Browser login with a real Docker/OpenAI account requires a dedicated test account and explicitly confirmed isolated keychain/state; `sbx logout` is not a safe diagnostic against the user's current session. Record unsupported/unknown scenarios instead of manufacturing parity.
+
+Fuzz recheck (macOS ARM64, Go 1.27.3): 30-second runs of `FuzzPullScope`, `FuzzParseBearerChallenge`, and `FuzzManifest` passed, with respectively 1,963,596, 1,845,853, and 446,358 executions. Raw outputs are in `/private/tmp/ksbx-evidence-pvslwhvi/fuzz-{pull,challenge,manifest}-final.txt`, with SHA-256 `d43ca2119cb8d883cd0b7e053c2a6b71542bf456d495f2379566641870073349`, `642d29d91faa7764bc455366a69a640a34ff7014772cd7e6f2520d5e9e5bebe6`, and `bcb358197db86b4f81267a3e2bcaf366d03b237a15adfbb85cbf0b2830ec3b76`. The manifest run stopped reporting new executions after approximately 18 seconds, so the count is not evidence of continuous fuzzing for the entire interval. Temporary evidence is not a durable CI artifact.
+
+Toolchain follow-up: all eight module CI configurations now pin Go 1.27.3 with `GOTOOLCHAIN=local` in their local feature/chore branches; local tests and checks use that version. Workspace dependency resolution is local only; tagged independent release builds and fixed build-image digests remain separate gates. API codegen was checked in an isolated copy with `buf` 1.66.0, `protoc-gen-go` 1.36.11 and `protoc-gen-go-grpc` 1.6.0: four generated files matched; CI uses its separately pinned buf version.
+
+Local module check: `GOWORK=off go mod tidy -diff` is clean for API, core, guest, gateway, runtime, SDK and CLI. It cannot complete for daemon because the published gateway v0.0.2 does not contain the new `registryauth` package; the development workspace resolves it from the local checkout. This is a tagged-release gate, not a reason to add `replace` or publish before review.
+
+M1 SDK/CLI reliability: closing a Go SDK watch now cancels its gRPC context, unblocking a pending receive and terminating the server handler; terminal receive errors also release that context. `ksbx ls` follows pagination tokens, rejects cycles and caps page traversal at 10,000, while `ksbx wait` returns a nonzero status for a failed operation. Fresh race tests, vet and strict lint passed on Go 1.27.3. Selected race output: SDK watch tests (2) `/private/tmp/ksbx-evidence-pvslwhvi/sdk-watch-selected.txt`, SHA-256 `23b5fbb5bf43de68297996cd9d044853c0e5ecb93550659411b1f7157ccb04de`; CLI list/wait tests (3) `/private/tmp/ksbx-evidence-pvslwhvi/cli-pagination-selected.txt`, SHA-256 `6be1a60fb758c366dafa067fbf40c375e924ffb3b3f9b52f10c6cac68a177363`. These tests do not establish watch reconnect or stable pagination under concurrent data changes.
+
+M0 baseline частично закрыт: `sandboxes-runtime/build/manifest.yaml` фиксирует containerd 2.4.2, nerdbox v0.2.5 (commit), libkrun 1.19.6, gvisor-tap-vsock commit, SHA-256 патчей и digest default image; `make runtime-verify` проверяет pins. Clean-room сборка runtime из этих pins ещё не выполнена.
+
+### 5.7 CLI contract: `ksbx`
+
+`ksbx` — единственный canonical user-facing prefix для команд Klorq (Klorq SandBoxes). В примерах и пользовательской документации Klorq команды всегда начинаются с `ksbx`; `sbx` пишется только для оригинального Docker Sandboxes CLI или в отдельно обозначенном разделе compatibility alias. Репозиторий остаётся `sandboxes-cli`.
+
+Основная грамматика:
+
+```text
+ksbx run [agent|kit] [path...] [-- agent-args...] # create or reuse + start + attach
+ksbx run --detach ...       # create or reuse + start, print sandbox ID, без attach
+ksbx ls | get | start | stop | rm | wait
+ksbx exec [-it] <sandbox> -- <command>
+```
+
+Правила:
+
+- `path` по умолчанию — текущий каталог; без path — mountless.
+- `--name` задаёт имя sandbox; без него имя генерируется (`<agent>-<8 hex>` в текущей реализации).
+- `--image` выбирает image нового sandbox. `--template`/`--kit` ещё не реализованы и должны отклоняться явно, а не игнорироваться.
+- аргументы агента идут после `--`.
+- `ksbx` без подкоманды открывает TUI (позже); сейчас печатает usage.
+- Реализовано: `ksbx run [shell] [path] [-- args]`, `--name` reuse/re-attach, `--detach` (печатает только sandbox ID), auto-start остановленного sandbox, attach через interactive `ExecSession`. Один PATH; дополнительные workspace и `:ro` отклоняются. Agent images (claude/codex/...), kit/template, prompt выбора существующего sandbox и `--rm` отсутствуют. Original `sbx v0.50.1 run --help` описывает эти нереализованные части; текущий subset не является полным parity. Cloud reuse/prompting/detach — отдельный контракт.
+- Повторный путь для существующего `--name` с другим workspace отклоняется fail-closed, чтобы не игнорировать mount.
+- `ksbx run` не монтирует host Docker socket и не обходит policy.
+
+Compatibility:
+
+- `sbx` alias создаётся только если Docker `sbx` не найден и пользователь согласился; docs показывают его отдельно, не как основной путь.
+- Docker plugin, если нужен, называется `docker-klorq` и вызывается `docker klorq`; `docker sbx` не перехватываем.
+
+В M1 реализованы `create/ls/get/start/stop/rm/wait`; `run` реализован для shell (create/reuse + start + attach/detach), `exec` — non-interactive и interactive PTY. Agent images, kits/templates и дополнительные workspace остаются в M2/M6.
 
 ## 6. Примеры реализации на Go
 
@@ -128,7 +448,7 @@ import (
     "context"
     "os"
 
-    "github.com/klorq/klorq-cli/internal/commands"
+    "github.com/KLORQ/sandboxes-cli/internal/commands"
 )
 
 func main() {
@@ -364,7 +684,7 @@ func TestPolicyDenyPrecedence(t *testing.T) {
 }
 ```
 
-CI: `gofmt -l`, `go vet`, `staticcheck`, `golangci-lint run`, `gosec`, `govulncheck`, `go test -race`, fuzz targets, contract/fake fixtures. Static analysis не заменяет runtime positive controls.
+CI: `gofmt -l`, `go vet`, `golangci-lint config verify`, strict `golangci-lint run`, `govulncheck`, `go test -race`, fuzz targets, contract/fake fixtures. Static analysis не заменяет runtime positive controls.
 
 ## 7. Полный функциональный backlog
 
@@ -375,17 +695,17 @@ CI: `gofmt -l`, `go vet`, `staticcheck`, `golangci-lint run`, `gosec`, `govulnch
 | ID | Требование | Текущий статус |
 |---|---|---|
 | L01 | install/version/login/logout/account/image auth | partial (version only) |
-| L02 | run/create/attach/reuse/detach/`--rm`/confirm | partial |
-| L03 | ls/inspect/start/stop/rm/prune/reset/filters/force/TTL ownership | partial |
-| L04 | exec env/env-file/workdir/user/streams/PTY/signals/125/127 | partial |
-| L05 | mountless WORKDIR/direct/RO/extra/persistence/cache/hardlink safety | partial |
+| L02 | run/create/attach/reuse/detach/`--rm`/confirm | partial: shell run/create/reuse/start/attach/detach, create AGENT PATH... grammar with `--name` and extra/RO workspaces, `-e/--env-file`, `--cpus/--memory`, `--rm` and sizing warning live-tested; non-shell agents/kits/templates/reuse prompt absent |
+| L03 | ls/inspect/start/stop/rm/prune/reset/filters/force/TTL ownership | partial: Docker-like table (SANDBOX/AGENT/STATUS/PORTS/WORKSPACE/CREATED), json/yaml with agent/last_used_at/detached, `-q`, get-by-name, multi start/stop/rm, prune `until` and structured output live-tested; reset/TTL and other filters absent |
+| L04 | exec env/env-file/workdir/user/streams/PTY/signals/125/127 | partial: explicit env/env-file, numeric and guest-resolved user/group names, workdir, streams, interactive PTY/resize, 125/126/127 and signal exit codes implemented; host-to-guest interactive signal forwarding and detach keys absent |
+| L05 | mountless WORKDIR/direct/RO/extra/persistence/cache/hardlink safety | partial: multiple RW/RO workspaces, mountless/direct, stop/start persistence live-tested; cache modes, hardlink/symlink boundary and quota absent |
 | L06 | clone, RO source, in-VM clone, git-daemon, remote/refs | absent |
-| L07 | cp absolute/traversal/symlink/hardlink/UID/quota | partial |
-| L08 | ports TCP/UDP v4/v6 loopback/public/random/dynamic/conflict/restart | partial |
+| L07 | cp absolute/traversal/symlink/hardlink/UID/quota | partial: files/dir trees, existing destination dirs, nested --follow-link and workspace escape rejection live-tested with strict host extraction, traversal/link rejection and 4 GiB/100k bounds; UID/quota/xattrs absent |
+| L08 | ports TCP/UDP v4/v6 loopback/public/random/dynamic/conflict/restart | partial: TCP/UDP explicit and ephemeral host ports at create/live publish/unpublish, list, persistence/restart, occupied-port rejection live-tested; IPv6/public binding absent |
 | L09 | 11 agents + shell, image/auth/args/update | absent |
 | L10 | autonomy/permissions/settings/diagnose/integrations | absent |
 | L11 | private Docker load/pull/run/build/compose/store | partial/blocked |
-| L12 | presets/domain/wildcard/CIDR/port/deny/approval/profiles/check/log | partial |
+| L12 | presets/domain/wildcard/CIDR/port/deny/approval/profiles/check/log | partial: create-time and live IPv4 CIDR allow/deny for tcp/udp, revoke, ls/check live-tested with default-deny negative controls; domains/wildcards/approval/profiles/log/reset absent |
 | L13 | HTTP L7/CONNECT/TLS/DNS/TTL/rebind/UDP/QUIC/DoH/IPv6/proxy | absent |
 | L14 | keychain/service/custom/registry/import/ref/command/revoke/OAuth/bindings | absent |
 | L15 | MCP remote/stdio/OCI/static/dynamic/OAuth/headers/policy/revoke/meta | absent |
@@ -439,10 +759,16 @@ CI: `gofmt -l`, `go vet`, `staticcheck`, `golangci-lint run`, `gosec`, `govulnch
 | M3 | network foundation: DNS/dialer/HTTP/CONNECT/TLS/revoke/audit/IPv6 capability | positive controls + crash/rebind/redirect/bypass matrix; unsupported IPv6 explicitly false |
 | M4 | credentials/OAuth/MCP | canary не в guest/log/snapshot для brokered mode; wrong-host injection blocked; MCP revoke/SSRF/host-process |
 | M5 | clone/templates/kits/env | deterministic plan digest, stale approval rejection, interrupted apply recovery, v1/v2/v3 TCK |
-| M6 | agents/skills/settings/TUI/integrations | каждый adapter: pinned image/auth/args/PTY/error; SSH opt-in/cleanup; fake clients |
+| M6 | agents/skills/settings/TUI/integrations | каждый adapter: pinned image/auth/args/PTY/error; SSH default как у `sbx` для соответствующей версии, согласовать security-контракт и проверить cleanup; fake clients |
 | M7 | release/cross-platform/supply chain | macOS+Linux suite, SBOM/NOTICE, signatures, upgrade/rollback, independent review |
-| M8 | cloud API/service | OpenAPI drift, auth/tenant/quota/stream/recovery/budget suite |
+| M8 | cloud API/service + TypeScript SDK | OpenAPI drift, SDK conformance, auth/tenant/quota/stream/recovery/budget suite |
 | M9 | governance/audit/org control | effective-policy precedence, offline/stale, emergency revoke, audit delivery/SIEM, RBAC |
+
+### 8.1 TUI library decision
+
+Пользовательское требование: не использовать Bubble Tea. Выбран стабильный [`tcell/v3`](https://github.com/gdamore/tcell) как terminal event/screen runtime; по официальным GitHub release notes v3.6.0 — latest stable release на дату решения. Dashboard, sandbox list, network panel, layout и key bindings остаются в `sandboxes-cli` тонким слоем над Go SDK. `tview` не выбран: официальная release page обозначает v0.42.0 alpha. Версию закрепить в `sandboxes-cli/go.mod`, лицензию включить в SBOM.
+
+Интерактивный TUI открывать только при TTY; non-TTY сохраняет стабильный stdout/stderr/exit и JSON/YAML. Первая поставка после CLI MVP: list/status, attach, shell, start/stop/rm. Network panel подключить после соответствующего API. Acceptance: resize, Ctrl-C/ESC cancellation, terminal restore при сигнале/ошибке, plain-text fallback, macOS/Linux/Windows VT matrix. Выбор зависимости не означает, что dashboard уже реализован.
 
 Зависимости: M0 → M1 → M2/M3 → M4/M5 → M6 → M7; M8/M9 после M1/M3/M4 и отдельных ADR. M2 offline можно делать параллельно M3; online registry ждёт M3. Cloud/governance не блокируют core alpha, но блокируют full transfer.
 
@@ -463,7 +789,7 @@ CI: `gofmt -l`, `go vet`, `staticcheck`, `golangci-lint run`, `gosec`, `govulnch
 
 - `main` защищён; разработка только в `feature/<id>-<slug>`, `fix/<id>-<slug>`, `chore/<slug>`.
 - PR обязателен: минимум 1 review, green CI, no force-push в main, squash merge; PR body содержит ID требований, evidence, риски, cleanup.
-- CI: `gofmt -l`, `go vet ./...`, `staticcheck ./...`, `golangci-lint run`, `gosec`, `govulncheck`, `go test -race ./...`, fuzz regression, generated API check, license/SBOM.
+- CI: `gofmt -l`, `go vet ./...`, `golangci-lint config verify`, strict `golangci-lint run`, `govulncheck`, `go test -race ./...`, fuzz regression, generated API check, license/SBOM.
 - Каждый модуль проходит свои checks; integration job собирает `go.work`/tagged modules без `replace`.
 - Не коммитить секреты, бинарники, raw credentials, чужие sandbox IDs.
 - Любое изменение security-контракта требует ADR/PLAN update и evidence.
@@ -473,8 +799,8 @@ CI: `gofmt -l`, `go vet`, `staticcheck`, `golangci-lint run`, `gosec`, `govulnch
 ## 11. Ближайшие PR
 
 1. **M0:** перенести runtime recipes/pins/patches в `build/runtime` отдельного репозитория, manifest с hashes, clean build; requirements ledger.
-2. **M1:** `klorq-api` protobuf, `klorq-store` SQLite/migrations, `klorq-control` journal/reconcile, thin CLI; JSON migration.
-3. **M2:** containerd Go client adapter, cgroup/capabilities fix, offline `docker load/run`, store persistence, safe cp.
+2. **M1:** `sandboxes-api` protobuf, `sandboxes-go-sdk`, SQLite/migrations в `sandboxes-daemon`, journal/reconcile, thin CLI на SDK; JSON migration.
+3. **M2:** containerd Go client adapter, guest-scoped cgroup/capability profile, offline `docker load/run`, store persistence, safe cp. The current ctr adapter does not pass registry credentials, and must not add credentials to argv/env.
 4. **M3:** policy compiler/dialer/gateway revision ACK/revoke/audit, fake DNS/HTTP/TLS fixtures, explicit IPv6 capability.
 5. **M4:** keychain + sentinel broker + fake OAuth/PKCE + MCP remote/stdio policy.
 
@@ -493,3 +819,951 @@ CI: `gofmt -l`, `go vet`, `staticcheck`, `golangci-lint run`, `gosec`, `govulnch
 ## 13. Оценка
 
 До M0/M2 оценка недостоверна. Ориентир после spike: M0–M1 3–4 недели, M2–M3 4–6, M4–M5 4–6, M6 3–4, M7 3–5, M8 5–8, M9 3–5. Это не обязательство; внешние runner/tenant/audit зависят от доступных сред.
+
+
+L14-OA-01 headless login step: added Docker's documented `ksbx login --username USER --password-stdin` path. CLI bounds input to 2048 bytes, accepts one line, clears the full input buffer and does not print credentials. An optional SDK capability and `LoginWithPAT` RPC pass bytes to the daemon; daemon validates against the fixed HTTPS Docker Hub `/v2/auth/token` endpoint using a direct TLS transport with redirects disabled, discards the short-lived bearer, refuses existing account/registry credentials, and stores PAT only in registry keychain scopes plus a non-authenticating ownership fingerprint. Synthetic transport tests cover request binding, rejected credentials, malformed responses, both scopes, no-overwrite and CLI stdin parsing. Focused race tests passed in API/SDK/CLI/daemon using temporary compatibility dependency versions because API `v0.0.3` and SDK `v0.0.4` tags are not yet published; all `go.mod` files were restored afterward. Raw race outputs: API `api-race-final.txt` SHA-256 `193ee83beb655119951de29fe15100daa497d0f9ec4796ed886064e172788b52`; SDK `sdk-race-final.txt` `91d8eed41a6a8d6d522227e994393ddf658687e40d68f95758300eb556dcd8a6`; CLI `cli-race-final.txt` `d98c31fb2583b9f38f498092bcd1b885084c78ed136b4f38f801c1985eacf608`; daemon `daemon-race-final.txt` `2126d5b690566b8d45d3c2b6bdf97403da2402647256b718241fe723854982e7` under `/private/tmp/ksbx-pat-auth-check/`. No real Docker credentials or provider account used. Remaining: one-time-code/Enter UX, API status/cancel lifecycle, refresh manager restart recovery, `secret --oauth` adapters, platform vault/browser tests, actual provider comparison, and guest broker integration. All four affected module race suites, `go vet`, and strict `golangci-lint` passed. `govulncheck` remains red on the installed Go 1.27.0 toolchain: standard-library findings are fixed upstream in Go 1.27.2/1.27.3; it also reports imported-package/module advisories without reachable code paths. CI toolchain/build-image pin must be advanced to a patched Go 1.27 release before the vulnerability gate can pass.
+
+
+**Первая стадия: local Docker Sandboxes clone.** Приёмка: `ksbx login` авторизует Docker account через браузер Docker; `ksbx run [agent] [path]` создаёт или повторно использует sandbox, подключает workspace и интерактивно запускает агента; отдельный Docker daemon внутри microVM выполняет pull/run/build без host Docker socket; sandbox сохраняется между остановками. Авторизация model provider выполняется отдельно согласно выбранному агенту. Существующие реализации login и гостевого Docker частичны: обязательны живой изолированный provider E2E, агент/attach и исправление guest cgroup/unshare, registry broker и network policy до заявления о готовности стадии. Baseline: https://docs.docker.com/ai/sandboxes/get-started/ и https://docs.docker.com/ai/sandboxes/usage/.
+
+**M2 lifecycle recovery, 2026-10-30:** runtime проверяет состояние containerd task перед запуском, удаляет завершённую task перед новым стартом и не продолжает при ошибке проверки/удаления или неизвестном состоянии; работающая task повторно не запускается. Research: original `sbx v0.50.1` сообщает, что stopped sandbox автоматически запускается при `exec`; implementation: partial; validation: fake containerd tests pass, live VM recovery not run. Свежий `go test -race -count=1 -v ./ctr`: 15 тестов, artifact `/private/tmp/ksbx-runtime-start-race.txt`, SHA-256 `5132ca0fd11bc6efa26737413c196d90824fe6ad5911ae788b2169d3e2617e95`; весь runtime также прошёл race, vet и golangci-lint. `govulncheck` не обнаружил достижимых уязвимостей. Это не закрывает agent attach, guest Docker или registry broker.
+
+**M2 guest exec, 2026-10-30:** research: установленный `sbx v0.50.1 exec --help` описывает автоматический старт остановленного sandbox, интерактивный ввод/TTY и передачу exit status. Implementation: partial — необязательный runtime `Executor` передаёт аргументы `ctr tasks exec` без shell и направляет stdout/stderr раздельно; stdin/TTY, daemon/SDK/CLI и точное различение guest exit от ошибки `ctr` отсутствуют. Validation: fake executable tests, включая literal metacharacters, отказ от некорректных аргументов и cancellation; live VM не проверена. Свежий `go test -race -count=1 -v ./ctr`: 18 тестов, artifact `/private/tmp/ksbx-runtime-exec-race.txt`, SHA-256 `6c040ff0e8720b9a7fbbb274a58e5a9c69a485f9af2e6c2575feac96dd080753`; весь runtime прошёл race/vet/strict lint и `govulncheck` без достижимых уязвимостей. Exec пока не является пользовательской функцией и не закрывает стадию.
+
+**Account SDK robustness:** optional account provider, возвращающий nil, теперь даёт typed unsupported error для login/logout вместо panic. Проверены отсутствие provider и nil provider; SDK прошёл fresh race, vet и strict lint в локальном workspace с временной совместимостью зависимостей и восстановлением manifests. Live Docker account E2E не проводился.
+
+**L-exec comparison, 2026-10-30:** macOS arm64, установленный `sbx v0.50.1 ddb0268d7124b9cf98955d0b08ffd71a0dfcebe4`, binary SHA-256 `a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`. Для уникального заведомо отсутствующего имени `sbx exec <name> true` вернул 125 и `sandbox ... not found`; свежесобранный `ksbx` вернул 2 и `unknown command: exec`. Raw baseline `/private/tmp/ksbx-sbx-exec-missing.txt`, SHA-256 `284a103a5ccde305a4a737b49b934fb959d766d8ad5ef2849bb4981c06a6871b`. Исследование: observed; implementation: absent на уровне CLI; validation: fail для этого fixture. Реальная VM не создавалась; поведение активной сессии при stop/rm и тестирование Docker остаются неизвестными для данного запуска и требуют отдельного VM-теста.
+
+**Local Mac execution authorized, 2026-10-30:** пользователь разрешил запуск VM на своём Mac с изолированными временными каталогами; правило integration tests в AGENTS.md обновлено. `sbx create --no-progress --cpus 2 --memory 2g --pull missing shell` с уникальным собственным именем не завершился за 150 секунд; причина неизвестна, реальный guest exec и Docker info не выполнены. Проверка по собственному имени до и после теста, включая `sbx ls`, подтвердила отсутствие sandbox; попытка cleanup вернула not found. Sanitized raw `/private/tmp/klorq-probe-7b32067a570158be.log`, SHA-256 `4f684b4c9b8dca3b6d4cbaec8085e5724af16fd590c60451cd8f3bd6d3f607bf`. Свежие ksbx и daemon отдельно запускались в временном state-only режиме: `run` и `exec` отсутствуют, оба exit 2; собственный daemon завершён, сокет удалён. Это не проверка Klorq VM. Для неё требуется настроить собственные containerd socket и nerdbox bundle; host Docker socket не используется.
+
+**Local Mac baseline recheck, 2026-10-30:** по просьбе пользователя повторили создание оригинального `sbx v0.50.1` с более длительным ожиданием: уникальный собственный mountless `shell` sandbox создан успешно после скачивания `docker/sandbox-templates:shell-docker` (2 CPU, 2 GiB). Guest shell сохранил exit 7; `docker info` подтвердил Docker Engine 29.9.2; `docker run --rm hello-world` успешно скачал arm64 image и выполнил контейнер; после `sbx stop` команда `sbx exec` автоматически запустила sandbox и завершилась успешно. Удалён только созданный экспериментом sandbox; повторный exec вернул not found. Raw `/private/tmp/klorq-probe-e7c68ef138ad5b1c.log`, SHA-256 `5d7e8f518aafc416249102e6940697430d3dda5126dff908a47afd4084896517`. Это baseline оригинала, не свидетельство работоспособности Klorq VM и не подтверждение авторизации приватных registry.
+
+**Local Klorq VM probe, 2026-10-30:** собраны shim и vminitd из чистого зафиксированного nerdbox `28c86e8e16c62a08079531ebe99e24a7bdad3d62`; kernel и другие компоненты rootfs взяты из существующего локального bundle, поэтому полная воспроизводимая сборка ещё не доказана. Отдельный временный containerd и текущие ksbx/daemon успешно создали mountless Alpine VM; `ctr tasks exec` внутри неё вернул 7, `ksbx stop`/`start` прошли, повторный guest exec вернул 0. Тестовые container/task и процессы удалены; временное runtime state очищено. Raw `/private/tmp/ksbx-vm-build.nF07oa/runtime-lifecycle.log`, SHA-256 `479ba60ede7cbfc2b31203c5fa4dd6940a4b2e936940ddb464eda68f5e18e6e4`. Первая попытка boot выявила несовместимость macOS `mkfs.erofs` default 16 KiB с guest kernel; явный `-b4096` исправил временный image, рецепт добавлен в runtime build README. Изолированная проба с `ksbx exec` вернула 2, поскольку CLI-команды нет. Live test не проверяет network policy, агент, guest Docker или registry broker; после неуспешного runtime create обнаружен оставшийся container, удалённый по точному собственному ID в ходе cleanup — автоматический безопасный rollback остаётся открытым.
+
+**Live runtime Executor, 2026-10-30:** добавлен opt-in `TestLiveExec`, требующий явно указанную уже созданную собственную VM. В отдельном временном containerd на macOS ARM64 тест непосредственно вызвал `ctr.Backend.Exec`, проверил отдельные stdout/stderr и код 7; `go test -race -count=1 -run ^TestLiveExec$ -v ./ctr` прошёл, одна выбранная проверка. Временные task/container/containerd удалены и отсутствие проверено. Raw `/private/tmp/ksbx-exec-live.kLJoCb/evidence.log`, SHA-256 `ff9bf05174c725768fabce97b863addd2d5b82770d766c7afca0172de7fcda98`. Полный runtime race, vet, strict lint и govulncheck также прошли; их стандартный запуск пропускает opt-in live test. CLI/API/SDK, интерактивный ввод/TTY, Docker в guest и безопасный ownership-aware rollback по-прежнему не реализованы. Существование контейнера по одному имени не доказывает владение: конкурентное создание/замена между проверкой и удалением запрещает безусловный rollback.
+
+**Non-interactive exec vertical slice, 2026-10-30:** local protobuf server stream → daemon → optional SDK executor → `ksbx exec SANDBOX COMMAND [ARG...]`. Отдельные stdout/stderr передаются ограниченными кадрами; daemon отслеживает активные exec и отменяет их перед stop/delete, прекращая lifecycle при неуспешном ожидании. Остановленная VM запускается автоматически; workspace используется как default cwd. На Mac в отдельном containerd реальный `ksbx exec` вернул stdout/stderr и автоматически запустил остановленную VM; тестовые ресурсы удалены. Ненулевой guest exit 7 пока возвращает CLI 125 из-за неоднозначности ошибки `ctr`; stdin, PTY, resize и run/agent отсутствуют. Raw `/private/tmp/ksbx-exec-e2e.2VpLog/evidence.log`, SHA-256 `42130a411488df729742f350746b1bf5f220e6164cedc9a05ec7b493d2c5e9ce`; cwd default добавлен после live probe и проверен unit-тестом. Race/vet/strict lint выполняются с временно пониженными module requirements в go.work и восстановлением manifests, поскольку локальные новые теги ещё не опубликованы. Security review и проверка lifecycle races на реальной VM остаются обязательными; sandbox Docker и безопасный rollback не закрыты.
+
+**Toolchain and exec workdir, 2026-10-31:** по запросу пользователя Homebrew обновил Go с 1.27.0 до 1.27.3 и golangci-lint с 2.13.2 до 2.15.0 (старый линтер не читал export data нового Go). На Go 1.27.3 `govulncheck` для API/SDK/daemon/CLI не обнаружил достижимых уязвимостей; в каждом скане остаются две уязвимости модулей без обнаруженного достижимого кода. Добавлены `ksbx exec -w DIR` и `--workdir DIR`, передающие guest cwd через SDK; CLI прошёл fresh race/vet/strict lint, unit test проверяет передачу cwd. Live проверка нового флага не проводилась. Изученный containerd 2.4.2 API предоставляет `Process.Wait().Result()` отдельно от ошибок транспорта; переход с `ctr` на Go client и проверка cleanup/cancellation необходимы для корректного guest exit status и пока не реализованы.
+
+**Exec cancellation, 2026-10-31:** после отмены запущенного `ctr` runtime посылает `SIGKILL` только конкретному случайному exec ID в выбранном sandbox и возвращает ошибку, если эта очистка не удалась. Положительный и отрицательный unit controls проходят под race; на собственной macOS ARM64 VM opt-in `TestLiveExecCancellationStopsGuest` проверил, что работающая команда после отмены не выполняет отложенную запись, и отдельно проверил возможность записи позитивным контролем. Одна выбранная проверка прошла `go test -race -count=1`; raw `/private/tmp/ksbx-cancel-live.RX25Lk/evidence.log`, SHA-256 `ba638d56858b7cbfc048306e98a9ce6cf67d296a65019883ad600f215e8a7dd9`. Собственные task/container/containerd удалены, отсутствие проверено. Это не доказывает завершение дочерних процессов или удаление записи exec после аварии; точный гостевой exit status, Go client, интерактивный ввод и отдельный security review остаются открытыми. Runtime race/vet/strict lint прошли на Go 1.27.3.
+
+**Experimental native exec, 2026-10-31:** добавлен `Backend.ExecNative` на containerd Go client v2.4.2 и исправлен транзитивный `golang.org/x/net` до v0.60.0. На двух собственных macOS ARM64 VM тесты с race подтвердили stdout/stderr и guest exit 7, а также отмену с позитивным контролем; test resources очищены. Raw exit-status `/private/tmp/ksbx-native-live.BCLO1O/evidence.log` SHA-256 `b7873056a65b851e1cc6a341af62735c968b38a67e70be23c5c3fff9f610bedf`; cancellation `/private/tmp/ksbx-native-live.BCLO1O/cancellation.log` SHA-256 `12b3caf2665f2c551a657c5d6934dbf6d108f6e419125576133d79d6dd557240`. Unit tests проверяют очистку running task, живой cleanup context и отказ удаления после ошибки kill; runtime race/vet/strict lint/govulncheck прошли, с двумя advisories в модулях без обнаруженных достижимых вызовов. Research: direct status observed; implementation: partial, метод экспериментальный; validation: partial. `Backend.Exec` и `ksbx` ещё используют `ctr`: `cio.IO.Wait`/`Process.Delete` могут ждать заблокированного writer вне deadline, поэтому требуется bounded backpressure/cancellation и fault/security review до переключения. Корректный nonzero exit через ksbx, stdin/TTY и cleanup дочерних процессов остаются открыты.
+
+
+L14-OA-10 logout follow-up: if the registry credential store is unavailable, Docker account logout now reports incomplete cleanup and retains the ownership fingerprint for a retry; a synthetic PAT login test verifies successful retry and removal of both scoped credentials. Daemon service/OAuth/server race tests, `go vet` and strict golangci-lint passed using workspace checkouts with temporary published dependency versions; manifests were restored. Raw race output `/private/tmp/ksbx-pat-auth-check/stage1-logout-race.txt`, SHA-256 `51870cc9819ad9bb18cd3a66062999c7f17d400b1cb201f8427d175e94d05dab`. No live Docker account was used.
+
+**Exec backpressure, 2026-10-31:** daemon передаёт stdout/stderr через очередь из четырёх кадров размером до 32 KiB; запись привязана к контексту tracked exec session, поэтому остановка sandbox отменяет заблокированного производителя даже при не читающем gRPC-клиенте. Два выбранных теста под race проверили обычную доставку и остановку при полностью заполненной очереди и заблокированном Send; raw `/private/tmp/ksbx-exec-backpressure-evidence.log`, SHA-256 `41455c4fd8182bb953e740ec458954cb6e91086708977ea653f78e1ba34fdbc7`. Daemon: fresh race/vet/strict lint pass; govulncheck до последнего небольшого изменения writer binding не обнаружил достижимых уязвимостей, две advisories остаются в зависимостях. Проверка использует fake runtime/stream, не live VM и не доказывает отсутствие блокировки при произвольных runtime `io.Writer`. Research: partial; implementation: partial; validation: partial. Native containerd executor остаётся opt-in до bounded cleanup для произвольного writer и live проверки через ksbx; сравнение exit status с Docker, TTY, run и guest Docker остаются открыты.
+
+**Native exec output errors, 2026-10-31:** containerd `cio` копирует output в пользовательский writer, но не возвращает ошибки `io.Copy`; экспериментальный executor теперь сохраняет ошибки записи и short write и возвращает их вместо ложного успеха. Закрытый канал exit status тоже считается ошибкой; позитивный контроль сохраняет exit 7. Два выбранных теста (включая два сценария ошибочной записи) прошли с race, raw `/private/tmp/ksbx-native-output-errors-evidence.log`, SHA-256 `50b089709a0228e12ebc4b0d6f1a2940136827f412dcfb223b8cb5a44637b00a`. Полные runtime race/vet/strict lint/govulncheck прошли; две advisories в модулях без обнаруженных достижимых вызовов. Research: partial; implementation: partial; validation: unit only. Новая проверка не устраняет зависание произвольного writer и не включает native executor в `ksbx`; live повтор для этой правки и fault/security review остаются открыты.
+
+**Exec stream failure cancellation, 2026-10-31:** сервер создаёт отдельный дочерний контекст RPC и явно отменяет его при любой ошибке отправки либо завершении handler; во время ожидания кадров он также реагирует на отмену. Тест с synthetic stream, который возвращает ошибку Send и не отменяет собственный контекст, проверяет завершение производителя; обычный поток и stop с заполненной очередью служат контролями. Три выбранных теста прошли с race: `/private/tmp/ksbx-exec-send-failure-evidence.log`, SHA-256 `cbce8f5e661a8663268b6e22e2aa76b559e3eddb31a6b824d0d51d05457c0005`. Полные daemon race/vet/strict lint/govulncheck прошли; в модулях остаются две advisories без найденных достижимых вызовов. Research: partial; implementation: partial; validation: fake runtime/stream only. Это не ограничивает время произвольного `io.Writer` и не доказывает native containerd/VM end-to-end; переключение и guest Docker остаются открыты.
+
+**Native exec FIFO drain cancellation, 2026-10-31:** после получения exit status ожидание `cio.IO.Wait` теперь отслеживает контекст сессии; при отмене вызывается `cio.IO.Cancel`, закрывающий FIFO containerd, и завершение copy goroutines ожидается до очистки процесса. Unit fault test проверяет отмену после guest exit; положительный контроль проверяет exit 7, отдельно проверены ошибки writer. Три выбранных теста с race: `/private/tmp/ksbx-native-drain-evidence.log`, SHA-256 `a2e2d7c5cc92722999156e61f738ff4d6b8bc6fdf180e7ea7d62fca132c90a2d`. Полные runtime race/vet/strict lint/govulncheck прошли; две advisories в модулях без найденных достижимых вызовов. Research: partial; implementation: partial; validation: fake IO, не VM. Закрытие FIFO не прерывает произвольный заблокированный `io.Writer`, поэтому bounded cleanup и переключение `ksbx` на native executor всё ещё не доказаны.
+
+**Native exec through ksbx, 2026-10-31:** daemon выбирает containerd Go client для потоков с контрактом `ContextWriter`; произвольный writer явно отклоняется `ExecCancelable` до запуска процесса, а внутренний вызов service с обычным writer сохраняет существующий ctr path. После отмены native executor продолжает считывать и отбрасывать output до завершения гостевого процесса: первые две live попытки с не читающим клиентом достигли timeout, поскольку остановка чтения блокировала transport nerdbox; собственные застрявшие shim были идентифицированы по полному пути и ID и завершены. Третья попытка прошла на macOS ARM64: собственная отдельная Alpine VM, stdout/stderr, guest exit 7, stop при заблокированном output, автоматический start и удаление; отсутствие собственных task/container и процессов проверено. Raw `/private/tmp/ksbx-native-e2e.86IG9B/evidence.log`, SHA-256 `cb112cc3a0148d293f8368ed09ac742b0938e8157bc02e97cc1be0666380b19b`. Shim/vminitd собраны из чистого pinned nerdbox, kernel и части rootfs из локального bundle; network/Docker/agent не тестировались. Поведение exit 7 и auto-start совпадает с ранее записанным sbx v0.50.1 baseline. Runtime и daemon: fresh race/vet/strict lint/govulncheck pass; CLI race pass; две advisories в зависимостях без обнаруженных достижимых вызовов. Тестирование daemon/CLI использовало временные требования module versions в локальном go.work, затем файлы восстановлены; релизные теги отсутствуют. Research: partial; implementation: noninteractive exec partial; validation: single live success plus negative fault attempts. Нужны отдельный security review, длительная нагрузка, crash recovery, гарантии для descendants, TTY/stdin, агенты и Docker Engine; первая стадия не завершена.
+
+**Interactive exec protocol, 2026-10-31:** additive local protobuf RPC `ExecSession` задаёт open/stdin/resize/EOF и stdout/stderr/exit frames; существующий неинтерактивный RPC не изменён. Source SHA-256 `e0d348fef4a06736b68b86bfb52496b9a3399405ea59c6d78f6419db4f8a8100`, bindings generated with protoc-gen-go 1.36.11 and protoc-gen-go-grpc 1.6.0. Daemon валидирует порядок кадров, размер stdin до 32 KiB и размеры терминала; после валидного открытия пока возвращает `Unimplemented`. Восемь positive/negative сценариев protocol test прошли под race: `/private/tmp/ksbx-interactive-protocol-evidence.log`, SHA-256 `e373541c575b2aa673c68675c8ab44cfc931df81fee2695d758701e12156f12f`. API и daemon: race/vet/strict lint/govulncheck pass; две advisories в модулях без найденных достижимых вызовов. `buf lint` и повторная генерация без изменения hashes прошли; API version не опубликована, daemon checks использовали временные требования go.work с восстановлением manifests. Research: sbx v0.50.1 help отдельно описывает `exec -i/-t` и `run --name` reattach; implementation: protocol only; validation: unit only. stdin/TTY/resize в VM, SDK/CLI, агентские образы, guest Docker и независимый security review всё ещё не реализованы.
+
+**Run and interactive exec end-to-end, 2026-10-31:** `ksbx run` is now implemented for the shell agent: it creates a sandbox (or reuses `--name`), starts a stopped sandbox, attaches through the interactive exec session, and prints only the sandbox ID for `--detach`. The workspace defaults to the current directory; one explicit PATH is supported, and a reused sandbox whose stored workspace differs from an explicitly requested path is rejected rather than silently mounted differently. `--image` overrides the new-sandbox image. Agent images (`claude`, `codex`, …), kits/templates, additional/read-only workspaces, the Docker reuse prompt and `--rm` are still absent and are rejected or omitted explicitly. Auto-generated names use `<agent>-<8 hex>`; the original `sbx` prints a UUID and a different progress format, so output parity is not claimed. The command is documented in `sandboxes-cli` and routed through the public SDK only.
+
+Interactive exec is wired from the additive `ExecSession` RPC through daemon service/runtime native containerd executor to typed SDK `Sessions` and CLI `exec -i/-t/-it`. Live macOS ARM64 evidence on an owned Alpine VM: `exec -t` reported a TTY (`stdin-tty`); `exec -it` started at 25×90, propagated a SIGWINCH resize to 41×101, read `hello-tty`, and returned guest output; `run --detach`/`run --name` reused the sandbox, and a PTY `run --name` attach printed `run-attach-ok` at 30×100 and exited 0. Cleanup removed only the owned sandbox and verified resources were gone; this final run used the rebuilt final source; the runtime shim/kernel/EROFS were reused from the existing local patched bundle rather than a clean-room build, and no network policy, registry auth or guest Docker was exercised. Raw log: `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-final-e2e.log` SHA-256 `8e052a34459c0d277b50648f3a1b75a2c7e8b1c8dbb42464c30c7af04030959c` (script `ksbx-final-e2e.py` SHA-256 `f71446f1c1c57d575b8b7f5bf2dac4b7cc940e82890480388abb78c21662b648`). An earlier pass on the immediately preceding build is `ksbx-run-e2e.log` SHA-256 `bb45f111dc58ee704c14461d4db0e00c73cdef7dbcbcb0ac98f386b74f493387`; the `ksbx-run-e2e-first.log` SHA-256 `ba863978121b07eb36e09f541d2af76a597939802c7c2fcd1c081bf5e8762cc0` additionally records a harness-induced PTY timeout (an unscripted guest `read`, not a product assertion). A controlled original `sbx v0.50.1` (binary SHA-256 `a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`) comparison created its own uniquely named shell sandbox: `exec -t` was `stdin-tty`, `exec -it` matched the 25×90 → 41×101 resize and `hello-tty` input, and `sbx run --name NAME -- -c 'printf reattach-ok'` reattached and printed `reattach-ok` (with its own terminal-title escapes). In this non-TTY probe `sbx run --name NAME` without `--detach` failed with `inspect exec: context deadline exceeded`; Klorq closes stdin and exits instead, an observed difference rather than a parity claim. Raw: `sbx-compare.log` SHA-256 `00d1ea227533d28192f8a05d35931e29ffc536914046dc3a25d1783b543e5d57`; the owned sandbox was removed and `sbx ls` confirmed only the pre-existing unrelated sandbox remained.
+
+Fresh selected race tests: CLI 11 tests (`cli-selected.txt` SHA-256 `0b0c921918c62775e04ffc0903761ed9871c8a5714bb89418b7a011b275a9abe`), SDK 3 (`sdk-selected.txt` `df499bd94518494d24f25185a32c84cabe0968d6586aef4febdbd8701db4a60a`), daemon 2 top-level (11 including subtests, `daemon-selected.txt` `64165eb8798afc78cc8b921497f539996eb7f66da7573822f4a8bc2fc8b3810c`), runtime 7 (`runtime-selected.txt` `07bda6d4c604503749e12400fb9fb6eb51b5e0cb454d2f6f874504ef0c52e8bb`). Full `go test -race -count=1 ./...` passed for all eight modules; CLI and SDK `go vet` and strict `golangci-lint` reported 0 issues. `ksbx` binary (final source) SHA-256 `b840b9c997636b062ed6355dedf400dc3c38b561cddb2f38a6830e89edb82477`, daemon SHA-256 `7f27880276b5f9e676df203c33945c9abc4d78ea852dda96dc3fdbc3f1231b92`; Go 1.27.3, containerd 2.4.2, nerdbox shim `8f4013541ebf8d9b1eabf037f1878786868aadc9463b64dfd53da0c2630dcd01`, kernel `1c7099d62034c59fbc037aa57f66f4e24c406c65da946bfa5894bb471953f243`, EROFS `4cf6b84bbc8d0635a24a354942c36e3711226ad588675b5772a279c670a37a8f`. These checks used local workspace checkouts with temporary versioned replacements because API `v0.0.3` and SDK `v0.0.4` tags are still unpublished; module manifests were not modified. Remaining gaps: agent images and registry auth for them, `ksbx run` prompt/reuse parity, `--rm`, extra/RO workspaces, kit/template, env/user/signal and 127 semantics, crash/signal terminal restore, and guest Docker. No full Docker Sandboxes parity claim.
+
+**Exec env/env-file/user and ls formats, 2026-10-31:** the local protobuf contract is extended additively: `ExecRequest` and `ExecSessionOpen` now carry `repeated string env` and `string user`. The daemon forwards them to the runtime, SDK passes them for both unary exec and interactive sessions, and CLI adds `-e/--env KEY=VALUE`, repeated `--env-file FILE`, and `-u/--user uid[:gid]`. Environment is fail-closed: `KEY=VALUE` is used verbatim, an explicit bare `KEY` copies that one host variable (an unset key is skipped), and invalid names, NUL, oversized entries, invalid env-file lines and more than 256 entries are rejected. No other host variables are read. Env-file input is bounded to 1 MiB and supports blank lines and `#` comments; values are never included in errors. The runtime merges overrides with the image/process environment in place, with the last duplicate winning. User overrides are applied to the OCI process spec; numeric `uid[:gid]` is supported, and a later step adds guest-resolved user/group names while a bare uid keeps the process specification GID. The `ctr` CLI fallback explicitly rejects env/user instead of silently dropping them. API source SHA-256 is `c62ba3daf9684f117877d3d810a747a691ff43482d8d772826d0823e7e0051a0`; bindings were regenerated with buf 1.66.0, protoc-gen-go 1.36.11 and protoc-gen-go-grpc 1.6.0.
+
+`ksbx ls` now supports `--format table|json|yaml`, `--json` and `-q/--quiet` (names only), with pagination collected before structured output and cycles rejected. JSON/YAML fields are `name`, `id`, `agent`, `status`, `image`, `workspaces`, `generation`, `created_at`, `updated_at`; `agent` is currently empty because the local sandbox record does not store it, and Docker's `last_used_at`/`detached` fields are absent. Table output is unchanged. `--quiet` cannot be combined with a structured format, and invalid formats/pages fail closed.
+
+Live macOS ARM64 E2E on an owned Alpine VM: `exec --env-file … -e FOO=bar -e FROM_FILE=override -u 1000:1001` printed `FOO=bar FROM=override UID=1000 GID=1001`; duplicate `-e DUP` used the last value; `exec -t -u 0:0 id -u` printed `0`; `ls --format json`, `--format yaml` and `-q` returned the owned sandbox; the sandbox was removed and no processes remained. Raw: `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-env-list-final.log` SHA-256 `d631b89fb6b63e0af9b3015b971f52de3399a9d184b3baed7de9a6878d7a3f53` (script `ksbx-env-list-final.py` SHA-256 `df1fae1397796f62db414dc4b5fb55edb464cd5b6661fdb00ac8511661115b87`). Owned original `sbx v0.50.1` comparison produced the identical `FOO=bar UID=1000 GID=1001` for `exec -e FOO=bar -u 1000:1001`, `0` for `-u 0:0`, and its `ls --format json|yaml|-q` reference shape included `agent`, `last_used_at` and `detached`; raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/sbx-env-ls-compare.log` SHA-256 `b1986a3d9423c4cc96d4b91e00e391843c6f9e84e9b0d982e82f8c2a8def051e`. Its owned sandbox was removed and the unrelated pre-existing sandbox was untouched.
+
+Fresh selected race tests: CLI 21 tests (`cli-exec-list-selected.txt` SHA-256 `0e5f5684fa7061e8606c5cb2b8586d24d6cf9d922cfe8fd0b33a3670fda71cee`), SDK 5 (`sdk-exec-env-selected.txt` `fd067011914f640f67281b7386de3046706faa6fe5bf5b3c0a8840a21852a5f9`), daemon 12 including subtests (`daemon-exec-env-selected.txt` `8a3e6ded73519b8bf3c4e51caabf1b17a9486c8c67a620fc4be6663648afee2b`), runtime 9 (`runtime-exec-env-selected.txt` `fbbccf3f63ab4ad611752ddba52f73a2b1f2ac242ad746ae7d16f3915c12289d`), API source hash test 1 (`api-source-selected.txt` `eab5b2fb8dea4a8ac0090bbc15c530948334890710bb8bff7754b8b19ea1b70e`). Full `go test -race -count=1 ./...` passed for the affected API/SDK/CLI/daemon/runtime modules; `go vet` and strict `golangci-lint` reported 0 issues for those modules. Final `ksbx` binary SHA-256 `f15482ba6fcd6d342200dbe0fb4423f118aecf1febb0b79d15cd0c84cf0a36f9`, daemon `044190b7549b0b7829ffca4d223c616a498c86c74a4c4f6f45eb885e21775c2c`; runtime shim `8f4013541ebf8d9b1eabf037f1878786868aadc9463b64dfd53da0c2630dcd01`, kernel `1c7099d62034c59fbc037aa57f66f4e24c406c65da946bfa5894bb471953f243`, EROFS `4cf6b84bbc8d0635a24a354942c36e3711226ad588675b5772a279c670a37a8f` (existing local patched bundle, not a clean-room build).
+
+Local workspace testing now works directly through `modules/go.work`: version-scoped development replacements map the unpublished `sandboxes-api v0.0.3` and `sandboxes-go-sdk v0.0.4` requirements to the sibling checkouts; module `go.mod`/`go.sum` files remain pinned for CI. Remaining gaps: user-name resolution, signal/127 semantics, `ls` filters/prune, exact Docker JSON (`last_used_at`, `detached`, real agent), agent images, guest Docker and registry/network policy. No full Docker Sandboxes parity claim.
+
+**Create sizing, multi-target lifecycle, prune and run env/rm, 2026-10-31:** `CreateRequest` now carries optional `cpus` and `memory_mib`; `Sandbox` returns them. The daemon validates CPU 1–64 and memory 128–65536 MiB (zero selects 2 CPU / 1024 MiB defaults), passes the values to `runtime.Config`, persists them, and includes them in idempotency comparison. SQLite migrates existing databases forward by adding `cpus`/`memory_mib` columns with the previous defaults; a test creates a legacy schema, reopens it and verifies defaults plus a new roundtrip. API source SHA-256 is `4008322f5f0159cc5ee76176630a6cbd70175979a4bcecc9ee48fd30def8eadc`.
+
+CLI parity added: `create --cpus/--memory` (binary units such as `512m`, `2g`), `run --cpus/--memory` for new sandboxes with an explicit warning when reusing an existing sandbox (sizing is not retroactive), `run -e/--env` and `--env-file` for the agent session, `run --rm` (rejected with `--detach`), `get` name resolution, `stop`/`start` with multiple names, `rm` with multiple names plus confirmation (non-TTY requires `-f/--force`; confirmed removal is allowed to force-delete a running sandbox), and `prune --dry-run/-f` for stopped sandboxes only. `ls` JSON/YAML now also exposes `cpus` and `memory_mib`. `prune --filter until=...`, rm/prune JSON output and stopped_at tracking are implemented.
+
+Live macOS ARM64 E2E with two owned sandboxes: `run --detach --cpus 1 --memory 512m` and a default sandbox returned/got `cpus: 1, memory_mib: 512` and `cpus: 2, memory_mib: 1024`; `ls --format json` matched; `stop A B` and `start A B` changed both statuses; `run --name B -e FOO=bar -- -c …` printed `bar`; `run --name A --rm -- -c 'printf rm-ok'` printed `rm-ok` and removed only A; `rm -f B` removed the other; a third stopped sandbox was shown by `prune --dry-run` and removed by `prune -f`, leaving `[]`. Cleanup removed all owned containers and no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-res-lifecycle-final.log` SHA-256 `817366eac6f0a8e580713698d2672f19bd4331f1948ef285716d98d227169b4a` (script `ksbx-res-lifecycle-final.py` SHA-256 `7b8115e8c24dfb994d8df8226881d313b4393ce64f73684ef7a2737c0c94dbb2`). Read-only original `sbx v0.50.1` help baseline confirms `run --cpus/--memory/--rm/-e/--env-file`, `rm SANDBOX... --all/-f`, `prune --dry-run/-f` and `stop SANDBOX...`; captured in `sbx-lifecycle-help.log` SHA-256 `fd9c31201dcf992d06f152b213c14a952582754d2f2c8a64e4b2817f9e616a81`. This is help/semantics alignment, not a live Docker sizing comparison.
+
+Fresh selected race tests: CLI 27 (`cli-lifecycle-selected.txt` SHA-256 `51b7ff80226efbce0f7fe7cc79755f560c1eec631af94f61ecf3dfdef3571fdb`), daemon service/store 3 top-level (`daemon-resources-selected.txt` `7cc978cd84cc62000142ea883a2a4e06ac223ed19b9b08e350649c43bb10ec26`), SDK 1 (`sdk-resources-selected.txt` `947e23f11e46ff0d0f20e240734f0a405a76281b87509df5331ae78bee478916`). Final `ksbx` binary SHA-256 `c89a7a301b5135cfadba64c33ab6a6a195297311ec6bd5082cd1fbb3e1ece391`, daemon `f22a9461c163e7e480eb486a21352ba9d68fabb370fcfcaf810c2c72739004f6`; runtime assets were the same existing local patched bundle. Remaining gaps: agents/kits/templates, exact Docker JSON (`agent`, `last_used_at`, `detached`), user-name resolution, signals/127, cp/ports, guest Docker and registry/network policy. No full Docker Sandboxes parity claim.
+
+**`ksbx cp` files/directories, 2026-10-31:** added a host↔sandbox copy command using the existing interactive exec transport, with no new RPC. Exactly one side is `SANDBOX:PATH` (absolute guest path); sessions are non-TTY. Host→guest builds a USTAR stream (GNU atime/ctime fields are misread by the pinned Alpine BusyBox tar as a path prefix) and extracts it in the sandbox under the target parent; guest→host runs guest `tar -cf -` and parses the stream on the host. Host extraction uses `os.Root` and rejects absolute/`..` paths, symlinks, hard links and special entries; it bounds the archive to 100000 entries and 4 GiB, sanitizes modes, replaces existing targets only after a safe unlink, and treats an existing host directory as a container. Host source symlinks/special files are rejected; `--follow-link` is not implemented.
+
+Live macOS ARM64 E2E with owned sandboxes: host file → guest read `hello-cp`; host directory tree → guest read `nested-cp`; guest file → host exact path; guest directory → existing host directory; file → existing host directory. All cp calls exited 0, the sandbox was removed, and two additional owned sandboxes were removed by `rm --all --force`; no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-cp-final.log` SHA-256 `a44f1f0e5e965d54d8e835629d18e30c31e7ec19ee418a4316f15794a8560984` (script `ksbx-cp-final.py` SHA-256 `75febe28c4561c799190f7de2631ffa79d8b8ab09bf982cd670de9e057aa1716`). Read-only original `sbx cp --help` baseline confirms `SRC DST`, one `SANDBOX:PATH`, directory-into-existing-directory semantics and `-L/--follow-link`; captured in `sbx-cp-help.log` SHA-256 `3b04521c61038b7239f39f7ec634109595043bbcaac63e3c432ebcf3f87fa2a1`. Klorq now detects an existing guest directory and places the source inside it, and supports top-level `-L/--follow-link` in both directions; nested followed links and the Docker workspace-symlink boundary are still absent, as are ownership/xattrs/sparse files.
+
+Fresh selected race tests: 8 cp-helper tests (`cli-cp-selected.txt` SHA-256 `52d682b9d8ec9b0e30afe38da221608502a788e5e065b2499f3f531fa0d37293`). Final `ksbx` binary SHA-256 `502b03c518614210520d8722a75cd1ae8b4c7cc54ac714e035a1fe523a1b3bab`, daemon `62882a1adb46749b3521ac79cf6fe150caf3ca322574193c70c8d7f0bfea21e3`; the daemon binary hash changed from the previous run only because it was rebuilt from the same source. The copy path was tested with the existing local patched runtime bundle; no network policy or guest Docker was exercised. Remaining cp gaps: `--follow-link`, exact Docker destination/workspace boundary parity, guest-to-guest, ownership/xattrs/sparse files, and platform-specific path rules. No full Docker Sandboxes parity claim.
+
+**Diagnostics, output polish and explicit host-env copy, 2026-10-31:** added `ksbx diagnose [--json]`, which checks the configured socket path, calls `List` under a five-second deadline, reports sandbox/running/stopped counts and exits nonzero on daemon failure. It intentionally does not diagnose containerd, image, gateway or credential state yet. `ksbx stop`/`start` now accept `--format table|json|yaml` and `--json` with operation records (`id`, sandbox_id, kind, state, generation, error, created_at, updated_at). `-e NAME` now copies exactly that one explicitly named host environment variable, matching Docker's documented behavior; an unset name is skipped, no other host variables are read, and values are not logged. Host→guest `cp` now treats a guest destination ending in `/` as a directory container.
+
+Live state-only daemon E2E: `ksbx diagnose` reported `socket: … (present)`, `daemon: ok`, `sandboxes: 1 (running 0, stopped 1)`; `--json` returned the same fields and exited 0. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-diagnose-final.log` SHA-256 `5f25d568e34794e3e81977d6c6a9278af22df32817b75b1b52f5c393a0306ae6` (script `ksbx-diagnose-final.py` SHA-256 `ed4c6997b2c3d105fa028dc5edda75cc446cd0f85d53c9dec5907c45a4d10b64`). Fresh selected race tests: 6 (`cli-diagnose-formats-selected.txt` SHA-256 `b0db97f7e4b1cb110135dc71379c8b4e28690107bf2ed35f269d76b8bb5b5f09`). Final `ksbx` binary SHA-256 `5b54155db98501575ad6fda30e02ee233aa2afd387e20aa288dd26b67623097d`, daemon `62882a1adb46749b3521ac79cf6fe150caf3ca322574193c70c8d7f0bfea21e3`. Remaining gaps are unchanged: agents/kits/templates, ports, exact Docker JSON/agent fields, user-name resolution, signals/127, guest Docker and registry/network policy. No full Docker Sandboxes parity claim.
+
+**Structured lifecycle output, 2026-10-31:** `rm`, `prune` and `stop`/`start` now support `--format table|json|yaml` and `--json`. `rm`/`prune` emit operation records after successful deletes; `prune --dry-run` emits sandbox candidates; `--all` with JSON emits an empty array. `diagnose` remains text/JSON. Live state-only daemon E2E: created two sandboxes, `diagnose --json` reported two stopped, `prune --dry-run --json` listed both, `rm --all -f --json` emitted two delete operations, and `ls --json` ended `[]`. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-json-formats-final.log` SHA-256 `611af7ce2d52178dfef722942f699bef2c4de734285a30365ce68a3376d8a816` (script `ksbx-json-formats-final.py` SHA-256 `ccfd4d5b09b02cd3cfec3a9221eeb93fdce564c4d39ebf31ff96fc85fce3599d`). Final `ksbx` binary SHA-256 `3584a9b3662e7dc48194cb3414221f878108ccb13071bdcc21ece2726e076ad4`, daemon `62882a1adb46749b3521ac79cf6fe150caf3ca322574193c70c8d7f0bfea21e3`. Remaining gaps: agents/kits/templates, ports, exact Docker JSON/agent fields, user-name resolution, signals/127, guest Docker and registry/network policy. No full Docker Sandboxes parity claim.
+
+**Stopped-at tracking and prune `until`, 2026-10-31:** `Sandbox` now carries `StoppedAt`; the daemon sets it on transitions to stopped, clears it on start, persists it in a migrated `stopped_at` SQLite column, and exposes `stopped_at_unix` in the local API. SDK and `ksbx ls --json`/`get` expose the timestamp. `ksbx prune` accepts `--filter until=RFC3339|UNIX_SECONDS|DURATION`; selection keeps only stopped sandboxes with a known stop time strictly before the cutoff, so an unknown stop time is never pruned. Negative/invalid filters fail closed. API source SHA-256 is `61aa521ca03c8dbcf421b0955c7184c03f4f2cd9a2904fede46e67ebc648e4b7`.
+
+Live state-only daemon E2E: `ls --json` and `get` exposed `stopped_at`; `prune --dry-run --filter until=2030-01-01T00:00:00Z` selected both owned sandboxes; `until=2000-…` and `until=1h` selected none; `prune -f --filter until=2030-… --json` deleted both and `ls --json` ended `[]`. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-prune-until-final.log` SHA-256 `eab7a2f9f4022df7ed90b3e724ae93dc40aabd48145c2b7bc37d0e40ab250911` (script `ksbx-prune-until-final.py` SHA-256 `c63f4b2b993c26285677724f063d820255f2b0bf34b3452c7a64f5a1a87ac5e5`). Selected race tests: CLI 6 (`cli-prune-until-selected.txt` SHA-256 `23f78a68915e9156f3a9cfa490cf707051c4d8296238d563264bc01ef5b91f1c`), daemon service/store 3 top-level (`daemon-stopped-at-selected.txt` `42c1f996d3cb5a1e95c9765de4a4624ffcc11e13572d79eaf8833f7322e7bbbf`), SDK 1 (`sdk-stopped-at-selected.txt` `66f83c7982655c8cdc2d064147c95a5aad7ad8794f5fd43726da01a3c361a717`). The E2E binaries were `ksbx` SHA-256 `167ce253c82b32469e7807b494eb975a97b66b8c6ba5035f21ebe960b0a5b88f` and daemon `cbc932605cce457798b04ae1edffd64cb4f54a4882a7423e165afa78596dc357`; an equivalent switch refactor for a staticcheck cleanup rebuilt the current daemon as SHA-256 `24362c48e71cf6065f6011b124f39939632daa5e9f29bf6e358d5b113998cfaf`. Remaining gaps: agents/kits/templates, ports, exact Docker JSON/agent fields, user-name resolution, signals/127, guest Docker and registry/network policy. No full Docker Sandboxes parity claim.
+
+**Multiple and read-only workspaces, 2026-10-31:** the local API now has `Workspace{path, read_only}`, `CreateRequest.workspaces` and `Sandbox.workspaces`; the SDK/daemon propagate them, SQLite persists a migrated JSON `workspaces` column (falling back to the legacy single `workspace` for old rows), and the runtime mounts every workspace at the same absolute guest path with `rbind:rw` or `rbind:ro`. The service accepts up to 16 absolute, unique paths, rejects relative/duplicate/empty paths, and idempotency compares the full workspace set. CLI `create` supports repeated `--workspace PATH[:ro]`; `run` accepts multiple positional workspaces after the agent (`run shell . /docs:ro`), defaults to the current directory, and refuses to reattach when an explicitly requested workspace set/mode differs. `ls`/`get` render the full set; the legacy `workspace` field remains the first path. API source SHA-256 is `dbeb657677d00c4fa1e074c7c4d66f1a9441df5c8e3e494172086bc4d5f829f4`.
+
+Live macOS ARM64 E2E: created an owned sandbox with a RW and a RO workspace; `get` showed both `(rw)`/`(ro)`; guest could read both; writing to the RO mount failed with `Read-only file system` while the RW write succeeded on the host; the RO mount was still readable after stop/start; sandbox removed and no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-workspaces-final.log` SHA-256 `dda8f39657a7f659be71dfd0df81a7667875b4e4dab45587f039de2bfa0589c8` (script `ksbx-workspaces-final.py` SHA-256 `4d06a9bc05942caffd2f491b0d16c0810fd522304915f8e3fc07c4cfc044c023`). Selected race tests: CLI 4 (`cli-workspaces-selected.txt` SHA-256 `35f2afc364d3220a7129fdedd0a8fe27eebe0b540a34f058c3530c05fad1c588`), daemon service/store 4 top-level (`daemon-workspaces-selected.txt` `162c493d3c6c9f84370f6f58c869005446dcdac67523b91519f859b43b86f418`), SDK 1 (`sdk-workspaces-selected.txt` `f799ec1210867fea3778757fe48db50f43ce6d26347d3f6053c50f2d334e22b9`). E2E binaries were `ksbx` `5fb5da8d92532728d54e27f304ce349ecbdc1856104f54552145ed1fd8bfbb31` and daemon `7578254652ef1c81ef334762efbd651b530088737ee69dac3ff9de68065dfdf4`; lint-only refactors rebuilt the current binaries as `ksbx` `e2e578e897b4bacf27df898eb596cfe31ed293eae79b8ebfd6d239d0a7665d46` and daemon `67719603588ff3a449475ba458d460dd66973f2d4770b5a7d864acc82a15656a`. Remaining: hardlink/symlink workspace boundary, per-mount cache mode, quota/disk-full behavior, extra workspace path rules on Windows, agents/kits/templates, ports, exact Docker JSON, user names, signals/127, guest Docker and registry/network policy. No full Docker Sandboxes parity claim.
+
+**TCP port publishing and listing, 2026-10-31:** the local API now has `Port{host, guest, protocol}`, `CreateRequest.ports` and `Sandbox.ports`; SQLite persists a migrated `ports` JSON column. The service accepts up to 32 unique host ports with non-zero host/guest and only `tcp`, passes them through `runtime.Config`/`Handle`, and the gateway adapter renders them as gvproxy `forwards`. Ports are reapplied on `Start` and on exec auto-start. CLI `create`/`run` accept repeated `--publish HOST:GUEST[/tcp]`; `ksbx ports SANDBOX` lists table/json/yaml; `ls`/`get` include ports. API source SHA-256 is `073217a8024463135b38052e64c2503e0e37a4b16fc23ee8abc368eacbe04b1e`.
+
+Live macOS ARM64 E2E with the patched gvproxy, real owned VM and two owned ports: created a sandbox with `--publish 18080:8080`; `ports` showed `18080 8080 tcp` and JSON matched; a guest one-shot `nc` server was reachable from the host at `127.0.0.1:18080` returning `port-ok`; after `stop`/`start` the same forward worked again; sandbox removed and no containerd/daemon/shim/gvproxy processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-ports-final.log` SHA-256 `1274c507d2943974e1b3cf4369dd074dc0d0bb700322372b1f8b3b77a1647d6a` (script `ksbx-ports-final.py` SHA-256 `c58f217fd2152ae6d643e2f36b628708a4512e25e9606684fe3dfa8775e27c91`). Read-only `sbx ports --help` baseline documents dynamic publish/unpublish, ephemeral host ports, tcp/udp/tcp4/tcp6/udp4/udp6 and IPv4/IPv6 loopback; captured in `sbx-ports-help.log` SHA-256 `7034ad2953713787e75a344275646cdd04df88208f7abe523372e5c4f8f673d8`. Klorq implements only create-time TCP `HOST:GUEST`, explicit host port and list; dynamic `ports --publish/--unpublish`, UDP, IPv6, ephemeral/public bindings and revoke are absent.
+
+Selected race tests: CLI 5 (`cli-ports-selected.txt` SHA-256 `d9237c5c3fe5e9a2a444eb2ee2c0cb4736843e83f0220588d7a6c678afc04aef`), daemon service/network/store 5 top-level (`daemon-ports-selected.txt` `343a4231eca040992eac4e6ffc8747169f29a81445bdc3e580da4b68977fca6f`), runtime 1 (`runtime-ports-selected.txt` `7f27bd893c8916e6ec28abd47c8bd7b570701aa330062201a1fa1df2c203d15e`), SDK 1 (`sdk-ports-selected.txt` `c252ed8e0d58802ba1619e36c52fe5d054f30e983effd8fa57d2b41b1afb961f`). E2E binaries were `ksbx` `c18237d0b064d5b60ef2ef4fc04fc57e0a7c435765f0b4255939a225853ae63c` and daemon `d999066d4d9d548ba0a77120f46961c24107e4c2e367ab9162a57117bfc30d5c`; lint-only refactors rebuilt the current binaries as `ksbx` `fa0c6071d34f08b02de8a580be323acc77e95ca9d9877dad9e55ebf0a1f074f0` and daemon `3118243348bbd24fc5695890772cf46f2d4d2c64ea744f34f286ac31277d277b`. Remaining: dynamic publish/unpublish, UDP/IPv6/public/ephemeral host bindings, conflict detection beyond duplicate create-time host ports, revocation, agents/kits/templates, exact Docker JSON, user names, signals/127, guest Docker and registry/network policy. No full Docker Sandboxes parity claim.
+
+**`cp` destination and follow-link parity, 2026-10-31:** host→guest now probes an existing guest directory with a non-interactive `test -d` exec and places the source inside it, matching Docker's documented destination rule; guest→host keeps exact-target or existing-host-directory behavior. `-L/--follow-link` follows a top-level source symlink for host→guest and passes `-h` to guest tar for guest→host; nested followed links remain rejected. Live macOS ARM64 E2E: `cp file ws:/tmp` landed at `/tmp/file` and was readable; symlink source failed without `-L`, succeeded with `-L`; guest symlink failed default and succeeded with `-L`; sandbox removed, no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-cp-follow-final.log` SHA-256 `00f0536987751378fb0231bcd6bbecb47abb648b70ae21385014ac8d1cfba170` (script `ksbx-cp-follow-final.py` SHA-256 `32d80bec6055e1d16760a9882e8fc2cd763de8f64a5b02a75980eed4d18db3e0`). Selected race tests: 9 cp helpers (`cli-cp-follow-selected.txt` SHA-256 `0ea4fd6593767813b33dcf3e1ebfc40ed1dcfd0b6c68f24cbee1bae388d41f80`). E2E binaries: `ksbx` `0cfc2651dd5df2ebf150f079c612de8538e73478abf7fcdfb929b6bcf573aeb1`, daemon `3118243348bbd24fc5695890772cf46f2d4d2c64ea744f34f286ac31277d277b`. Remaining: nested followed links, workspace-symlink boundary, ownership/xattrs/sparse files, agents/kits/templates, exact Docker JSON, user names, signals/127, guest Docker and registry/network policy. No full Docker Sandboxes parity claim.
+
+**Create-time IPv4 egress policy, 2026-10-31:** the API now carries `NetworkRule{protocol, cidr, port}` allow/deny lists on `CreateRequest` and `Sandbox`; SQLite persists migrated `allow_rules`/`deny_rules` JSON; the service validates at most 64 IPv4 CIDR rules per list with tcp/udp and non-domain CIDRs, includes them in idempotency, and passes them through runtime `Config`/`Handle` to the gateway adapter, which maps them to gvproxy policy rules. `Start` and exec auto-start reapply them. CLI `create`/`run` accept repeated `--allow-network CIDR[:PORT]` and `--deny-network CIDR[:PORT]` (optional `udp:` prefix); `ls`/`get` expose rules. API source SHA-256 is `d01a1c2cbe57bd2d1cb7e3f6ee37963123a554d5a44f2acc73cd8402b38e9775`.
+
+Live macOS ARM64 E2E with patched gvproxy, real VM and a controlled host HTTP fixture: a sandbox created with `--allow-network 0.0.0.0/0:18081` reached the fixture through `192.168.127.254:18081` and returned `egress-ok`; a sibling sandbox with no allow rule failed with `Connection refused`; the allowed sandbox still reached the fixture after `stop`/`start`; both sandboxes removed and no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-egress-final.log` SHA-256 `a7e67e95603c8eb7e7581eab99e0c2a4803171c400ea482162611128932db1e3` (script `ksbx-egress-final.py` SHA-256 `b8f974511abcb536b4dbd672143fcecc9f561cf059a4c376ccea31e5632a9ead`). Read-only `sbx policy --help` baseline shows global/sandbox allow/deny/list/remove, approvals, profiles, check, log and refresh; captured in `sbx-policy-help.log` SHA-256 `1db73eb8fdddb66fb8100ea2028b348ddb86575443989ba796153c6d52fa0956`. Klorq implements only create-time IPv4 CIDR allow/deny plus inspection; domains/wildcards, dynamic policy commands, approvals, profiles, check/log/refresh, policy change/revoke and IPv6 are absent.
+
+Selected race tests: CLI 3 (`cli-egress-selected.txt` SHA-256 `40b49373d994c4d46c54fb7a53567bc5d2489a916eeaaa556926d7dd2cb0fa0a`), daemon service/store/network 4 top-level (`daemon-egress-selected.txt` `39d3f4232c9009fe20488494974dac4a98f67c13dad1018430015a9e30ae9f9d`), runtime 1 (`runtime-egress-selected.txt` `4b8c268139ea74df844472521c2c9966c493b07f2e489e6c8e23bf3ec15f7682`), SDK 1 (`sdk-egress-selected.txt` `dbc46fa5794807b3e758c90c626d9d2c872281b04fd0f2ca031db52892e22c6d`). E2E binaries were `ksbx` `2d1e70682636bb2509b4288cf37fe86e0b22b9497e90a2663ba0d17bb91375c5` and daemon `cd6a0c9731828b15a4f92a579b1042b25db6c748fb941411e96cbb539448738d`; lint-only refactors rebuilt the current binaries as `ksbx` `70c43b610ab10e19fa55b597dda25965845673eb89f2a02022897543b049997f` and daemon `7428fc9ad715db5481c487c66815e98b30c3b14d6701a9cabb4488fb621ecda1`. Remaining: dynamic policy/approval/profile/log, domain/DNS-policy enforcement, IPv6, user names, signals/127, agents/kits/templates, exact Docker JSON, guest Docker and registry/network broker. No full Docker Sandboxes parity claim.
+
+**Policy inspection and check, 2026-10-31:** `ksbx policy ls SANDBOX` renders stored allow/deny rules as table/json/yaml, `ksbx policy inspect` is an alias, and `ksbx policy check SANDBOX IP|CIDR PORT [PROTOCOL]` evaluates them with the same semantics as the gateway (deny wins, protocol match, port 0 means any, IPv4 CIDR, default deny). It exits 0 for allowed and 1 for denied; dynamic allow/deny/rm/reset/approval/profile/log subcommands fail closed with a recreate-with-flags message. Live state-only daemon E2E (no VM): created a stopped sandbox with `--allow-network 10.0.0.0/8:443 --deny-network 10.9.0.0/16:443`; `policy ls`/`--json` showed both rules; `check 10.1.2.3 443` allowed, `check 10.9.1.2 443` denied by the deny rule, `check 192.0.2.1 443` and `check 10.1.2.3 80` hit default deny; `policy allow` exited 1 with the unsupported message; sandbox removed and daemon stopped. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-policy-final.log` SHA-256 `eaa6c1e76cae59e80403eaeb0c87a088d0f0fce8333a80c8e0fb240d249a0f04` (script `ksbx-policy-final.py` SHA-256 `ec9f891463a7e935ed9f2625e0784436b5bdfa55b54caf75479f3819a2225231`). Selected race tests: 2 (`cli-policy-selected.txt` SHA-256 `5f8718e3602672021fa67c2707063fdeeb132484ad9ec5c77261ae4e2c57f192`). E2E binaries: `ksbx` `6968a7b84eb37f9474dc197781895a17a372b347384d5f6d870673ccd38c29c9`, daemon `7428fc9ad715db5481c487c66815e98b30c3b14d6701a9cabb4488fb621ecda1`. Remaining: dynamic policy add/remove/revoke, approvals/profiles/log/refresh, domains/wildcards, IPv6, agents/kits/templates, exact Docker JSON, user names, signals/127, guest Docker and registry broker. No full Docker Sandboxes parity claim.
+
+**Guest user/group name resolution, 2026-10-31:** the native runtime now accepts `uid[:gid]`, `name` or `name:group`. Non-numeric users are resolved inside the running guest with a short root probe `/bin/sh -c 'id -u "$1" && id -g "$1"'`; group names use a bounded `awk` lookup over `/etc/group`. The user string is passed as an argument, never interpolated into shell code, and names are restricted to a conservative token set. Validation and CLI `-u/--user` help were updated; numeric behavior is unchanged. Live macOS ARM64 E2E on an owned Alpine VM: `-u root id -u` → 0, `-u root id -g` → 0, `-u nobody id -u` → 65534, `-u nobody:nogroup id -g` → 65533, `-u 0:0 id -u` → 0; `-u missing-user` failed with `resolve user "missing-user": guest user does not exist` and exit 125; sandbox removed and no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-user-final.log` SHA-256 `37c51c2f9fa9eeb7e1193ca73a6cfe7d41c3b8553700713a16bd5ebceda52cb0` (script `ksbx-user-final.py` SHA-256 `1f4042629eae85f8e4fb3ec995394818846210394956077bee80b14ee2591c07`). Selected race tests: CLI 3 (`cli-user-selected.txt` SHA-256 `8b15e297047cfbdad85763291159001d503d3ea384ba580b7da32e64d136c341`), runtime 2 (`runtime-user-selected.txt` `2d92b5d182f0e0832fa601f058dc2623ae0f21321730ca7ed2cd81f730cc3871`). E2E binaries were `ksbx` `0984d8fc96b05ad9b743b37f3eb8eb3de3c9fb78c7c5529931856133519ecda5` and daemon `a06d2c94c0c9ce6f8623baab60bfae704753f8fd0f5c274cf22cadb8590bf915`; a lint-only refactor rebuilt the current daemon as `ba2a543dc042d9eb6187b5dd121840f5ea07fd2c0e2f40c94b36e0f061dce1cd` (ksbx unchanged). Limits: probe requires `/bin/sh`, `id` and `awk` in the image; NSS/LDAP and non-`/etc` identity sources are not consulted; name syntax is restricted; signals/127 remain absent. No full Docker Sandboxes parity claim.
+
+**Exec exit codes and signals, 2026-10-31:** native exec now classifies containerd start failures: an executable missing from `$PATH` returns 127, an existing non-executable path returns 126, and other start failures remain sandbox/runtime errors (125). The original message is written to stderr. Guest signal exits already propagated as 128+signal. Live macOS ARM64 E2E on an owned Alpine VM: `sh -c 'exit 42'` → 42, missing command → 127, `/etc/passwd` → 126, `kill -TERM $$` → 143, `kill -KILL $$` → 137; sandbox removed and no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-exit-signal-final.log` SHA-256 `98fc0060dcbb67d030c970c22f5f5186e370d9fc94a24142e0c307769bf8251f` (script `ksbx-exit-signal-final.py` SHA-256 `879f4cb8be7c102a306a26c4f1a81f0d0d48c13640dc873646f0f3041e62d2e6`). Selected race tests: runtime 2 (`runtime-exit-signal-selected.txt` SHA-256 `501c2ca61ed250f48757e46c49b4520d3616f7bdcfc7aa43c7f9c3489a46ad99`). E2E binaries were `ksbx` `0984d8fc96b05ad9b743b37f3eb8eb3de3c9fb78c7c5529931856133519ecda5` and daemon `7cf0180ac126d4e59202d0cf3c6fcfaa0adbc11b21ca247ab44225b6b9cfab81`; lint-only refactors rebuilt the current daemon as `f2472f5d40443ed0c8fcf887a8e12340aca9989cada8bb8fd6dc163f42160956` (ksbx unchanged). Limits: host-to-guest interactive signal forwarding, detach keys, and PTY signal semantics remain absent; start-error classification is text-based against the containerd/nerdbox error surface. No full Docker Sandboxes parity claim.
+
+**`ls` metadata parity, 2026-10-31:** sandboxes now persist `agent`, `detached` and `last_used_at` (nanosecond precision in SQLite and an additive API nanosecond field). `run` records the agent and `--detach`; create/start set `last_used_at`; each exec refreshes it without losing state/generation. `ls --json` now emits the observed Docker fields `agent`, `status`, `last_used_at`, `workspaces`, `created_at` and `detached` (omitempty), plus the existing image/ports/policy/resource fields. The table is now Docker-like: `SANDBOX AGENT STATUS PORTS WORKSPACE CREATED` with relative age; `get` prints agent/detached/last_used_at. Live macOS ARM64 E2E on an owned Alpine VM: `run --detach --name … shell …` produced JSON with `agent:"shell"`, `detached:true`, a populated `last_used_at`; the table showed the new columns; `exec` succeeded and `get` still reported shell/detached; sandbox removed and no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-meta-final.log` SHA-256 `237c7839b0e4c7e959ab5a5acc15a46630b22f42895cb7a9c4fc1833da2b304f` (script `ksbx-meta-final.py` SHA-256 `c9b0e1625779aff9a528e331c60b3f3c173ca36ebd4404c47956445fdab97c2e`). Selected race tests: CLI 2 (`cli-meta-selected.txt` SHA-256 `af3f8cc0ce39d05adcf6c12b40bdca70cf6f4bb06fa8d2ecf5676b56ca3a977f`), daemon service/store 3 top-level (`daemon-meta-selected.txt` `a55d9b5838316ae6492a5bbe82aa2089bdc16fdf9ab6a22dbd57924dfb41a2f8`), SDK 1 (`sdk-meta-selected.txt` `2d85dbbb9fddaadf9bdd400edc5f7985c85254bb22192097699635aadfcb921d`). E2E binaries: `ksbx` `6223e1d5d19864f9d361e46e500e6dcc4e16c0ee8b23b1250ae3ed9ff8fc15f3`, daemon `340ee9741a36dcdc1b562538e0c9f8c4bfb2aeb9aca0a302d5fedc9efd041fae`. Limits: `agent` is only recorded by `run` (plain `create` leaves it empty); exact Docker agent-image metadata and `last_used_at` semantics for non-exec operations are not established; extra JSON fields (image/ports/policy/resources) remain. No full Docker Sandboxes parity claim.
+
+**Docker-like create grammar, 2026-10-31:** `ksbx create` now accepts `create AGENT [PATH...]` with optional `--name NAME`, matching the observed Docker usage. A missing PATH creates a mountless sandbox; PATH arguments support `:ro` and are combined with the legacy repeated `--workspace` flags. Auto-generated names use `<agent>-<8 hex>`. The legacy `create NAME` and name-first forms still work; non-shell agents are rejected before connecting. The agent is persisted and appears in `ls`. Live state-only daemon E2E (no VM): `create --name dev shell work /tmp:ro` produced an owned stopped sandbox with `agent:"shell"` and two workspaces; `create shell work` auto-named `shell-<hex>`; both were removed and `ls --json` ended `[]`. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-create-final.log` SHA-256 `ae363514c63d873d3a7d5f287a99c4004aeba5bb9913cf5fbf24676c11407278` (script `ksbx-create-final.py` SHA-256 `c98b4c1c8a4d52ca7a58c658b1dfb17878e75fbd22b86ec7e571d73f5adc5963`). Selected race tests: 3 (`cli-create-selected.txt` SHA-256 `30339cc6556e73e13115e817bc4fb3e8f4e7875e165210da4120069973b95370`). E2E binaries were `ksbx` `519859ec7f75c2e0b2820d80889dbb98c2838be3587b174b67f3ab3e96fe7714` and daemon `1f01de7fe9b3d652d5943f470116e86d75b0d462d2e68d2ed942ccd7c4889999`; a lint-only refactor rebuilt the current ksbx as `b1b294549e28ba2bdace9a1d2944e8f23a24f25a7ca1e0bc8bcd5d9994ec36ad` (daemon unchanged). Limits: only `shell` is implemented; kits/templates, reuse prompt and agent images remain absent.
+
+**Verified gateway policy reload, 2026-10-31:** `gateway.Manager.Reload` no longer stops the gateway on every request. It rewrites the managed config, records the gateway log offset, sends SIGHUP, and waits for the patched gvproxy's appended `egress policy reloaded revision=N` acknowledgement; it also rejects non-advancing revisions. A missing/rejected acknowledgement stops the gateway and fails closed with `ErrReloadUnverified`. The live host-side test with the supplied patched gvproxy passed: start default-deny, reload revision 2, reject duplicate revision 2, then stop with socket cleanup. Raw manual ACK log `/private/tmp/ksbx-stage1-evidence.LNFzt5/gvproxy-reload-ack.log` SHA-256 `4fdd00ea417680607587963de177761c447e9d7f6e2602930dfd0059dd90f373`; live test output `gateway-reload-live.txt` SHA-256 `dcf98ca2e7ba8c451be1f987d55e2515a3719b3cd04661ff23ad5d936d6d8c8c`. Limits: this validates the gateway primitive only; daemon/API/CLI dynamic policy commands and live VM policy swap are not wired yet; forwards still cannot be reloaded.
+
+**Live dynamic egress policy, 2026-10-31:** added an additive `SandboxService.UpdatePolicy` RPC, an optional SDK `PolicyService`, and CLI `policy allow|deny|rm SANDBOX CIDR[:PORT]`. The daemon validates rules, invokes the runtime `PolicyUpdater` for running sandboxes, and only persists after a verified gateway reload; reload failure marks the sandbox `unknown` and fails closed. Stopped sandboxes store the policy for the next start. API source SHA-256 is `ccc7b3474754873ebf3a15494d338edac71e68483bb8f99d1b250e1106471d85`.
+
+Live macOS ARM64 E2E with patched gvproxy, real VM and a controlled host fixture: default-deny blocked `192.168.127.254:18084`; `policy allow …:18084` returned success and the **same running sandbox** immediately fetched `dynamic-ok` without restart; `policy ls` and `policy check` reflected the rule; `policy rm` immediately restored denial. Sandbox removed and no containerd/daemon/shim/gvproxy/http.server processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-dynpol-final.log` SHA-256 `642b786bbea0be950dc10590f7f2c59b78511896f48fcb5ef96fdef2831d2030` (script `ksbx-dynpol-final.py` SHA-256 `7a9acfb3028a334424be8d716e673ba685afa98dd03c0adb8a176dcfabd17370`). Selected race tests: CLI 2 (`cli-dynpol-selected.txt` SHA-256 `923d462e13b5caf7e41e4205d318027f72806ca260e7b4cbb450f91dbafe06c2`), daemon service/network 3 top-level (`daemon-dynpol-selected.txt` `f56587c5e1b79542db7d98fe4154560f987581c957401da1e6b78eff6c2a0771`). E2E binaries: `ksbx` `55ede1d5173872dcb2ab999fa782bc94f0af188101b17bef2566a295354c6d1c`, daemon `6598f96b77b741521f1125fc268e04374ffa7e041346f3129a7fcd986398b028`. Limits: no domain/wildcard rules, approvals/profiles/log/reset/init/refresh, IPv6, or policy changes for forwarding; gateway reload ACK is log-based; API/SDK/CLI remain local-only. No full Docker Sandboxes parity claim.
+
+**`cp` workspace symlink boundary, 2026-10-31:** host→guest `cp -L` now resolves the sandbox workspace list and refuses a followed top-level symlink whose target escapes the workspace containing the source. The check canonicalizes both the source location (following parent symlinks but not the final link) and the workspace, so a workspace reached through a symlink is handled. Unit tests cover inside/outside links and symlinked workspaces. Live macOS ARM64 E2E on an owned Alpine VM: a workspace symlink to an outside file was refused with `symbolic link target … escapes sandbox workspace …`, a link to an inside file copied and read `inside-ok`; sandbox removed and no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-cpws-final.log` SHA-256 `e52c060a14ee3024e3d0eaeab19b29825573dc7c632d15fb54e3ec42ae6213fc` (script `ksbx-cpws-final.py` SHA-256 `0aecc80a7a52ec9c8b691318c5b3bdf022c2947bb7a0a8863ee3a84f66b77406`). Selected race tests: 3 (`cli-cpws-selected.txt` SHA-256 `2b458c8d131829ef1b91108432bfd15092b358b201c74a5052fb7ddea4a02140`). E2E binaries: `ksbx` `0c02634a3ab57f13dd57e3e8d09eec4cf77b08576196e11607b63b5763fb592d`, daemon `6598f96b77b741521f1125fc268e04374ffa7e041346f3129a7fcd986398b028`. Limits: nested followed links remain rejected; ownership/xattrs/sparse files and guest-to-guest copies remain absent. No full Docker Sandboxes parity claim.
+
+**Create-time host port conflict rejection, 2026-10-31:** before creating a sandbox with published ports, the service probes each host loopback port by binding `127.0.0.1:port` and fails with a conflict if it is occupied. This is fail-closed and best-effort (a race remains between probe and gvproxy bind). Live state-only daemon E2E: an occupied port produced `exit 1` and `host port … is already in use`, with no sandbox created; the listener and daemon were cleaned up. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-portconf-final.log` SHA-256 `9c87ff9ce23084121c98ba45e64fb26c7c4642a932895adc0f25c9609cc770bd` (script `ksbx-portconf-final.py` SHA-256 `d1841c2583e4621441d0cda30e7a5c0ac72c1fa4ac14b289865b1dc48e7700f9`). Selected race test: 1 (`daemon-portconf-selected.txt` SHA-256 `351de957b9014190511ae74043afbf8321549454e47cc13ea847c6188e6f7351`). Current binaries: `ksbx` `0c02634a3ab57f13dd57e3e8d09eec4cf77b08576196e11607b63b5763fb592d`, daemon `bc5739e23d501d05ffc0f5a28e551fd74239d8a033ccf65e88101bf6e9e2e755`. Dynamic publish/unpublish remains absent; a gateway-restart experiment showed the VM does not reattach to a restarted gvproxy, so forwarding changes cannot use that shortcut. No full Docker Sandboxes parity claim.
+
+**Nested `cp -L` follow, 2026-10-31:** host→guest tar streaming now follows nested file and directory symlinks, preserves the symlink name in the archive, detects directory cycles, rejects special files, and applies the workspace escape check to every followed link. Live macOS ARM64 E2E on an owned Alpine VM: `cp -L workspace/src ws:/tmp/src` copied a nested file link (`inside`) and directory link (`dirlink/sub.txt` = `sub`); a symlink to an outside file was refused with `escapes sandbox workspace`; sandbox removed and no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-cpnested-final.log` SHA-256 `a7c48425d2c1dcbc146e82aff9e5b1996518a7d83281ce0b69acc91cd2688082` (script `ksbx-cpnested-final.py` SHA-256 `1b53c63b63954307be5fd5f04c7e816ec9cfbc68c4571bc7bc0f71cb2967ce88`). Selected race tests: 3 (`cli-cpnested-selected.txt` SHA-256 `e0d857985d22233a2e2be2cc6a94aa3f492017e62d45d25dd772825f02c91917`). E2E binaries were `ksbx` `42c8ffa2d403d0b93fa26a43fe9762576de6a033b6b918c60386045332eabd33` and daemon `bc5739e23d501d05ffc0f5a28e551fd74239d8a033ccf65e88101bf6e9e2e755`; a lint-only refactor rebuilt the current ksbx as `69fc46309cec996a50b27dc63e7f403ea928f273e1d3e783095987497ece1dd2` (daemon unchanged). Limits: ownership/xattrs/sparse files and guest-to-guest copies remain absent; followed links outside any workspace are allowed by explicit `-L`. No full Docker Sandboxes parity claim.
+
+**Live dynamic port publish/unpublish, 2026-10-31:** added an additive `SandboxService.UpdatePorts` RPC, optional SDK `PortService`, and CLI `ports --publish HOST:GUEST` / `--unpublish HOST:GUEST`. The gateway launches gvproxy with a private Unix services API and `Manager.SetPorts` reconciles `/services/forwarder/all` against the desired TCP forwards via expose/unexpose; the daemon persists the new list and applies it live to running sandboxes without restarting the VM. Occupied ports are checked only for newly added hosts. API source SHA-256 is `bd5f73cde16766983432cee2938a3e8b9bde5a1962e8578fdd4b9a69fb835e81`.
+
+Live macOS ARM64 E2E with patched gvproxy, real VM and a guest `nc` listener: before publish the host port was unreachable; `ports --publish 18092:8080` succeeded and the same running sandbox immediately served `dynports!` from the host; `ports --unpublish 18092:8080` immediately restored unreachability; sandbox removed and no containerd/daemon/shim/gvproxy processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-dynports-final.log` SHA-256 `d22b458fc7265385dd1201c85d257f6cf1e1388ffb454d54615a59eb9decb795` (script `ksbx-dynports-final.py` SHA-256 `2e48f475e3316288429877e640e8b3fd47715e894006dd9e07c52800b3746242`). Selected race tests: CLI 1 (`cli-dynports-selected.txt` SHA-256 `b881b23df4d80a12dc85af9d135dadd27b91a47bcefe3952a56df7383d9be72d`), daemon service/network 2 top-level (`daemon-dynports-selected.txt` `3f0a1edb22d586ff96dd77bdbbdd10901ffec9005b6f5d1e1c52bca167fbbd73`). E2E binaries were `ksbx` `5b8bb2ced28da892188ce7886e04e66a3062b72b371fcd89802049c88131b6ca` and daemon `ba8e18ff816a1f822471f4139a520d35702bf44d9ae21306aecab2ea44cfbccb`; lint-only refactors rebuilt the current binaries as `ksbx` `3e5035f0ffcf3bc635a6a4fa1ad7a8d186ca999b6baff05514316b114bba7787` and daemon `f09a905eb7d902048c48399ec0e4146e6ddc8e01c6b830a185eeae7446bec736`. Limits: TCP only, explicit host ports, no UDP/IPv6/ephemeral/public binding; gvproxy services API is private to the run dir; port conflict is checked only at create/add. No full Docker Sandboxes parity claim.
+
+**Ephemeral host ports, 2026-10-31:** `create/run --publish GUEST[/tcp]` and live `ports --publish GUEST[/tcp]` now allocate a free loopback TCP port by binding `127.0.0.1:0`, use the resulting host port for gvproxy, and expose it through `ports`/`ls`. `--unpublish` still requires an explicit `HOST:GUEST` because an ephemeral mapping cannot be named uniquely by guest port alone. Live macOS ARM64 E2E on an owned Alpine VM: `ports --publish 8080` allocated host port 55327, `ports --json` reported `55327 -> 8080/tcp`, and the host fetched `ephemeral` from a guest `nc` listener without restart; sandbox removed and no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-ephports-final.log` SHA-256 `3032a0ff2b665a0e6348f6ed4fec466086dd6d2d47b38e19314530e4cdd926e9` (script `ksbx-ephports-final.py` SHA-256 `963189ef9fbfc7257cd5ea7a445efe253e57f558ce836bc745a2b57c8e06abf4`). Selected race tests: 2 (`cli-ephports-selected.txt` SHA-256 `b8c88bd213e13f4201a8fa702a74d1d74edef00274cce692c80082d389d8c9e6`). E2E binaries were `ksbx` `f102578329433ac34c80daec2638937c94dea1839e8bbe4a020d5a0537386eb0` and daemon `f09a905eb7d902048c48399ec0e4146e6ddc8e01c6b830a185eeae7446bec736`; a lint-only cleanup rebuilt the current ksbx as `547da77dcdfe17239e20d16955c8e701f1a02d34767e42a0056340869504745d` (daemon unchanged). Limits: allocation is best-effort (a race remains before gvproxy binds), TCP only, loopback only; no UDP/IPv6/public binding. No full Docker Sandboxes parity claim.
+
+**Shell completion, 2026-10-31:** added `ksbx completion bash|zsh|fish|powershell`, emitting static command-name completions for the current command set. Unknown shells fail with exit 2. Selected race tests: 2 (`cli-completion-selected.txt` SHA-256 `0962db3c7eaaca5e469c98e366a3400b8038eeb7aaa6c0a32d62d135968fe573`). Current binaries: `ksbx` `3806360441fa405c5a932f6a8650e76a4e9bba567874ccc4cceac201f20c0374`, daemon `f09a905eb7d902048c48399ec0e4146e6ddc8e01c6b830a185eeae7446bec736`. Limit: completions are static (no sandbox names/flag-aware completion). No full Docker Sandboxes parity claim.
+
+**UDP port publishing, 2026-10-31:** ports now accept `tcp` or `udp` (`/udp`) across create, live publish/unpublish, persistence and conflict probing. gvproxy config renders `udp:127.0.0.1:PORT` forwards, and the dynamic services reconciler keys forwards by `protocol+local` so TCP and UDP may share a host port. Live macOS ARM64 E2E on an owned Alpine VM: `ports --publish 18094:8081/udp` succeeded, a host UDP datagram `udp-ok` reached a guest BusyBox `nc -u -l` listener, and the guest read the payload; sandbox removed and no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-udpports-final.log` SHA-256 `f3761e6d6500e942862f39f4db0c5e24488da83f86fe48de92427de07a2a238a` (script `ksbx-udpports-final.py` SHA-256 `f1d0d6287b609c0eab08fa93dd7025e743f020680a52d59672b4da075c4eca9f`). Selected race tests: 2 (`cli-udpports-selected.txt` SHA-256 `2ef5bfc9158ecfb48c2875e989f21ab22a0240899c53b1e04a5adb56b796ed57`). E2E binaries were `ksbx` `27fbf9e6358334c1b1bcbdfe8078440a45e8545fea3ae43235f531a4acbeb27b` and daemon `83acf530043df9fc45298f20d037e27cb7e71c47f6f1e5553e9aecf7acad9829`; lint-only refactors rebuilt the current binaries as `ksbx` `8af57a7f278b4955dc017cee4b59ed1976cac7eadbb18891c8bcdcfb637acda7` and daemon `0923a17233fdff65d4fcced35f0c9adf5d701f7fce39e3a82102ea5f2da39783`. Limits: IPv6 and public/non-loopback binding remain absent; UDP health/conflict race remains best-effort. No full Docker Sandboxes parity claim.
+
+**Integrated cross-feature smoke, 2026-10-31:** a single owned macOS ARM64 VM run exercised create/run with agent, workspace, policy and TCP publish; `ls --json` agent/detached/last_used/ports/allow; exit 42 and missing-command 127; `-u nobody` → 65534; `cp -L` nested link copy and workspace escape rejection; allow-policy egress to a controlled host fixture, live revoke and re-allow; dynamic TCP unpublish/republish; stop/start and exec after restart; final removal. All steps passed and no containerd/daemon/shim/gvproxy/http.server processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-integrated-smoke-final.log` SHA-256 `5c498b3b771f247ab788746218de1f443b03b89e1e69ae15c2e65a3cb3505187` (script `ksbx-integrated-smoke-final.py` SHA-256 `15bdb8f3f31a9b1d45d0513626a86d2a9c9d4a929dc6fa9818496fa2d8771dc3`). E2E binaries: `ksbx` `8af57a7f278b4955dc017cee4b59ed1976cac7eadbb18891c8bcdcfb637acda7`, daemon `0923a17233fdff65d4fcced35f0c9adf5d701f7fce39e3a82102ea5f2da39783`. This is integration evidence, not full Docker Sandboxes parity; agents/kits/templates, domains/wildcards, approvals/profiles, guest Docker and registry broker remain out of scope.
+
+**Registry credential listing and scoped cleanup, 2026-10-31:** added a non-secret SQLite `registry_credential_index` (registry, scope, sandbox, username) updated on registry login/logout, an additive `RegistryCredentialService.List` RPC, optional SDK lister, and `ksbx secret ls [--format table|json|yaml]`. No password is stored in or returned from the index. Sandbox deletion now removes sandbox-scoped registry credentials and their index rows; all-sandboxes/host-only entries are untouched. API source SHA-256 is `4492cccfd4c55f490741af5c41b48f96c4d80aeb57808f182f33569f22df4840`. Selected race tests: CLI 2 (`cli-secretls-selected.txt` SHA-256 `1e83ba150e91cb78769183b6364c15f7e569a05824001d043ad490f01de8d9e7`), daemon service/store 2 top-level (`daemon-secretls-selected.txt` `7dbadb625c6d535e125c5d490c5b10242c37d18fad7d54657b6d63dcba55b997`). Current binaries: `ksbx` `4c3c13846509b73391408544bcde7b0d4a25fa21021eda4aca9ed9b12da37ece`, daemon `e99e7a631ca8139f8811f655a36106b6546d82de34e1e336cd604d18b5a7f36e`. Limits: index is metadata only; credentials saved before this change are absent until re-saved; if index update fails after keychain save, login is rolled back; external keychain deletion can leave a stale listing; registry auth is not verified and sandbox pulls remain disabled. No full Docker Sandboxes parity claim.
+
+**Security scan and SBOM audit, 2026-10-31:** govulncheck v1.9.0 (CI-pinned) на Go 1.27.3 против `origin/main` всех восьми модулей с `GOWORK=off`: 0 достижимых уязвимостей в каждом модуле; api/sdk/runtime/daemon/cli дополнительно сообщают 2 advisory в обязательном модуле `golang.org/x/net` без достижимых вызовов (согласуется с ранее зафиксированными GO-2026-6866/GO-2026-6860). License audit (`go-licenses` v1.6.0): все зависимости Apache-2.0/MIT/BSD-3-Clause; у `modernc.org/mathutil` инструмент не обнаружил файл лицензии в module cache (upstream BSD-3-Clause — требуется ручная проверка для NOTICE). SBOM (cyclonedx-gomod v1.9.0) сгенерирован для каждого модуля: api 6, sdk 7, core 0, runtime 46, gateway 0, daemon 61, cli 10, guest 0 компонентов. Raw: `/tmp/klorq-govulncheck-main-20261031.log` SHA-256 `5efbf8fa9572339003a308d9c5edfd83f6f1e7156335388dfbd4e3c2b964cda3`; `/tmp/klorq-licenses-main-20261031.log` SHA-256 `383898d5f69aa7e6ea938f060a72a0d24f31d33a0a2d41b6b6dfe9e80dd6c69b`; SBOM в `/tmp/klorq-sbom/*.bom.json` с хэшами в review-заметке агента. Сканируется опубликованный `main`; feature-ветки sdk/daemon против опубликованных тегов не резолвятся — ожидаемо, они целятся в следующий release train. Это закрывает ручной gate «SBOM/license audit не запускался», но не M7-гейты продукта.
+
+**License confirmation, 2026-10-31:** все 9 LICENSE (8 модулей + `klorq/`) — канонический полный текст Apache-2.0 (Version 2.0, January 2004, 191 строка). License audit зависимостей: только Apache-2.0/MIT/BSD-3-Clause; `modernc.org/mathutil` — сторонняя зависимость с upstream BSD-3-Clause (файл лицензии не обнаружен инструментом в module cache, требуется ручная проверка для NOTICE). Корень план-репозитория намеренно без LICENSE по правилу §1 AGENTS.md. NOTICE-файлы добавлены во все восемь модульных репозиториев через PR: api #2, sdk #2, core #2, runtime #6, gateway #4, daemon #4, cli #3, guest #2 (ветки `chore/notice`).
+
+**Release train 2, 2026-10-31:** после review cleanup и license confirmation смержены 10 PR (8× NOTICE в `chore/notice`, guest CI pin, cli TUI docs) и опубликованы patch-релизы всех восьми модулей: API `v0.0.4`, SDK `v0.0.5`, core `v0.0.5`, runtime `v0.0.7`, gateway `v0.0.4`, daemon `v0.0.8`, CLI `v0.0.7`, guest `v0.0.2`. В gateway/daemon/cli/guest подняты version-константы до тега. Pre-flight: gofmt/build/vet/test зелёные на всех восьми; CI зелёный на каждом PR; squash-коммиты и тексты релизов не содержат AI-упоминаний (единственный co-author trailer — собственный аккаунт владельца). M7-гейты продукта (SBOM в CI, подписи, upgrade/rollback, independent security review) остаются открытыми; это модульные релизы, не parity claim.
+
+**Released ksbx vs original sbx parity audit, 2026-10-31:** tested released `ksbx` v0.0.6 / `sandboxesd` v0.0.7 against `sbx` v0.50.1 on macOS ARM64, with owned sandboxes and temporary workspaces. Full behavioral matrix (31 findings, evidence, matched behaviors, untested surface) is in `docs/REVERSE-ENGINEERING.md` §“ksbx v0.0.6 vs Docker sbx v0.50.1”. Highest-impact discrepancies: opposite default network policy (sbx allow-all network/filesystem vs ksbx deny-all network-only), missing service-secret broker, agents/kits/templates/Docker Engine, 2 CPU/1 GiB Alpine defaults vs 14 CPU/18 GiB Ubuntu template, non-persistent `run -e`, single-file RO workspaces rejected, divergent policy/ports/help/version/JSON contracts, and exec 126 vs 127 for a non-executable path. Raw evidence: `/private/tmp/ksbx-parity-audit.LMdiIC/evidence/` manifest SHA-256 `5db875a028ef6e95031020384a5501467320820f79009279fd55b91ecf671a81`; all owned sandboxes removed, `my-sandbox` untouched, runtime processes stopped. This audit supersedes earlier partial parity claims; no full Docker Sandboxes parity claim.
+
+**Parity report/checklist:** [PARITY.md](PARITY.md) contains the full seven-module release baseline comparison and the prioritized fix checklist.
+
+**Parity fix batch 1, 2026-10-31:** merged CLI PR #4 (P-12 single-file RO workspaces, live VM verified), CLI PR #5 (P-30 non-empty help), and runtime PR #7 (P-15/P-16 exec 127/stdout start-error semantics, later live verified); `main` CI is green for CLI and runtime. Checklist/status is in [PARITY.md](PARITY.md). Next candidate is P-10 `run -e` persistence; P-01/P-02 default network policy is blocked on an explicit security decision. Patch tags are not yet published.
+
+**Parity fix batch 2, 2026-10-31:** released P-10 create-time environment across API v0.0.5, SDK v0.0.6, runtime v0.0.8, daemon v0.0.9, CLI v0.0.8. Env is baked into the runtime spec (not SQLite), visible to exec, survives stop/start, and exec overrides win. Released-tag E2E rechecked P-12 (read-only file workspaces), P-30 (help), and P-15/P-16 (`/etc/passwd` exit 127 with the OCI message on stdout). Evidence `/private/tmp/ksbx-release-env-evidence.8KTKls` manifest `e65c1b90b0a280e1b476c87a2588a5a6d4405021991934dccee1ad3f27d8157f`. Checklist updated in `PARITY.md`.
+
+**Parity fix batch 3, 2026-10-31:** released CLI v0.0.9 with P-17/P-19 ports alignment and partial P-18 (sbx JSON/table fields, `tcp4`/`udp4`, guest-only unpublish). Live E2E: explicit/ephemeral publish, table/JSON, bare-guest unpublish; evidence `/private/tmp/ksbx-ports-evidence.D28gQ5` manifest `ae33617d2fbd2702f381212d193b0f16dfc15aab2153ef0ba0a70b969ba7dfd7`. Host-IP/tcp6/udp6 publishing remains open. Checklist updated in `PARITY.md`.
+
+## 14. План закрытия оставшихся parity-расхождений
+
+Дата: 2026-10-31. Основание: [PARITY.md](PARITY.md) и released baseline API
+v0.0.5 / core v0.0.5 / gateway v0.0.4 / runtime v0.0.8 / SDK v0.0.6 /
+daemon v0.0.9 / CLI v0.0.9. Уже закрыты P-10, P-12, P-15, P-16, P-17, P-19,
+P-30; P-18 закрыт частично.
+
+### 14.1 Принципы
+
+1. **Сначала решение, потом код.** Пункты P-01…P-07 меняют security/resource
+   contract; без ADR и явного approval их не реализуем.
+2. **Fail closed.** Любая сетевая/секретная функция либо enforced, либо
+   `unsupported` с понятной ошибкой; permissive fallback запрещён.
+3. **Contract first.** Изменение API/protobuf идёт отдельным PR, затем
+   SDK → daemon → CLI по release train; workspace-подмены не коммитятся.
+4. **Один пункт — один проверяемый результат.** Unit/race/vet/lint + live
+   fixture + raw evidence; без evidence пункт остаётся `planned`.
+5. **Не имитировать parity заглушками.** Команда либо работает и проверена,
+   либо явно возвращает `unsupported` и остаётся в списке.
+
+### 14.2 Решения, которые нужно принять до работ
+
+| ID | Вопрос | Варианты | Рекомендация | Что блокирует |
+|---|---|---|---|---|
+| D1 | Default network policy | A. parity allow-all; B. keep deny-all; C. profiles (`deny-all` default, `balanced`, `sbx-compat` opt-in) | **C** | P-01, P-02, live egress |
+| D2 | Policy scope | network-only v1; network + filesystem; + HTTP methods/paths | **network v1 + filesystem v1**, HTTP отдельной фазой | P-03, P-21 |
+| D3 | Default resources | fixed 2 CPU/1 GiB; host-derived как sbx; профили | host-derived с clamp и явным source в ответе | P-07 |
+| D4 | Secrets scope | registry-only; service secrets + broker; оба | **оба**, одним контуром scopes/approval | P-04, P-38 |
+| D5 | Agent images | shell-only; pinned agent images; kits | pinned images + kits, сначала shell/один агент | P-05, P-39 |
+| D6 | Guest Docker Engine | no-go; dedicated privileged profile; host socket (запрещён) | **go: guest dockerd как у sbx, dedicated profile; host socket запрещён** | P-06 |
+| D7 | Ports | loopback IPv4 only; + host IP; + IPv6 | loopback v1, host-IP/IPv6 отдельным ADR | P-18 |
+| D8 | cp metadata | sanitize; preserve mode/owner/xattrs; partial allowlist | partial allowlist после security review | P-37 |
+| D9 | Command families | local only; local + cloud; full TUI | local first, cloud/TUI отдельно | P-39 |
+
+D1 — главный блокер: текущий Klorq default-deny сознательно отличается от
+`sbx` allow-all. Вариант C даёт совместимость по явному выбору, не ослабляя
+дефолт; вариант A требует отдельного security acceptance.
+
+### 14.3 Workstreams и acceptance
+
+#### A. M0: self-built rootfs, netns и живой network engine
+
+Проблема: self-built rootfs даёт `protocol not supported` в netns-plumbing;
+живая проверка шла без gvproxy, поэтому `policy allow` против live engine и
+publishing портов не подтверждены.
+
+Шаги:
+1. Воспроизвести на чистом rootfs: `unshare -n`, `ip link`, netlink-сокет,
+   `/run/netns`; зафиксировать точную failing syscall/errno.
+2. Собрать rootfs из pinned nerdbox vminitd, добавить необходимые
+   netlink/netns компоненты; не расширять capabilities без ADR.
+3. Запустить released daemon + patched gvproxy на этом rootfs.
+4. Проверить: default-deny, `policy allow` → controlled HTTP fixture,
+   TCP/UDP publish, stop/start, policy reload, отсутствие процессов после cleanup.
+5. Если netns нельзя починить без ослабления security — зафиксировать
+   blocking ADR и не считать M0 закрытым.
+
+Acceptance: raw log с syscall/errno до/после; egress allow/deny positive+negative;
+host→guest TCP и UDP; policy reload; evidence hash.
+
+#### B. Policy v2: P-01/P-02/P-03/P-21
+
+1. D1/D2: ADR с профилями и матрицей default/opt-in.
+2. **P-02 DNS/egress:** контролируемый resolver/proxy; разрешать DNS только
+   через gateway; тесты plain DNS, DoH/DoT, direct-IP, IPv6; без permissive fallback.
+3. API: global policy, sandbox policy, rule IDs, scope, source, decision,
+   protocol, CIDR/domain, port, filesystem resource, status/provenance.
+4. Gateway: enforcement доменов только через контролируемый DNS; запрет
+   прямых IP/TLS-host/DoH обходов; IPv4/IPv6 matrix.
+4. Daemon: persistence, revision/ACK, live reload, audit.
+5. CLI: `policy ls` (global/sandbox), `allow|deny|rm network|filesystem`,
+   `check network`, `inspect`, `--json/--wide`, approvals — по мере scope.
+6. P-21: JSON/YAML с полным набором полей, стабильные IDs и сортировка.
+
+Acceptance: domain wildcard positive/negative; direct-IP/TLS-host bypass denied;
+DNS/DoH/QUIC paths explicit; policy JSON fixture; live reload ACK; no default
+allow-all без D1.
+
+#### C. Resources: P-07
+
+1. D3: host-derived defaults: memory 50% host, clamp 512 MiB–32 GiB; CPU —
+   logical host count; source (`host`/`config`/`override`) в ответе.
+2. API/daemon: deterministic default resolution; explicit `--cpus/--memory`.
+3. CLI: create/run output и `ls` показывают source/effective values.
+4. Tests: host profiles, min/max, 0/override, cloud unaffected.
+
+Acceptance: на тестовом host default совпадает с документированной формулой;
+явные значения не переопределяются; create response содержит source.
+
+#### D. Ports: P-18
+
+1. D7: host-IP и dual-stack ADR; public bind запрещён без approval.
+2. API `Port`: `host_ip`, family/protocol `tcp4/tcp6/udp4/udp6`; additive.
+3. Gateway: bind per family, conflict detection, dynamic reconcile.
+4. CLI: `[[HOST_IP:]HOST_PORT:]GUEST[/PROTO]`, IPv6 brackets, table/JSON.
+5. Tests: IPv4/IPv6 loopback, ephemeral, conflict, stop/start, no public bind.
+
+Acceptance: host-IP/tcp6/udp6 работают на owned VM; IPv6 disabled корректно
+fail-closed; schema backward-compat plan (deprecation note).
+
+#### E. Secrets: P-04/P-38
+
+1. D4: scope model (global/sandbox), types (registry/service/oauth), approval.
+2. Host broker/keychain: no values in SQLite/logs/argv/guest env.
+3. Injection только через approved proxy/MCP/hook; redaction и audit.
+4. CLI: `secret ls/set/rm/import`, refs; scopes; OAuth refresh.
+5. Revoke/isolation tests: cross-sandbox, restart, deletion.
+6. Security review + threat model before enabling service secrets.
+
+Acceptance: controlled fake registry/service credentials; positive pull/proxy and
+negative cross-scope; raw logs без секретов; keychain-only storage.
+
+#### F. Agents, kits, templates, commands: P-05/P-39
+
+1. D5/D9: scope local vs cloud; список команд с owner/acceptance.
+2. Pinned agent images (digest), per-agent entrypoint/config; auth via broker.
+3. Kits/templates/settings: local kit dirs/ZIP/OCI, pinning, build cache,
+   approvals for build content.
+4. Commands: `attach`, `daemon`, `settings`, `template`, `kit`, `env`, `setup`,
+   `skills`, `mcp` — local first; `move`, `ttl`, `volume`, `tui` — отдельные
+   cloud/UI решения.
+5. Negative tests: unknown kit, unsigned/unpinned image, auth missing, cleanup.
+
+Acceptance: shell + минимум один реальный agent на owned VM; kit fixture;
+commands либо работают, либо явно `unsupported` с exit code и help.
+
+#### G. Guest Docker Engine: P-06
+
+D6 = **go, как у sbx**. Нужен nested `dockerd` в guest, dedicated profile,
+least privilege, no host Docker socket, resource/quota limits, network policy.
+
+1. Rootfs: включить docker CLI/daemon, containerd, runc, storage driver,
+   iptables/nftables; pinned versions.
+2. Профиль sandbox: privileged/cgroup/namespace требования; отдельная
+   security review и явный approval.
+3. Docker data volume (`/var/lib/docker`) с quota; cleanup/rm.
+4. Network: bridge/NAT внутри guest; не ослаблять host egress policy.
+5. CLI/agent: `docker` доступен внутри guest; image pulls через registry
+   broker (P-04/P-38).
+6. Tests: `docker run hello-world`, build, volume, network, cleanup,
+   negative: host socket not mounted, no privileged host access, policy intact.
+
+Acceptance: live `docker run`/`docker build` внутри owned VM; host Docker socket
+не смонтирован; host egress policy enforced; resource/quota respected.
+
+#### H. cp metadata: P-37
+
+1. D8: сравнить sbx cp на fixtures: mode, uid/gid, xattrs, sparse, times,
+   hardlinks/symlinks, special files.
+2. Allowlist metadata; запрет setuid/setgid, device nodes, escapes.
+3. Quota/DoS tests; ownership mapping; cross-platform.
+
+Acceptance: fixture matrix with positive/negative controls; no privilege
+escalation; explicit documented limitations.
+
+#### I. M7 и релиз
+
+- macOS+Linux suite, SBOM/NOTICE, signatures, upgrade/rollback, independent
+  security review.
+- Release train: API → core/gateway/runtime → SDK → daemon → CLI.
+- Tags только после gates; hotfix отдельным PR.
+
+### 14.4 Порядок исполнения
+
+| Sprint | Содержание | Выход |
+|---|---|---|
+| 1 | D1–D3 decisions; M0 reproduction/netns fix; live gvproxy baseline | ADR + M0 evidence |
+| 2 | P-07 resources; P-18 API/ports v1 (loopback IPv4 + schema) | patch releases |
+| 3 | Policy v2 network/filesystem contract; P-21 JSON; D1 profiles | API v-next + tests |
+| 4 | P-04/P-38 secrets broker/commands | security-reviewed release |
+| 5 | P-05/P-39 agents/kits/templates/local commands | agent + command matrix |
+| 6 | P-37 cp metadata; P-06 Docker ADR; M7 hardening | M7 gate review |
+
+Оценка (не обязательство): M0 3–5 дней; P-07 2–3 дня; P-18 1–2 недели;
+policy v2 2–3 недели; secrets 2–3 недели; agents/commands 3–4 недели;
+cp 3–5 дней; Docker ADR 2–3 дня (+2–4 недели, если go); M7 1–2 недели.
+
+### 14.5 Definition of Done для закрытия пункта
+
+- ADR/decision записан, owner и scope определены.
+- Contract PR (если меняется API) + implementation PR + tests.
+- `gofmt/vet/golangci-lint/govulncheck/race` зелёные; fuzz для parser.
+- Live fixture на owned resource; cleanup; raw evidence + SHA-256.
+- PARITY.md и PLAN.md обновлены; статус research/implementation/validation.
+- Security invariant не ослаблен; negative test имеет positive control.
+
+### 14.6 Риски
+
+- **D1 allow-all** может стать security regression; без approval не делаем.
+- Domain policy без DNS enforcement обходится прямым IP/TLS-host/DoH.
+- Secrets broker — новая trust boundary; нужен отдельный review.
+- Nested Docker может потребовать capabilities, несовместимые с fail-closed.
+- P-39 легко превращается в «stub parity»; закрываем только проверенные команды.
+- Host-derived sizing делает тесты зависимыми от машины; нужен deterministic
+  injectable host profile.
+- M0 rootfs может требовать upstream-патча nerdbox; фиксируем pin и patch hash.
+
+### 14.7 Execution update — M0 и P-07 (2026-10-31)
+
+Принятые решения: **D1 = C** (deny-all остаётся default, `balanced`/`sbx-compat`
+только opt-in), **D2 = network + filesystem v1**, **D3 = host-derived defaults**
+(реализовано).
+
+M0 live baseline:
+- self-built rootfs `/private/tmp/klorq-rootfs-patched.erofs` загрузился с
+  netns/eth0; `protocol not supported` не воспроизвёлся;
+- default-deny сработал;
+- allow-правило на guest-visible `192.168.127.254/32:18200` сначала не работало:
+  gvproxy применял policy **после** host NAT и видел `127.0.0.1`; runtime v0.0.9
+  перенёс проверку до NAT, после чего egress и audit используют guest-visible
+  destination;
+- TCP `18201:8080` и UDP `18202:8082/udp` publishing работают;
+- evidence `/private/tmp/ksbx-m0-evidence.8rfGUE`, manifest
+  `ebc3d173e0a0e09e1e5eabcf93bf1052430c9e74067fa17b62b74ca068913b36`.
+- Clean-room rebuild rootfs из pinned recipe остаётся открытым.
+
+P-07:
+- daemon v0.0.10: CPU = logical host count (1..64), memory = 50% host
+  (512 MiB..32 GiB), explicit overrides win;
+- live state-only: 14 CPU / 18432 MiB;
+- evidence `/private/tmp/ksbx-resource-evidence.gOwWAQ`, manifest
+  `15e3a23367dc7014ed7337853314af9b175ec47deafcf7e84247cf701f45e22f`.
+
+### 14.8 Execution update — P-01 profiles (2026-10-31)
+
+CLI v0.0.10 реализует D1=C: `--policy-profile deny-all|balanced|sbx-compat`.
+Default остаётся deny-all; `balanced` разрешает TCP 80/443/53 и UDP 53;
+`sbx-compat` — весь IPv4 TCP/UDP. Явные allow/deny мержатся, deny приоритетен.
+Live: default deny; `sbx-compat`/`balanced` дошли до `https://example.com` при
+явном `--dns-upstream`; без upstream DNS возвращает REFUSED. P-02 (domain-aware
+DNS) и filesystem/HTTP policy остаются открытыми.
+
+## 15. Что требуется от владельца продукта
+
+Ниже — входные данные, без которых нельзя безопасно закрыть оставшиеся
+пункты. Секреты и пароли не присылать в чат: только имена переменных
+окружения/хранилища и scoped test-аккаунты.
+
+### 15.1 Решения (блокирующие)
+
+| ID | Что решить | Варианты | Рекомендация | Если не решено |
+|---|---|---|---|---|
+| D1 | Семантика `sbx-compat` | только network; network+filesystem | network сейчас, filesystem после policy v2 | P-01 остаётся частичным |
+| D1b | Где выбирать профиль | per-create flag; global `policy init`; оба | per-create сейчас, global позже | нельзя закрыть global policy |
+| D2 | Policy v1 scope | network; network+filesystem; +HTTP | network+filesystem v1, HTTP позже | P-03/P-21 блокированы |
+| D2b | Domain/DNS policy | DNS только для allow-доменов; allow DNS всем; deny DNS | allow для доменов + explicit resolver | P-02 блокирован |
+| D4 | Service secrets | registry-only; registry+service broker | оба, с отдельным review | P-04/P-38 блокированы |
+| D4b | Injection path | env/argv (запрещено); host proxy; MCP/hook | host proxy/MCP, не env/argv | нельзя проектировать broker |
+| D5 | Agents/kits | shell-only; один пилот; все агенты | shell + один пилот | P-05/P-39 частично |
+| D6 | Guest Docker | no-go; dedicated privileged profile; host socket (нельзя) | **go: nested dockerd, dedicated profile, no host socket** | P-06 открыт |
+| D7 | Ports scope | loopback IPv4; +host IP; +IPv6 | loopback host-IP + IPv6 реализованы (loopback-only); public без approval запрещён | P-18 реализован, live E2E PASS 2026-11-01 |
+| D7b | Public bindings | запрещены; только explicit; разрешены | запрещены по умолчанию | нельзя включать host IP |
+| D8 | cp metadata | sanitize; mode/times; owner/xattrs/sparse | partial allowlist после review | P-37 блокирован |
+| D9 | Commands | local; +cloud; +TUI | local first, cloud/TUI отдельно | P-39 блокирован |
+
+### 15.2 Доступы и ресурсы
+
+- **GitHub:** подтвердить, что я продолжаю merge/tag/release в `KLORQ/*`;
+  branch protection/reviewers; доступ к Actions.
+- **Docker Hub:** scoped pull token или подтверждение rate-limit политики;
+  токен — через env, не в чате.
+- **Agent/service test accounts:** synthetic GitHub/OpenAI/etc. с лимитом;
+  какие сервисы входят в пилот.
+- **Private registry:** controlled test registry + synthetic credentials для
+  P-38.
+- **Cloud:** тестовый tenant и budget, если P-39 включает `move/ttl/volume`.
+- **Linux runner/VM:** доступ к Linux ARM64/AMD64 для M0/M7, если GitHub
+  Actions недостаточно; разрешение на реальные VM.
+- **Independent security reviewer:** кто проводит review P-04/P-06/P-18/P-37.
+- **Signing/notarization:** ключи/identity для M7; кто владелец ключей.
+- **SBOM/license tooling:** требуемый формат (SPDX/CycloneDX), лицензионные
+  исключения.
+- **Upgrade/rollback:** тестовая среда и критерии отката.
+
+### 15.3 Security/compliance approvals
+
+- [ ] Default остаётся deny-all; `sbx-compat` — opt-in.
+- [ ] `sbx-compat` network-only; filesystem allow-all требует отдельного approval.
+- [ ] DNS policy: какие домены/резолверы разрешены, DoH/DoT, IPv6.
+- [ ] Service secrets: хранение только keychain, injection через proxy/MCP,
+      redaction, retention, revoke.
+- [ ] Guest Docker: разрешение на privileged profile или фиксация no-go.
+- [ ] Public port bindings: запрещены или только explicit allowlist.
+- [ ] cp metadata: какие поля сохраняются, какие санитизируются.
+- [ ] Agent images/kits: лицензии, pinning, право распространения.
+- [ ] Audit/log retention и запрет секретов в evidence.
+
+### 15.4 Контракты и совместимость
+
+- API/protobuf versioning для P-18/P-21: additive или breaking, окно поддержки.
+- JSON-схема policy/ports: имена полей, старые поля, deprecation.
+- Command semantics: `attach`, `daemon`, `settings`, `template`, `kit`,
+  `env`, `setup`, `skills`, `mcp`, `move`, `ttl`, `volume`, `tui`.
+- Agent support matrix и acceptable "unsupported" behavior.
+- Exit codes/streams contract (exec, invalid flags).
+
+### 15.5 Минимальный набор, чтобы продолжить сейчас
+
+1. Подтвердить **D1/D1b/D2/D2b**: default deny, `sbx-compat` network-only,
+   per-create profiles, network+filesystem policy v1, DNS policy.
+2. Дать **D7** (ports scope/public bindings) — можно начинать P-18.
+3. Дать **D4** (secrets broker, сервисы, injection) — можно начинать P-04/P-38.
+4. Назначить **security reviewer** и Linux runner — нужно для P-06/M7.
+
+Без этих входов следующий безопасный шаг — только P-02 (DNS) после D2b и
+P-37 (cp) после D8; остальное упирается в security/contract решения.
+
+### 14.9 Execution update — D1 global profiles (2026-10-31)
+
+D1=C реализован полностью для network-only:
+- global `ksbx policy init allow-all|balanced|deny-all` (settings table, default deny-all);
+- per-create `--policy-profile` переопределяет global;
+- daemon нормализует `sbx-compat` → `allow-all`, строит allow-правила;
+- `policy_profile` сохраняется в metadata и показывается в `ls`/`get`;
+- API v0.0.6, core v0.0.6, SDK v0.0.7, daemon v0.0.11, CLI v0.0.11.
+
+Released-tag E2E: global allow-all → два allow-правила, JSON `policy_profile=allow-all`; evidence
+`/private/tmp/ksbx-rel-prof-evidence.kNIFET`, manifest `2b87512a3e3f4d7e88585c790328e6696dbd73c7cefa99e69661e9187ac95cf8`.
+Filesystem/domain/HTTP policy остаются открытыми (D2/P-03).
+
+## 16. Зафиксированные решения и наблюдаемое поведение sbx (2026-10-31)
+
+### 16.1 Решения владельца
+
+- **D1:** network-only; per-create + global; профиль сохраняется в metadata и
+  показывается. Реализовано в API v0.0.6/core v0.0.6/SDK v0.0.7/daemon
+  v0.0.11/CLI v0.0.11.
+- **D2:** нужен полный policy set как в sbx.
+- **D2b:** нужны и предустановленные, и тонкие настройки (settings framework).
+- **D4:** полный набор secrets/broker как в sbx.
+- **D5:** все агенты как в sbx, включая kimi.
+- **D6:** guest Docker Engine — **go, как у sbx**: nested `dockerd` внутри
+  guest, dedicated privileged profile, без host Docker socket. Мы используем
+  Docker/OCI images, containerd и nerdbox; nested engine — отдельный слой.
+- **D7/D8/D9:** поведение как у sbx.
+
+### 16.2 Наблюдения sbx v0.50.1
+
+D2 policy:
+- `policy allow|deny network [--sandbox] RESOURCES` — domains, `*.x`,
+  `**.x`, globs, IP/CIDR, IPv4/IPv6, ports, `--protocol tcp,udp`, HTTP
+  `--method/--path/--query`.
+- `policy init allow-all|balanced|deny-all`, `policy profile`,
+  `approval`, `log`, `refresh`, `reset`, `inspect`, rule IDs.
+- `policy ls --wide/--json/--source/--type/--decision`.
+
+D2b settings:
+- `settings ls/get/set/unset`; ~40 keys (proxy, no_proxy, kit sources/signatures,
+  MCP, SSH, images, logs, diagnostics, model providers, etc.), presets via
+  policy init and per-key overrides.
+
+D4 secrets:
+- services: anthropic, copilot, cursor, devin, droid, github, google, groq,
+  mistral, nebius, openai, openrouter, xai.
+- global/sandbox scopes; registry credentials; `--ref` (1Password/AWS),
+  `--command`, `--oauth`, refresh, proxy injection.
+
+D5 agents:
+- built-ins in v0.50.1: claude, codex, copilot, cursor, devin, docker-agent,
+  droid, gemini, kiro, opencode, shell.
+- **kimi в v0.50.1 отсутствует**; официального `docker/sandbox-templates:kimi-docker` нет. Собран pinned image recipe `agents/kimi/Dockerfile` (Python 3.13 slim + kimi-cli==0.43); CLI PR #10 добавляет embedded agent registry (`internal/agent/registry.yaml`) с available/preview/unsupported статусами и агентом kimi. Live local image прошёл `kimi --version`. После включения public packages в org settings KLORQ пакет пересоздан workflow и стал public: `ghcr.io/klorq/sandbox-kimi:0.43.0`, digest `sha256:b81684d2216bfa6b5a99872ee3917cf6e25e039bf5a61d47171ebcaaf0a46203`; anonymous pull работает. CLI v0.0.12 выпущен; released E2E `run -d kimi` + `exec kimi --version` прошёл. Остальные агенты/kits остаются открытыми.
+- **DeepSeek Harness (dsh)** — новый агент вне sbx-parity (в v0.50.1 отсутствует): open-source harness DeepSeek, web UI `npx @deepseek-ai/dsh web` внутри guest, UI выставляется через D7 ports на loopback. Детали и открытые вопросы — в §16.4 «D5 новый агент».
+
+D7 ports:
+- `[[HOST_IP:]HOST_PORT:]SANDBOX_PORT[/PROTOCOL]`.
+- tcp/udp bind both 127.0.0.1 and ::1 when sandbox is dual-stack; tcp4/udp4
+  loopback IPv4; tcp6/udp6 loopback IPv6; default tcp4.
+- ephemeral ports, unpublish semantics; public bindings not promised.
+
+D8 cp: need fixture matrix for mode/owner/xattrs/sparse/times/links.
+D9 commands: attach, daemon, settings, template, kit, env, setup, skills,
+mcp, move, ttl, volume, tui, reset, plus existing.
+
+### 16.3 Следующий execution order
+
+1. **D6 guest Docker Engine** — следующий активный workstream.
+2. **D7** — released (v0.0.14 CLI / v0.0.13 daemon); see §16.4.
+3. **D2 policy v2**.
+4. **D2b settings**.
+5. **D4 secrets**.
+6. **D5 остальные агенты (codex/gemini/opencode preview, kits)**.
+7. **D8/D9, M7**.
+
+### 16.4 Актуальный план оставшейся работы
+
+Единый исполнительный план: [docs/EXECUTION-PLAN.md](docs/EXECUTION-PLAN.md).
+Он заменяет прежние `PARITY-REMAINING-PLAN.md` и `D6-GPT-MULTILAYER-FIX.md` и
+содержит только незавершённые local/cloud/governance/release требования,
+примеры интерфейсов, тесты и acceptance-критерии.
+
+На 2026-11-01 уже выпущены network policy v2 и settings, host-keychain service
+secrets, базовые agents/kits, dsh UI, nested Docker Engine и nerdbox threshold
+workaround. Это не полный parity: остаются network bypass/HTTP/IPv6 enforcement,
+authenticated proxy/OAuth/registry, все агенты и integrations, полноценные kits/
+templates/env/MCP/CLI/TUI, образы с 27+ слоями, fault matrix, cloud, governance,
+кроссплатформенные релизы и независимый security review. Фактические результаты
+последнего batch — в [docs/PARITY-BATCH-2026-11-01.md](docs/PARITY-BATCH-2026-11-01.md).
+
+Открытые ограничения D7 (задокументированы): guest UDP listener должен биндить
+`0.0.0.0` (BusyBox `nc -u` latch); host `[::1]` udp6 доставляет в guest IPv4.
+
+Kimi is a blocking input for D5: need exact kit/OCI reference or a sbx build
+where it is built-in.
+
+**D5 kimi release 2026-11-01:** CLI v0.0.12, public image, live released E2E passed. Evidence `/private/tmp/ksbx-kimi-release-evidence.H2FXas`, manifest `6900715dd3e8b08cb147cc2980c2ee4541547945322dde7dd1705b26f955fbe1`. Codex/gemini/opencode preview; other agents/kits pending.
+
+**D7 ports update 2026-11-01 (live E2E PASS):** на ветках `feature/d7-ports-host-ip-ipv6` добавлен additive `Port.host_ip` через API/core/SDK/runtime/gateway/daemon/CLI. CLI принимает `[[HOST_IP:]HOST_PORT:]GUEST[/tcp|udp|tcp4|udp4|tcp6|udp6]`, bracketed IPv6 (`[::1]:HOST:GUEST`), ephemeral host port на выбранном loopback IP; gateway рендерит `127.0.0.1`/`[::1]` и `udp:` forwards, dynamic services reconciler ключует `protocol|local`. Non-loopback/public bind явно fail-closed до отдельного approval. Проверки через workspace: race tests, vet, strict golangci-lint, go mod tidy — зелёные; protobuf regeneration idempotent, source SHA-256 `1cd784ec5f8a4f7d82c77a154f246442ab35808b17a3dc0f775e82f3a2101d1e`. Raw checks: `/tmp/klorq-d7-checks-20261101.log` SHA-256 `9e7ea3fc4346f398c503aec0058b1b82d77fd46ee04ea4cd4728dc75951bfd56`; govulncheck (fresh): `/tmp/klorq-d7-govulncheck-20261101.log` SHA-256 `0130f43bcd33e765556411a319d5fe40895d6ff1ea09bf244be1af423bce90d2`. **Live owned VM E2E пройден** (sandbox `d7ports750bb965`, uniquely named, cleanup проверен): create-time tcp4 `127.0.0.1` и tcp6 `[::1]`, dynamic udp4/udp6, dynamic tcp4/tcp6 publish+unpublish, ephemeral `[::1]:8086/tcp6`, workspace marker, stop/start и TCP после рестарта, rm без остатков. Result `/tmp/klorq-d7-live-result.json` SHA-256 `8e770548e07dbe39ea85b0219c57c246d0b582eb6ec297a6b572b6f8ec6643f6`, live log SHA-256 `ed88c6480fd01ae8424a939bd47b6a16ba084f3d1f461f3231af45e7af2d3cc2`, evidence `/tmp/klorq-d7-live-evidence-d7ports750bb965`. Ограничения: guest UDP listener должен биндиться на `0.0.0.0` (BusyBox `nc -u` фиксирует первого peer-а — особенность guest-инструмента, не Klorq); host `[::1]` udp6 доставляет в guest IPv4 `192.168.127.3`; guest IPv6 listener/data path не заявлен.
+
+**D7 release 2026-11-01:** released across API/core/gateway/runtime/SDK/daemon/CLI (CLI v0.0.14, daemon v0.0.13). Released-tag live E2E: TCP4 127.0.0.1:18090 and TCP6 [::1]:18091 both served the guest response; cleanup verified. Evidence `/private/tmp/ksbx-d7-release-evidence.ZlRSUr`, manifest `a82e2a4b73ac88d7ff1836e9bfa418612af8585447e0bb3ff5e3f18e45368e19`. D6 is next.
+
+**D6 research start 2026-11-01:** pulled `docker/sandbox-templates:codex-docker` (3.1 GB, digest `sha256:982f4518e7e5544e92a23e7fb7eaca9cd5ce9c7178782155a628c92ed723d9de`); image contains Docker Engine 29.9.2 client/server (`dockerd`, `docker`, `containerd`), runs as `agent` with `sudo` and `docker` groups, entrypoint `tini -- codex`. Klorq baseline with the multi-layer image failed before boot: `mount source "/dev/vdc2" ... fstype erofs ... invalid argument`. A flattened single-layer `ksbx/codex-flat:0.1` boots in Klorq. In the guest, `sudo` is blocked by `no_new_privileges`; root `dockerd` starts but fails with `Devices cgroup isn't mounted`, and mounting cgroup2 is denied without `CAP_SYS_ADMIN`. Next: a dedicated privileged profile (cgroup/device capabilities), flattening/import path, then start dockerd and test `docker run`/`build`, quotas and security. This is the D6 runtime blocker.
+
+**D6 blocker update 2026-11-01:** multi-layer codex image fails nerdbox erofs mount; flattened image boots, but dockerd needs a privileged cgroup/device profile. No D6 code released yet; next is runtime `Privileged`/cgroup profile + daemon/CLI plumbing, then live nested Docker.
+
+**D6 partial implementation 2026-11-01:** released `--docker` profile across API v0.0.8, runtime v0.0.11, SDK v0.0.9, daemon v0.0.14, CLI v0.0.15. Profile adds CAP_SYS_ADMIN/CAP_NET_ADMIN/CAP_NET_RAW (not host devices), mounts cgroup2, remounts `/proc/sys` rw, starts `dockerd --storage-driver=vfs` as root. Live owned VM with flattened codex image: `docker info` showed Docker 29.9.2/vfs; `docker run --rm hello-world` succeeded. Workaround: multi-layer codex image fails nerdbox erofs mount; flattened single-layer image works. Still open: auto-start based on `com.docker.sandboxes.start-docker=true`, publish flattened image, restart/stop startup, Docker data quota, overlayfs instead of vfs, security review. Evidence `/private/tmp/ksbx-d6-priv-evidence.JQLwqe`, manifest `6885c392ee47cb83c986fc650d6ba91352601528fdb1b8f7450fb4e5c1b35572`.
+
+**D6 ready variant 2026-11-01:** released CLI v0.0.16 / daemon v0.0.15. `ksbx run -d codex` now resolves the public flattened image `ghcr.io/klorq/sandbox-codex:0.1` (digest `sha256:a20eb5b7b1e9c2e89354ef3fa8c3db523859476ce412635a763878213cb879cc`, public), auto-enables the Docker profile, starts nested dockerd (29.9.2, vfs), and restarts dockerd after stop/start. Live released-tag E2E: `docker info` (vfs, cgroupfs/cgroup v2), `docker run --rm hello-world`, `codex --version` (`codex-cli 0.165.0`), stop/start + docker info again; cleanup verified. Evidence `/private/tmp/ksbx-d6-ready-evidence.Y9JNxh`, manifest `9120d38e75081726c63acb4bd12ae905cf333cba5c674dc3615c58438bc06636`. Remaining hardening: generic image-label auto-detection (codex is auto), quota, overlayfs, security review.
+
+**D6 sbx defaults 2026-11-01:** CLI v0.0.17 makes codex default to `sbx-compat` egress and the Docker profile; explicit `--policy-profile` still wins. With daemon v0.0.15 this provides the ready codex path: public flattened image, auto Docker, nested dockerd 29.9.2 (vfs), restart on start. Remaining: generic image-label detection, quota, overlayfs (kernel/vfs fallback), security review.
+
+**D6 sbx-exact storage 2026-11-01:** runtime v0.0.12 / daemon v0.0.16 / CLI v0.0.18. Mirrors sbx decisions: `/var/lib/docker` is a preformatted ext4 block volume attached as virtio (`/dev/vdd`), default 10 GiB, `DOCKER_SANDBOXES_DOCKER_SIZE` override with 512 MiB minimum, never resized; dockerd uses its default overlayfs on that volume; image label `com.docker.sandboxes.start-docker=true` auto-detects Docker for local images; volume removed on delete. Live E2E: `docker info` overlayfs, `mount` `/dev/vdd` ext4, 2 GiB volume, `docker run --rm hello-world` PASS, stop/start PASS, delete removed volume. Evidence `/private/tmp/ksbx-ext4-evidence.cWjRIk`, manifest `b94b4702da78f97bb3f7a7ddd785079ef19dbd3927cbb0df3c2cd2d909bef902`. Codex still defaults to deny-all, matching sbx; allow egress explicitly for image pulls.
+
+**D6 security review 2026-11-01 (initial):**
+- No host Docker socket, no host devices; only CAP_SYS_ADMIN/CAP_NET_ADMIN/CAP_NET_RAW inside the owned VM.
+- `/var/lib/docker` is a host-owned sparse ext4 image under the daemon state dir; path is generated from `sb_...` IDs, never guest input.
+- `DOCKER_SANDBOXES_DOCKER_SIZE` is parsed as an integer with g/m suffix and a 512 MiB minimum; invalid values fail closed.
+- `mkfs.ext4` is an operator-configured binary (default from PATH); failure removes the partial image.
+- Docker volume is removed on sandbox delete; failed cleanup is reported.
+- Label detection only enables the profile for an image already present locally; missing/invalid labels leave the profile off.
+- Residual risks: CAP_SYS_ADMIN is powerful inside the VM; dockerd runs as root in the guest; ext4 image is unencrypted on the host; no per-volume fs quota beyond the fixed image size; security review still needs threat-model sign-off.
+
+**D6 multi-layer diagnosis 2026-11-01:** original codex image has 19 EROFS layers, all generated with 4096-byte blocks (`dump.erofs`). Controlled tests: 2- and 4-layer images boot; 8, 16 and 17-layer images fail at `/dev/vdc1`/`/dev/vdc2` with `erofs invalid argument`. Root cause is the nerdbox multi-layer EROFS/GPT mount path (effective supported chain is small/≤4), not block size or image content. Public codex remains flattened single-layer; generic images with >4 layers need flatten/merge or a nerdbox fix.
+
+**D6 final 2026-11-01:** released CLI v0.0.18 / daemon v0.0.18 / runtime v0.0.12, verified on released tags. Ext4 `/var/lib/docker` (`/dev/vdd`, 2 GiB test), overlayfs, Docker 29.9.2, `docker run --rm hello-world`, `codex --version` (`codex-cli 0.165.0`), stop/start, volume removal and cleanup PASS. Codex image is public flattened `ghcr.io/klorq/sandbox-codex:0.1`; default egress remains deny-all (use `--policy-profile sbx-compat` for pulls). Evidence `/private/tmp/ksbx-d6-final-evidence.tmza9H`, manifest `fa1b7085ec5891116bb5ab57be748231aa0be2a201f8ca0a2d9d66dc8a1d6255`. Residual: generic multi-layer images still require flattening; nerdbox multi-layer/GPT path is not fixed.
+
+**Nerdbox shim RE 2026-11-01:** shim is `github.com/containerd/nerdbox v0.2.5` (Go, source available). `internal/shim/task/mount.go` uses `gptLayerThreshold = 8`: up to 8 plain EROFS mounts become raw virtio disks; more are packed into one GPT VMDK and mounted as `/dev/vdX1..n`. This matches the failure at `/dev/vdc1/2`. GPT generation is in `internal/erofs/gpt.go`; `gptUseZeroExtents=true` by default, with a source comment to flip it if libkrun lacks ZERO-extent support. A local rebuilt shim (both ZERO=true and false) failed before guest boot with `krun_start_enter -22`, so the patch cannot be validated without the matching signed libkrun/build; flattened single-layer remains the safe workaround.
+
+**D6 GPT multi-layer fix 2026-11-01:** H1 reproduced with signed ZERO-extents shim; H2 (`gptUseZeroExtents=false`) reproduced the same `/dev/vdc1` failure, so ZERO is not the cause. H3 fix: raise nerdbox `gptLayerThreshold` from 8 to 128, keeping 9/19 layers on raw virtio disks; 9-layer and 19-layer codex images boot, markers read, Docker/codex PASS. Patch `patches/nerdbox-gpt-threshold.patch`, builder `scripts/build-nerdbox-shim.sh`; evidence `/private/tmp/ksbx-gpt-evidence.rD9H9G` manifest `1e2fd83951c793bc037d62b63321669b44726995d955a549dde36d0a216573b7`. Product delivery of the patched shim remains.
+
+### 16.5 Parity batch 2026-11-01: D2/D2b/D4-storage/D5/P-37
+
+Исполнительный отчёт: [docs/PARITY-BATCH-2026-11-01.md](docs/PARITY-BATCH-2026-11-01.md),
+P-37 limits: [docs/P-37-CP-METADATA.md](docs/P-37-CP-METADATA.md).
+
+Реализовано и выпущено: API `v0.0.9`, core `v0.0.8`, gateway `v0.0.6`,
+runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
+
+- **Filesystem policy v1 (CLI v0.0.21):** `policy ls` reports read and
+  read/write/deny workspace rules with stable IDs; `policy check filesystem`
+  evaluates the mount boundary; `--deny-write PATH` installs a read-only
+  subpath mount. Global filesystem rules remain open.
+- **D2 network policy v2 (partial full scope):** domain/wildcard/glob rules,
+  global+sandbox scope, stable `rule_id`, rich JSON/YAML, deny-wins, live
+  reapply. Domain enforcement is DNS-bound in patched gvproxy: matching names
+  resolve, others REFUSED, resolved IPs enter a bounded cache, and TCP/UDP
+  connect checks the rule. Filesystem/HTTP rules and IPv6 CIDRs remain open.
+- **D2b settings:** strict `~/.config/klorq/settings.toml`
+  (`dns_upstream`, `default_policy_profile`, `default_cpus`,
+  `default_memory_mib`, `docker_volume_size`), CLI `settings`, daemon startup
+  consumption. DNS/existing gateways need restart; new sandboxes use profile
+  and resource overrides. Default `sbx-compat` + DNS upstream reproduced
+  default egress live.
+- **D4 storage + exec refs (partial, daemon v0.0.23/CLI v0.0.30):** service secrets in OS keychain,
+  global/sandbox scopes, CLI set/list/rm/import, non-secret SQLite index,
+  sandbox cleanup; daemon/CLI v0.0.20 resolve `-e KEY=${secret:service}` at exec
+  time (sandbox scope first, missing secret fails closed) and strip refs from
+  create-time env. Values never appear in SQLite/logs/argv. This is explicit env
+  injection, not an sbx-style host proxy, so P-04/P-38 remain partial.
+- **D5:** codex/kimi available with public digest pins; dsh preview image
+  `ghcr.io/klorq/sandbox-dsh-preview@sha256:f37c7065…` (MIT upstream, anonymous)
+  with auto loopback port and detached entrypoint; local kits with host-side
+  git workspace seeds and fail-closed signatures/MCP. Gemini/opencode remain
+  preview.
+- **D6 multi-layer:** nerdbox `gptLayerThreshold=128` patch, signed shim build
+  script, manifest hash; 13-layer live boot and 12 marker reads PASS.
+- **P-37:** sanitize contract documented and tested (mode preserved minus
+  setuid/setgid; ownership/xattrs/times/sparse/links/specials dropped).
+
+Evidence: `/private/tmp/ksbx-parity-batch-evidence.*`, manifest
+`d1fff2f22d5a338fa5f118e94d8a4fd7618ea3bad1095ef691fb96a49e358fb1`.
+All eight modules passed race/vet/strict lint with published-tag dependencies.
+
+M7 progress: internal security review `docs/SECURITY-REVIEW-2026-11-01.md`;
+`govulncheck` clean for all eight modules; CycloneDX SBOM and license reports
+stored in evidence; `modernc.org/mathutil` BSD-3-Clause NOTICE added in daemon
+v0.0.21. Independent review, signing/notarization, clean-room
+rebuild, upgrade/rollback and independent review remain open; local
+reproducible digest comparison passed for `ksbx`/`sandboxesd`.
+
+Остаётся до полного parity: D4 injection/OAuth/ref-command, D2
+filesystem/HTTP/IPv6/SNI-host binding, D5 OCI kits/signatures/seeds/MCP и
+остальные агенты, P-39 template/volume/env/daemon/mcp/TUI/cloud, M7
+clean-room/signing/independent review/upgrade-rollback.
+
+### P-02/P-03: исследование SNI-aware enforcement
+
+Владелец подтвердил SNI-aware proxy как первый шаг; расшифровка HTTPS и её
+trust design остаются отдельным решением. Текущий gvproxy вызывает `Allows`
+и открывает TCP-соединение до чтения данных гостя; `Track` повторяет решение
+по IP и не сохраняет имя. Поэтому одна проверка ClientHello после `Allows`
+недостаточна: доменное решение, идентичность проверенного имени и revision
+нужно передать в регистрацию и повторную проверку при reload. Ограничение
+ожидания и размера ClientHello, обработка фрагментации и отсутствие SNI должны
+быть fail-closed для доменного пути. Прямые CIDR rules сохраняют отдельную
+семантику. ECH, UDP/QUIC, HTTP Host и HTTP method/path не покрываются SNI.
+
+Статус: research=in progress, implementation=planned, validation=not run;
+изменение runtime enforcement не выполнено. Нужны controlled positive/negative
+tests и проверка поведения оригинала; текущие сведения help этого не доказывают.
+
+Экспериментальный незавершённый прототип находится только в отдельной копии
+`/private/tmp/klorq-sni.ZtSWXR/src`: ограниченное чтение ClientHello, проверка
+имени по DNS-binding и регистрация имени для ревокации. Один локальный запуск
+`GOWORK=off go test -race -count=1 ./pkg/services/forwarder ./pkg/types` прошёл;
+selected-test count и raw evidence не сохранены, это не acceptance evidence.
+Прототип не перенесён в продукт: ещё нужны проверка приоритетов CIDR/domain,
+аудит решений, end-to-end тесты потоков и решение семантики не-TLS/UDP. Он
+не является подтверждением совместимости или закрытия security gate.
+
+Продолжение прототипа: пересекающиеся доменные deny и IP allow, доменный UDP и
+TLS ECH отклоняются как неподдерживаемые. В TCP-пути добавлен audit без SNI и
+payload. Контролируемый локальный `go test -json -race -count=1` двух upstream
+packages завершился без failures (32 selected tests); raw
+`/private/tmp/klorq-sni.ZtSWXR/test.json`, SHA-256
+`2a1fbf65c27da1c3a393d512e708969406a74db9129051a08ed537596f3eb9ae`.
+Это проверка прототипа, не интеграционный прогон и не evidence parity. DNS TTL,
+CNAME/rebinding, end-to-end и сравнение с sbx остаются открытыми; в продукт
+патч не перенесён.
+
+Следующее обновление: experimental SNI-aware изменения перенесены в unreleased
+`sandboxes-runtime/build/patches/gvproxy-egress-policy-v2.patch`, manifest hash
+обновлён. Controlled in-process gVisor TCP test проверяет успешный TLS, отказ
+при другом SNI и отзыв активного соединения; DNS re-resolution заменяет старые
+bindings. Общий прогон трёх upstream packages под race: 38 selected Go tests,
+0 failures; raw `/private/tmp/klorq-sni.ZtSWXR/test-integration.json`, SHA-256
+`bacdc359873526f81bd5e1597606afd9625666eb51a67516c128a0e0e73562d5`.
+Не доказаны HTTP Host и HTTP rules, реальный DNS TTL/CNAME, полная rebinding/
+bypass matrix, live VM, независимый review и release. Пересекающиеся domain
+deny и IP allow и доменный UDP отклоняются как unsupported; доменный non-TLS и
+ECH не разрешаются. Это промежуточная реализация, не sbx parity.
+
+Финальная проверка этого unreleased среза на Go 1.27.3 darwin/arm64: upstream
+`go test -race -count=1` для DNS/types/forwarder — 42 selected events, 0 failures
+(`/private/tmp/klorq-sni.ZtSWXR/final-race.json`, SHA-256
+`a2b04aa0ad948b15263dda074b2583bdeeb8fa3478106c484e171ed40246ad14`);
+`go vet` этих пакетов — pass; runtime manifest race — 7 selected events, 0
+failures (`manifest.json`, SHA-256
+`2e41930e429b6b95e1e31434c4a04cc7612033740fb7c87c1bcd57de4ae84066`).
+Fuzz ClientHello 30 секунд завершился PASS, 222824 executions, но последние
+примерно 15 секунд счётчик не увеличивался; raw `fuzz.log`, SHA-256
+`95a68477810df6a998c5278a83c4bdb1407c2cb8e71973b4bc61961f6ce33de6`.
+Исходники и evidence остаются во временном каталоге, durable CI evidence и
+остальные проверки этапа не выполнены.
+
+Проверки изменённого runtime-модуля с `GOWORK=off`: полный `go test -race
+-count=1 ./...` — 57 selected events, 0 failures (3 packages), `go vet`,
+`gofmt`, `golangci-lint config verify/run`, `go mod tidy -diff` и
+`govulncheck` — pass; последний сообщает 0 достижимых и 2 недостижимых
+уязвимости зависимостей. Raw `runtime-race.json` SHA-256
+`4f80caf49078eb61352f7547a45cfec620e96b7b0c6db1b6e1e4c73aaae07707`,
+`runtime-vuln.log` SHA-256
+`fcace5a2a45aaa8bf40314f6f9275055f8180faeb22580a275c23a66beb444e8`.
+`go list -m all`, CycloneDX SBOM (46 компонентов; SHA-256
+`6343b0b431b4c4a108584d32d11d5bf8ccfac952428dc28c74b3b393037bf0ee`) и
+license report (`50d139a03c25954acf44979c69f509b31b3c4271d59b640f5fbb095666045972`)
+находятся в том же временном evidence-каталоге. Они относятся к Go-модулю
+runtime и не являются SBOM для отдельного gvproxy binary/vendor tree.
+
+DNS follow-up, unreleased: policy A/AAAA используют только настроенный upstream;
+raw fallback других типов также направлен туда, а не к host resolver из
+`resolv.conf`. A/AAAA сохраняют binding максимум на минимальный TTL цепочки,
+TTL=0 не создаёт grant; CNAME ограничены 16 переходами и проверяются против
+deny, повторный ответ заменяет старые адреса и отзывает затронутые потоки.
+Ответ ранее начатого lookup не может перезаписать более новый. Локальная fake
+DNS fixture покрывает A/AAAA, TTL/CNAME, zero TTL, delayed alias, deny, loop,
+reordering и замену адреса с positive controls. Race: 51 Go test event, 0
+failures; `/private/tmp/klorq-sni.ZtSWXR/dns-final-race.json`, SHA-256
+`2519f4a3603f93a941493cd61a14df6a82cd1c654400a086e80c82c2ca74f844`.
+Upstream `go vet` и upstream-configured lint для изменённых packages прошли;
+runtime manifest race прошёл (`dns-manifest.log`, SHA-256
+`d02c3120ebd68fcd5b0db626ad931fd383bbaa474a6eebc6f03ba5d999557935`).
+30-секундный fuzz DNS record extraction — 224908 executions, PASS; последние
+примерно 10 секунд счётчик не рос (`dns-policy-fuzz.log`, SHA-256
+`e9257bf0b523ca87b670e3db928e2c4c2f91628a189778ee17adc7e53a73a94a`).
+Это не закрывает DNSSEC, truncation/TCP retry, comprehensive rebinding/bypass
+matrix, HTTP Host/method/path, live VM или независимый security review.
+
+P-02/P-03 follow-up: для усечённого UDP DNS-ответа на policy A/AAAA gateway повторяет запрос по
+TCP только на настроенный upstream; повторное усечение и несовпадающий question
+fail closed. Локальная fake fixture покрывает successful retry и оба отказа.
+`sandboxes-gateway` теперь проверяет классы и `?` как domain glob, как и
+gvproxy для покрытых cases; отрицательный класс не пересекает границу метки.
+Некорректные классы отклоняются. Gateway и его local policy check отклоняют
+domain UDP и пересекающиеся domain deny/IP allow, не сообщая ложный allow для
+этих неподдерживаемых конфигураций. Проверка по-прежнему является симуляцией,
+не проверкой фактических DNS binding и SNI.
+
+Проверки unreleased изменений: upstream race — 58 selected events, 0 failures
+(`tcp-glob-upstream-race.json`, SHA-256
+`c18607d546a1d58ec9d6d08560e8ae6d91793bf0c1421ab19087c549a14e29bc`);
+gateway race — 98 selected events, 0 failures, 5 skipped live tests
+(`gateway-final-race.json`, SHA-256
+`bdda894f657028fdd61912f62b0b179052a1167e500ed54a2a8a46f8d04bf48b`).
+Два отдельно выбранных host-side live tests — gateway lifecycle и domain
+reload — прошли с проверенной очисткой собственных процессов и каталогов
+(`tcp-glob-live.log`, SHA-256
+`28ad4733e77b2a9fe15d3abb7dfed3d7d35f272d68b4d8c7131fd33fe423b772`).
+GVProxy SHA-256 `4aebbf972f322b4d9ff8818c5d8c3d5f98d5ee7609342affdd5629333c5cb021`,
+standalone supervisor SHA-256
+`94646edfbeae459300d604beb02e4dbd7a3c4bc0c654b904993c7b9384be9b62`.
+Gateway vet, strict lint и govulncheck прошли; upstream vet и его собственный
+lint прошли. Два 30-секундных fuzz run: gateway 3646075 executions и upstream
+1569694 executions, оба PASS; raw `tcp-glob-gateway-fuzz.log` SHA-256
+`7f1cfcd62787cb73454adcd185630e64672a5a5f65d78631056e1e20c701f732`,
+`tcp-glob-upstream-fuzz.log` SHA-256
+`0b148060e0542a007a266c070d2e366976b622d8db9429698ac621ab951bc862`.
+Сборка текущего незакоммиченного daemon checkout в workspace не прошла: server
+ссылается на отсутствующие в текущем API checkout `PolicyCheckRequest/Response`;
+для host-side tests использован отдельный минимальный supervisor на gateway
+API. Интеграция daemon и released-tag build этими тестами не доказаны.
+Бинарный owner-VM или side-by-side sbx тест не выполнялся; full HTTP/Host,
+DoH/DoT/QUIC и bypass matrix, cross-platform и independent review остаются open.
+
+P-20/P-21 contract follow-up, unreleased: существующий API уже объявляет
+`CheckPolicyRequest/Response`; сборку daemon ломали имена `PolicyCheck...` в
+незакоммиченном коде. Работа выполнена в отдельных local worktree
+`modules/.worktrees/sandboxes-daemon-policy-check`,
+`sandboxes-go-sdk-policy-check`, `sandboxes-cli-policy-check`; исходные dirty
+daemon и CLI diff сохранены без изменений. Daemon проверяет scope, формат
+target и global deny, возвращает типизированные gRPC errors; он выполняет
+симуляцию stored rules через gateway matcher, не читает live compiled snapshot.
+SDK предоставляет optional `PolicyChecks` без добавления метода в публичный
+интерфейс `PolicyService` версии v0.0.10; старый provider/daemon получает
+typed unsupported. Оба варианта CLI network check используют этот RPC,
+`policy ls` не скрывает unsupported global API, bare host использует порт 443,
+`--protocol` выбирает tcp/udp, URL используется только как host/port и его
+query/credentials не выводятся. Старая локальная логика сопоставления удалена
+из production CLI; упрощённый evaluator остался только в test fake. IPv6 policy
+check пока явно unsupported.
+
+Справка установленного sbx подтверждает bare port 443, tcp/udp и host/port-only
+семантику URL; raw `sbx-policy-check-help.log`, SHA-256
+`3d2036600ba16c782f22e247bc8e1f65e2a0438712ee2032ac551359d7bfb33d`.
+Изолированный state-only daemon/CLI E2E: global allow/deny, port, tcp/udp,
+наследование sandbox и legacy grammar; собственный sandbox удалён с `--force`,
+daemon завершился, socket и процесс отсутствуют. Raw `policy-e2e.log` SHA-256
+`01d7c0bd24c23b3b5e0a6e1d9b10e652bb6d614ba8ef62976312dd53774d547a`;
+daemon binary SHA-256
+`a0440fdd4b1467a1474aa1110cd08229ea61cfd855e1019f8f2da36f87f861ce`,
+CLI binary SHA-256
+`f74e9b515ceff101ea27b4791ab7b762aa3301a233d14fccd1a2160a6882661a`.
+Первая попытка cleanup вызвала `rm` без `--force` и вернула ошибку; тест был
+state-only, его временный state удалён, оставшийся daemon не обнаружен. Затем
+cleanup исправлен и полный сценарий успешно повторён.
+
+Go 1.27.3 darwin/arm64: workspace race — daemon 151 selected events, 0 failures,
+1 skipped native-vault test (`daemon-contract-final.json`, SHA-256
+`c8c3c732da65e7ed7042bec203e7360a54ab5b49061a18871b16f51f51e8cdb0`);
+CLI 161 events, 0 failures (`cli-contract-final.json`, SHA-256
+`7fe92fd48ef618e229104de1ba42b18f64ae0784d3032c9a52129434f91a2fa4`).
+SDK отдельно с `GOWORK=off` и tagged API v0.0.10: 29 events, 0 failures
+(`sdk-independent-race.json`, SHA-256
+`218e19f0c9f40e3ed9158ce93d008a20f54b8657fff08825bae294ee78545268`),
+vet, strict lint, tidy-diff и govulncheck pass; последний сообщает 2
+недостижимых module findings. Daemon/CLI vet и strict lint прошли в workspace;
+независимая сборка пока не проходит: опубликованный gateway v0.0.6 не содержит
+новый matcher, а SDK v0.0.10 — `PolicyChecks`. Нужны PR, review, CI и теги в
+порядке зависимостей; workspace evidence не является released-tag evidence.
+Gateway-backed policy check, HTTP/IPv6 enforcement, живой VM и side-by-side
+parity остаются открытыми.
+
+Для этих трёх worktree `gofmt`, `golangci-lint config verify`, `go mod tidy
+-diff` и `go list -m all` выполнены; CycloneDX SBOM с tagged зависимостями
+содержат daemon 61, SDK 7 и CLI 10 компонентов, hashes соответственно
+`18157172778bf5a8ce2465769bc9bad73a5700bb5f7812a809ecf53ce762cb54`,
+`f8b6eeda894444334b22901c1df455966889eec5265c131c8da5f03b8644e0fb`,
+`7c4cb89e01c458534fc8737e45fd30c5289efe8116bc1df90170a276317e387b`.
+`go-licenses` для daemon по-прежнему помечает `modernc.org/mathutil` Unknown;
+это не закрывает license gate. `GOWORK=off govulncheck` daemon и CLI не смог
+загрузить пакеты из-за отсутствующих в tagged зависимостях новых символов;
+это не результат vulnerability scan. SDK независимый scan прошёл. Все эти
+артефакты временные, не заменяют CI и release evidence.
+
+**Policy check release train, 2026-11-01 (вечер).** Выпущен срез P-20/P-21
+(gateway-consistent policy check) и gateway-валидация glob-классов:
+- API v0.0.11 (CheckPolicy RPC), SDK v0.0.11 (optional `PolicyChecks`,
+  typed unsupported на старых провайдерах), gateway v0.0.8 (отклонение
+  glob-классов, которые patched gvproxy matcher не компилирует; live
+  domain-reload test), daemon v0.0.24 → v0.0.25 (CheckPolicy RPC + fix:
+  глобальный check без sandbox теперь мержит profile-derived rules;
+  найдено released-tag smoke'ом), CLI v0.0.31 (network check через RPC,
+  локальный matcher удалён из production-кода).
+- PRs: gateway #8, daemon #20/#21, cli #32; каждый merge — зелёный CI.
+- Проверки: gofmt/vet/strict golangci-lint (0 issues)/go mod tidy/race/govulncheck
+  зелёные на изменённых модулях с опубликованными тегами, `GOWORK=off`,
+  Go 1.27.3.
+- Released-tag state-only smoke (daemon v0.0.25 + CLI v0.0.31): global
+  allow-all check разрешает IPv4 tcp, deny-all запрещает, sandbox-наследование
+  global rules работает, отсутствующий sandbox → typed not found, cleanup
+  (sandbox rm, daemon stop, socket) проверен. Evidence
+  `/private/tmp/klorq-pc-smoke`: daemon `9554e563…`, ksbx `53427686…`,
+  smoke log `2066f168…` (SHA-256 выше в PARITY.md).
+- Ограничения: check — симуляция stored rules, не running-gateway decision;
+  domain target матчится только доменными rules (CIDR-only allow-all
+  профиль deny'ит доменные check'и); gateway-backed проверка DNS binding,
+  HTTP/IPv6 enforcement и live VM bypass matrix остаются открытыми.
+  Это не sbx parity claim.
+
+Unreleased остаются: runtime SNI-aware gvproxy patch (`build/patches/
+gvproxy-egress-policy-v2.patch` + manifest) — перенос в релиз ждёт
+полноценного P-02/P-03 среза с bypass matrix и live VM; три worktree
+`modules/.worktrees/*-policy-check` больше не нужны — работа перенесена
+в released ветки, worktree можно удалить владельцем после проверки.
+
+**Runtime SNI patch release, 2026-11-01 (вечер).** Выпущен experimental
+gvproxy egress patch v2 как runtime v0.0.14 (PR KLORQ/sandboxes-runtime#14,
+CI green): SNI-bound domain TCP authorization, DNS A/AAAA только через
+настроенный upstream с TCP-retry для усечённых UDP-ответов, bounded CNAME
+(≤16) и expiry binding'ов по минимальному TTL (TTL=0 не создаёт grant,
+новый ответ заменяет старые адреса и отзывает потоки), audit без SNI/payload.
+ECH, domain-only UDP и пересекающиеся domain deny + direct IP allow
+отклоняются как unsupported. Manifest hash обновлён (`6acb1216…`),
+README фиксирует статус experimental и открытые пределы (нет HTTP Host,
+нет полной rebinding/bypass матрицы). Проверки модуля зелёные (race 3
+пакета, vet, strict lint, tidy, govulncheck). Upstream-прогоны и live
+domain-reload на patched binary зафиксированы ранее в этом файле.
+Это не sbx parity claim; следующий срез этапа 1 — bypass matrix на live VM
+и gateway-backed проверка решений.
+
+**SNI live matrix + pre-NAT fix, 2026-11-01 (ночь).** Live VM тест SNI-bound
+domain egress с патчем v0.0.14 выявил регресс M0: forwarder оценивал policy
+после host NAT (audit видел 127.0.0.1), доменные правила не матчились,
+egress не работал end-to-end. Исправлено в runtime v0.0.15
+(PR KLORQ/sandboxes-runtime#15, CI green): решения/audit/tracking по
+guest-visible адресу до NAT (TCP и UDP), regression test
+`TestTCPPolicyEvaluatesBeforeNAT`, patch пересобран из pinned upstream
+(applies + builds clean), manifest hash обновлён.
+
+Live owned-VM evidence (sandbox `snilive-a1b2c3`, macOS ARM64, released
+daemon v0.0.25 + CLI v0.0.31, patched gvproxy `dd09df139d05…`, controlled
+TLS fixture с cert на тестовые имена и fake DNS upstream на documentation
+адреса): default deny; allowed domain + matching SNI → тело fixture;
+direct-IP connect без имени → deny `tls-name-denied`; non-TLS на
+domain-only rule → deny `tls-name-denied`; `policy rm` → DNS REFUSED;
+reload → revoke активного потока (`revoke:default-deny`); audit на
+всех шагах с guest-visible destination. Wrong-SNI negative только
+in-process (в guest нет openssl). Evidence `/private/tmp/klorq-sni-live`,
+`SHA256SUMS.live`.
+
+Ограничения: полная rebinding/bypass матрица, HTTP Host, DoH/DoT/QUIC,
+IPv6 и сравнение с sbx не выполнены; exec-транспорт зависает после wget
+с TLS-сессиями (отдельный баг, не policy); временный каталог
+`/private/tmp/klorq-gvproxy-src|fix|check` — build scratch, можно удалять.
+Не sbx parity claim.
+
+**Domain egress v3, rebinding/TTL матрица и audit rule IDs, 2026-11-01
+(ночь, продолжение).** Выпущены runtime v0.0.16 (PR KLORQ/sandboxes-runtime#16),
+gateway v0.0.9 (PR KLORQ/sandboxes-gateway#9), daemon v0.0.26
+(PR KLORQ/sandboxes-daemon#22, версия #23) и CLI v0.0.32
+(PR KLORQ/sandboxes-cli#33). Изменения:
+
+- gvproxy patch: policy DNS отвечает с реальным TTL из upstream, TLS-поток
+  авторизуется по SNI, привязанному к разрешённому адресу; deny приоритетен;
+  audit пишет стабильный reason и ID правила (`flow-allowed`,
+  `denied-by-rule`, `tls-name-denied`); IP-literal в domain-правиле
+  отклоняется, а не превращается в правило, которое никогда не сработает.
+- runtime: `Rule.ID` доносит ID правила до gateway; exec-output drain
+  ограничен grace-периодом, чтобы orphaned guest helper не вешал exec.
+- daemon: проброс `NetworkRule.RuleID`, monotonic revision на start,
+  валидация IP-literal; CLI: `policy allow|deny network` с bare IPv4
+  сохраняет `/32` CIDR (раньше deny молча становился dead domain rule),
+  IPv6 и IP-literal domain отклоняются.
+
+Это security-исправление: до него `ksbx policy deny network <ip>:<port>`
+создавал domain-правило, не матчившее ни один IP-поток, то есть deny
+не применялся. Проверено live: deny теперь `cidr: <ip>/32`, TLS-probe
+DENIED, audit `reason=denied-by-rule`, `rule=rul_…`.
+
+Live owned-VM матрица (sandbox `snidrain-x1y2z3`, patched gvproxy v7
+`9db7bb83…`, controlled DNS/TLS fixtures, 23 шага): allowed domain + SNI →
+ALLOWED; unlisted name на том же IP → DENIED; DNS unlisted → NORESOLVE;
+TTL=2 истёк → DENIED, повторный resolve → ALLOWED; rebind на 192.0.2.66 →
+старый IP DENIED, возврат → ALLOWED; invalid TLS bytes/DoT 853/UDP 443 →
+0 байт; IPv6 в guest отсутствует. Evidence
+`/private/tmp/ksbx-egress-v3-evidence.b6c74987` (README + SHA256SUMS,
+`03-gvproxy-v7.patch` hash `f16f2275…`).
+
+Ограничения: HTTP method/path/query и HTTP Host policy не реализованы;
+gateway restart оставляет guest-пакетный путь на старом unixgram socket —
+сеть умирает до restart sandbox (fail-closed, но fault-gap этапа 8);
+guest IPv4-only; ECH и domain-only UDP отклоняются; DoT/QUIC блокируются
+flow deny, а не детекцией протокола. Не sbx parity claim.
