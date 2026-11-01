@@ -1486,14 +1486,15 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
   setuid/setgid; ownership/xattrs/times/sparse/links/specials dropped).
 
 Evidence: `/private/tmp/ksbx-parity-batch-evidence.*`, manifest
-`d63956b5a5c7c96092c7342542c495483a04619b70761238e4ad71a5b2596892`.
+`96d1eed869c9fbec1a530a513b2e099295ff958483535346855dde2be37c16dd`.
 All eight modules passed race/vet/strict lint with published-tag dependencies.
 
 M7 progress: internal security review `docs/SECURITY-REVIEW-2026-11-01.md`;
 `govulncheck` clean for all eight modules; CycloneDX SBOM and license reports
 stored in evidence; `modernc.org/mathutil` BSD-3-Clause NOTICE added in daemon
 v0.0.21. Independent review, signing/notarization, clean-room
-rebuild, reproducible digest comparison and upgrade/rollback remain open.
+rebuild, upgrade/rollback and independent review remain open; local
+reproducible digest comparison passed for `ksbx`/`sandboxesd`.
 
 Остаётся до полного parity: D4 injection/OAuth/ref-command, D2
 filesystem/HTTP/IPv6/SNI-host binding, D5 OCI kits/signatures/seeds/MCP и

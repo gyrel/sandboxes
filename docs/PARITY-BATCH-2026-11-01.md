@@ -103,7 +103,7 @@ contract. This is a documented gap, not full metadata parity.
 Directory: `/private/tmp/ksbx-parity-batch-evidence.HvMGrH`
 (`/private/tmp/ksbx-parity-evidence-path`).
 
-Manifest SHA-256: `d63956b5a5c7c96092c7342542c495483a04619b70761238e4ad71a5b2596892`.
+Manifest SHA-256: `96d1eed869c9fbec1a530a513b2e099295ff958483535346855dde2be37c16dd`.
 
 Files: `d2-domain-live.log`, `dsh-live.log`, `dsh-index.html`,
 `secrets-keychain.log`, `multilayer-13-live.log`, `runtime-build-*.log`,
