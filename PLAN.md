@@ -1486,7 +1486,7 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
   setuid/setgid; ownership/xattrs/times/sparse/links/specials dropped).
 
 Evidence: `/private/tmp/ksbx-parity-batch-evidence.*`, manifest
-`c06e92d69bc42eb32ca047113fd6da93e7bb68f863f9451affb046394afd2f42`.
+`d63956b5a5c7c96092c7342542c495483a04619b70761238e4ad71a5b2596892`.
 All eight modules passed race/vet/strict lint with published-tag dependencies.
 
 M7 progress: internal security review `docs/SECURITY-REVIEW-2026-11-01.md`;
