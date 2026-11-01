@@ -1466,10 +1466,12 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
   consumption. DNS/existing gateways need restart; new sandboxes use profile
   and resource overrides. Default `sbx-compat` + DNS upstream reproduced
   default egress live.
-- **D4 storage (partial):** service secrets in OS keychain, global/sandbox
-  scopes, CLI set/list/rm/import, non-secret SQLite index, sandbox cleanup.
-  Values never appear in SQLite/logs/argv. **Guest injection/proxy is not
-  implemented**; `secret` reports this, so P-04/P-38 remain partial.
+- **D4 storage + exec refs (partial):** service secrets in OS keychain,
+  global/sandbox scopes, CLI set/list/rm/import, non-secret SQLite index,
+  sandbox cleanup; daemon/CLI v0.0.20 resolve `-e KEY=${secret:service}` at exec
+  time (sandbox scope first, missing secret fails closed) and strip refs from
+  create-time env. Values never appear in SQLite/logs/argv. This is explicit env
+  injection, not an sbx-style host proxy, so P-04/P-38 remain partial.
 - **D5:** codex/kimi available with public digest pins; dsh preview image
   `ghcr.io/klorq/sandbox-dsh-preview@sha256:f37c7065…` (MIT upstream, anonymous)
   with auto loopback port and detached entrypoint; local kits with fail-closed

@@ -13,8 +13,8 @@ at the end.
 | gateway | `v0.0.6` | domain-aware policy; DNS upstream required for domain rules |
 | runtime | `v0.0.13` | domain rule input, DNS-bound gvproxy policy, nerdbox 128-layer patch/build scripts |
 | SDK | `v0.0.10` | global policy and service-secret clients |
-| daemon | `v0.0.19` | settings, global policy live reapply, keychain service secrets |
-| CLI | `v0.0.19` | domain policy grammar, settings, attach, kit, service secrets, dsh |
+| daemon | `v0.0.20` | settings, global policy live reapply, keychain service secrets, exec-time env refs |
+| CLI | `v0.0.20` | domain policy grammar, settings, attach, kit, service secrets, dsh, env refs |
 
 ## What works
 
@@ -60,8 +60,11 @@ profile/resource/volume overrides.
 removed with the sandbox. `secret ls` also shows registry credentials.
 
 Live evidence: set/list/remove synthetic `groq`; `strings sandboxes.db` did not
-contain the value. **Injection/proxying into guest processes is not
-implemented**; the command says so. D4 therefore remains partial.
+contain the value. `-e KEY=${secret:service}` is resolved by the daemon at exec
+time (unit-tested, sandbox scope wins over global, missing secret fails closed).
+The CLI strips references from create-time env so no sentinel is baked into the
+VM config. The value reaches that guest process environment; this is explicit
+env injection, not a host proxy, so D4 remains partial versus sbx.
 
 ### D5 agents and kits
 
@@ -124,7 +127,7 @@ tags; no `replace` and no `@latest`.
 
 ## Still open
 
-1. D4 guest injection/proxy, OAuth service secrets, `--ref`/`--command`.
+1. D4 host proxy (no guest env exposure), OAuth service secrets, `--ref`/`--command`.
 2. D2 filesystem/HTTP policy rules, IPv6 CIDRs, domain SNI/Host binding against
    direct-IP reuse of an allowed address, DoH/DoT/QUIC matrix.
 3. D5 kits from OCI, signatures, workspace seeds, MCP; other agents.
