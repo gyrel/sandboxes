@@ -77,7 +77,7 @@ OAuth providers/refresh и independent review остаются незакрыт�
 3. **Guest helper + запуск** — runtime branch `feature/P-04-mount-proxy-helper` монтирует статический ARM64 helper и запускает через `/bin/sh`; helper слушает loopback, использует vsock и запрещает CONNECT. Init wrapper отсутствует, поэтому нужен shell в образе. Изменения не выпущены; локальные tests/lint/vuln прошли в `GOWORK=off`.
 4. **Env/CLI** — CLI branch `feature/P-04-enable-secret-proxy-cli` передаёт `${proxy:service}` как create metadata и placeholder/base URL в exec env. Поддерживается один из шести сервисов на sandbox и одна закреплённая credential env переменная. Approval-based `--ref`/`--command` не реализованы.
 5. **OAuth/refresh/revoke** — базовые host secret set/remove и обновление/отзыв активного broker добавлены; OAuth refresh, single-flight rotation и restart recovery не реализованы.
-6. **Hardening/release** — не завершены: remote CI/review/merge, live VM и cross-VM acceptance, fault tests, независимый security review и M7 gates. Release tag не готов.
+6. **Hardening/release** — PRs открыты: [runtime #20](https://github.com/KLORQ/sandboxes-runtime/pull/20), [daemon #29](https://github.com/KLORQ/sandboxes-daemon/pull/29), [CLI #34](https://github.com/KLORQ/sandboxes-cli/pull/34). CI passed on code revisions; после добавления SBOM artifact steps CI reruns. Не завершены review/merge, live VM и cross-VM acceptance, fault tests, независимый security review и M7 gates. Release tag не готов.
 
 ## Критерии приёмки
 
@@ -104,3 +104,6 @@ OAuth providers/refresh и independent review остаются незакрыт�
 ошибку и остаётся нетронутым. Это не заменяет descriptor-relative создание
 каталога: вызывающий код обязан выделять уникальный sandbox-каталог и владеть
 его lifecycle. Регрессионные тесты прошли в итоговом race run; независимый security review остаётся обязательным.
+
+
+Локальные CycloneDX SBOM artifacts (module deps + test deps, license evidence) и SHA-256 manifest: `/private/tmp/ksbx-P04-evidence-20261102-0146/manifest.json`. CI публикует такие artifacts после завершения текущих PR runs.
