@@ -14,7 +14,7 @@ at the end.
 | runtime | `v0.0.13` | domain rule input, DNS-bound gvproxy policy, nerdbox 128-layer patch/build scripts |
 | SDK | `v0.0.10` | global policy and service-secret clients |
 | daemon | `v0.0.21` | settings, global policy live reapply, keychain service secrets, exec-time env refs, mathutil NOTICE |
-| CLI | `v0.0.25` | domain/filesystem policy incl. `--deny-write`, settings, attach, kit seeds, service secrets, dsh, env refs, daemon status, reset |
+| CLI | `v0.0.26` | domain/filesystem policy incl. live `--deny-write`, settings, attach, kit seeds, service secrets, dsh, env refs, daemon status, reset |
 
 ## What works
 
@@ -103,7 +103,7 @@ contract. This is a documented gap, not full metadata parity.
 Directory: `/private/tmp/ksbx-parity-batch-evidence.HvMGrH`
 (`/private/tmp/ksbx-parity-evidence-path`).
 
-Manifest SHA-256: `3c46427d6ed1b95096081f7c812e9ba3efdd230f6e96f2f47bf3c3a3712d5643`.
+Manifest SHA-256: `c799d46b4debf4c3ade5639be713648d06fe66ab0c3eac6092df581ce0e40ecd`.
 
 Files: `d2-domain-live.log`, `dsh-live.log`, `dsh-index.html`,
 `secrets-keychain.log`, `multilayer-13-live.log`, `runtime-build-*.log`,
