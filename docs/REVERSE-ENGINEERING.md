@@ -321,13 +321,43 @@ policy-check fix (single IPv4 destination; empty protocol defaults to TCP).
   `*` is rejected. Global rules are the default scope; `--sandbox` narrows them.
 - The local Klorq implementation keeps the same user grammar but adds a
   host-side DNS binding: a domain rule is not a static CIDR. The patched
-  gvproxy authorizes the DNS name, resolves it through the configured UDP
-  upstream, records returned addresses in a bounded ten-minute cache, and then
-  enforces the domain/protocol/port rule at TCP/UDP connect time. Unmatched
-  names get DNS REFUSED and no address is recorded.
-- This closes the observed P-02 failure without allow-all. It does not bind the
-  TLS SNI or HTTP Host to the resolved name, so an allowed address can still be
-  reused by a direct-IP client; that remains an explicit P-02/P-03 gap.
+  gvproxy authorizes the DNS name, resolves it through the configured DNS
+  upstream, records returned addresses with their TTL, and enforces the
+  domain/protocol/port rule at connect time. Unmatched names get DNS REFUSED
+  and no address is recorded.
+- Released runtime v0.0.16 (refreshed gvproxy egress patch) binds the TLS SNI to the
+  recorded DNS name before forwarding a domain-only TCP flow, so an allowed
+  address cannot be reused by a client presenting another name or no name.
+  The implementation inspects a bounded ClientHello, rejects ECH, and revokes
+  a flow on policy reload. Unit tests cover matching, wrong and missing SNI,
+  revocation, TTL zero and expiry, denied aliases, CNAME loops, reordered
+  answers and rebinding.
+- The same patch resolves A/AAAA only through the explicitly configured
+  upstream, follows a bounded CNAME chain, applies the shortest observed TTL,
+  and rejects stale concurrent answers. Another follow-up retries a truncated
+  UDP A/AAAA reply over TCP to the same upstream; a local fixture covers the
+  retry, a response still truncated over TCP, and a mismatched question.
+- Live owned-VM matrix (2026-11-01, controlled DNS and TLS fixtures, patched
+  gvproxy `9db7bb83…`): allowed domain + SNI connected; unlisted name on the
+  same IP and unlisted DNS were denied; TTL=2 expired the binding, and a
+  refresh re-allowed it; a rebind answer revoked the old address and switching
+  back restored it; invalid TLS bytes, TCP/853 and UDP/443 produced no
+  upstream bytes. Audit records carry a stable reason and the matched policy
+  rule ID. Evidence `/private/tmp/ksbx-egress-v3-evidence.b6c74987`.
+- These are Klorq implementation tests and owned-fixture runs, not evidence of
+  Docker `sbx` behavior. HTTP Host/method/path/query policy, IPv6 enforcement,
+  ECH and a complete DoH/DoT/CNAME bypass matrix remain open. A gateway process
+  restart leaves the guest packet socket attached to the old unixgram socket,
+  so guest networking fails closed until the sandbox is restarted.
+- DoT/QUIC are covered only by flow policy (no allow rule means no upstream
+  bytes), not by protocol detection. Domain-only UDP rules are rejected.
+- Read-only `sbx policy check network --help` says that bare hosts and IPs use
+  port 443, `--protocol` selects TCP or UDP, and URL checks use only host/port.
+  Capture `/private/tmp/klorq-sni.ZtSWXR/sbx-policy-check-help.log`, SHA-256
+  `3d2036600ba16c782f22e247bc8e1f65e2a0438712ee2032ac551359d7bfb33d`.
+  Unreleased Klorq work implements these forms through a daemon rule
+  simulation; the local state-only test is not evidence of `sbx` enforcement
+  or of a running-gateway decision.
 - `ksbx settings` stores host overrides in a strict mode-checked TOML file.
   DNS upstream changes and existing gateway consumers require a daemon restart;
   new sandboxes consume profile/resource/volume overrides at create time.

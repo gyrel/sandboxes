@@ -1358,53 +1358,20 @@ mcp, move, ttl, volume, tui, reset, plus existing.
 6. **D5 остальные агенты (codex/gemini/opencode preview, kits)**.
 7. **D8/D9, M7**.
 
-### 16.4 Статус 2026-11-01: что закрыто, что осталось
+### 16.4 Актуальный план оставшейся работы
 
-Закрыто:
-- **P-05 kimi**: CLI v0.0.12, public image `ghcr.io/klorq/sandbox-kimi:0.43.0`,
-  released live E2E PASS.
-- **D7/P-18 ports**: additive `Port.host_ip`, `tcp4/udp4/tcp6/udp6`, bracketed
-  IPv6, ephemeral на loopback IP; gateway/daemon/CLI/SDK/runtime/gateway-модуль;
-  unit/race/vet/lint/govulncheck зелёные; **live VM E2E PASS**
-  (`d7ports750bb965`, cleanup проверен). Public bind fail-closed; guest IPv6
-  listener не заявлен.
+Единый исполнительный план: [docs/EXECUTION-PLAN.md](docs/EXECUTION-PLAN.md).
+Он заменяет прежние `PARITY-REMAINING-PLAN.md` и `D6-GPT-MULTILAYER-FIX.md` и
+содержит только незавершённые local/cloud/governance/release требования,
+примеры интерфейсов, тесты и acceptance-критерии.
 
-Осталось (по приоритету):
-- **D6 guest Docker Engine** — исследование nested dockerd не начато: профиль
-  привилегий, rootfs/dockerd overlay, лимиты, security review, live E2E.
-  **Под-workstream: fix multi-layer EROFS (>8 слоёв, GPT VMDK) — причина
-  найдена (nerdbox `gptLayerThreshold=8` + `gptUseZeroExtents` vs libkrun),
-  исполнительный план с тестами: `docs/D6-GPT-MULTILAYER-FIX.md`.**
-- **D7 релиз**: выпущен API v0.0.7, core v0.0.7, gateway v0.0.5, runtime v0.0.10, SDK v0.0.8, daemon v0.0.13, CLI v0.0.14; released live E2E v4/v6 PASS.
-- **Лицензия kimi-cli** — не декларирована в PyPI METADATA. Решение 2026-11-01:
-  компоненты внутри образов используются и перераздаются **под их собственными
-  лицензиями как есть** (какие есть); Klorq декларирует состав, но не
-  переопределяет чужие лицензии. Секция Licensing в `agents/kimi/README.md`
-  (ветка `feature/D5-kimi-agent`). Тот же принцип для dsh и будущих агентов.
-- **D2/D2b/D4** — policy v2, settings, secrets broker (блокируют P-01..P-04).
-- **D5 остальные агенты** — codex/gemini/opencode preview, kits после образов.
-- **D5 новый агент: DeepSeek Harness (dsh)** — добавлен в план 2026-11-01:
-  open-source harness DeepSeek ([deepseek.com/en/harness](https://www.deepseek.com/en/harness/),
-  репо `deepseek-ai/deepseek-harness`), preview, «everything is a plugin».
-  Запуск как у остальных агентов: pinned agent image (recipe: Node.js +
-  `npx @deepseek-ai/dsh web`, headless web UI внутри guest). **UI выставляется
-  через D7 ports** (`ksbx ports add ... GUEST_PORT/tcp4` → `127.0.0.1:HOST_PORT`),
-  не через host-side отдельный server. Открытые вопросы: лицензия/условия dsh
-  preview перед публикацией образа; auth/API-key flow dsh (где хранится ключ —
-  только host broker/keychain, §8 AGENTS); port publishing loopback-only +
-  token в URL для доступа к UI; live E2E после D5/D7 release. Не блокирует D6.
-- **Auth-модель агентов (kimi/dsh/будущие)** — зафиксировано 2026-11-01: один
-  host-side логин (`ksbx login <agent>`), токены только в host broker/keychain
-  (§8 AGENTS.md), в guest — только runtime-инжект через daemon при старте
-  sandbox; образы агентов анонимны. Production-режим dsh (и аналогов с
-  API-ключом) зависит от D4 secrets broker. Открытое исследование: как dsh
-  принимает credentials (env/config file/login flow) — определяет точку
-  инжекта; репо `deepseek-ai/deepseek-harness`.
-- **D8/D9**, M7 gates.
-
-**Полная дорожная карта до parity (2026-11-01):** `docs/PARITY-REMAINING-PLAN.md` —
-все открытые P-items по этапам с примерами proto/Go/CLI, acceptance-критериями
-и порядком исполнения (D2 → D2b → D4 → D5 → GPT-fix → P-37/P-39 → M7).
+На 2026-11-01 уже выпущены network policy v2 и settings, host-keychain service
+secrets, базовые agents/kits, dsh UI, nested Docker Engine и nerdbox threshold
+workaround. Это не полный parity: остаются network bypass/HTTP/IPv6 enforcement,
+authenticated proxy/OAuth/registry, все агенты и integrations, полноценные kits/
+templates/env/MCP/CLI/TUI, образы с 27+ слоями, fault matrix, cloud, governance,
+кроссплатформенные релизы и независимый security review. Фактические результаты
+последнего batch — в [docs/PARITY-BATCH-2026-11-01.md](docs/PARITY-BATCH-2026-11-01.md).
 
 Открытые ограничения D7 (задокументированы): guest UDP listener должен биндить
 `0.0.0.0` (BusyBox `nc -u` latch); host `[::1]` udp6 доставляет в guest IPv4.
@@ -1501,3 +1468,302 @@ reproducible digest comparison passed for `ksbx`/`sandboxesd`.
 filesystem/HTTP/IPv6/SNI-host binding, D5 OCI kits/signatures/seeds/MCP и
 остальные агенты, P-39 template/volume/env/daemon/mcp/TUI/cloud, M7
 clean-room/signing/independent review/upgrade-rollback.
+
+### P-02/P-03: исследование SNI-aware enforcement
+
+Владелец подтвердил SNI-aware proxy как первый шаг; расшифровка HTTPS и её
+trust design остаются отдельным решением. Текущий gvproxy вызывает `Allows`
+и открывает TCP-соединение до чтения данных гостя; `Track` повторяет решение
+по IP и не сохраняет имя. Поэтому одна проверка ClientHello после `Allows`
+недостаточна: доменное решение, идентичность проверенного имени и revision
+нужно передать в регистрацию и повторную проверку при reload. Ограничение
+ожидания и размера ClientHello, обработка фрагментации и отсутствие SNI должны
+быть fail-closed для доменного пути. Прямые CIDR rules сохраняют отдельную
+семантику. ECH, UDP/QUIC, HTTP Host и HTTP method/path не покрываются SNI.
+
+Статус: research=in progress, implementation=planned, validation=not run;
+изменение runtime enforcement не выполнено. Нужны controlled positive/negative
+tests и проверка поведения оригинала; текущие сведения help этого не доказывают.
+
+Экспериментальный незавершённый прототип находится только в отдельной копии
+`/private/tmp/klorq-sni.ZtSWXR/src`: ограниченное чтение ClientHello, проверка
+имени по DNS-binding и регистрация имени для ревокации. Один локальный запуск
+`GOWORK=off go test -race -count=1 ./pkg/services/forwarder ./pkg/types` прошёл;
+selected-test count и raw evidence не сохранены, это не acceptance evidence.
+Прототип не перенесён в продукт: ещё нужны проверка приоритетов CIDR/domain,
+аудит решений, end-to-end тесты потоков и решение семантики не-TLS/UDP. Он
+не является подтверждением совместимости или закрытия security gate.
+
+Продолжение прототипа: пересекающиеся доменные deny и IP allow, доменный UDP и
+TLS ECH отклоняются как неподдерживаемые. В TCP-пути добавлен audit без SNI и
+payload. Контролируемый локальный `go test -json -race -count=1` двух upstream
+packages завершился без failures (32 selected tests); raw
+`/private/tmp/klorq-sni.ZtSWXR/test.json`, SHA-256
+`2a1fbf65c27da1c3a393d512e708969406a74db9129051a08ed537596f3eb9ae`.
+Это проверка прототипа, не интеграционный прогон и не evidence parity. DNS TTL,
+CNAME/rebinding, end-to-end и сравнение с sbx остаются открытыми; в продукт
+патч не перенесён.
+
+Следующее обновление: experimental SNI-aware изменения перенесены в unreleased
+`sandboxes-runtime/build/patches/gvproxy-egress-policy-v2.patch`, manifest hash
+обновлён. Controlled in-process gVisor TCP test проверяет успешный TLS, отказ
+при другом SNI и отзыв активного соединения; DNS re-resolution заменяет старые
+bindings. Общий прогон трёх upstream packages под race: 38 selected Go tests,
+0 failures; raw `/private/tmp/klorq-sni.ZtSWXR/test-integration.json`, SHA-256
+`bacdc359873526f81bd5e1597606afd9625666eb51a67516c128a0e0e73562d5`.
+Не доказаны HTTP Host и HTTP rules, реальный DNS TTL/CNAME, полная rebinding/
+bypass matrix, live VM, независимый review и release. Пересекающиеся domain
+deny и IP allow и доменный UDP отклоняются как unsupported; доменный non-TLS и
+ECH не разрешаются. Это промежуточная реализация, не sbx parity.
+
+Финальная проверка этого unreleased среза на Go 1.27.3 darwin/arm64: upstream
+`go test -race -count=1` для DNS/types/forwarder — 42 selected events, 0 failures
+(`/private/tmp/klorq-sni.ZtSWXR/final-race.json`, SHA-256
+`a2b04aa0ad948b15263dda074b2583bdeeb8fa3478106c484e171ed40246ad14`);
+`go vet` этих пакетов — pass; runtime manifest race — 7 selected events, 0
+failures (`manifest.json`, SHA-256
+`2e41930e429b6b95e1e31434c4a04cc7612033740fb7c87c1bcd57de4ae84066`).
+Fuzz ClientHello 30 секунд завершился PASS, 222824 executions, но последние
+примерно 15 секунд счётчик не увеличивался; raw `fuzz.log`, SHA-256
+`95a68477810df6a998c5278a83c4bdb1407c2cb8e71973b4bc61961f6ce33de6`.
+Исходники и evidence остаются во временном каталоге, durable CI evidence и
+остальные проверки этапа не выполнены.
+
+Проверки изменённого runtime-модуля с `GOWORK=off`: полный `go test -race
+-count=1 ./...` — 57 selected events, 0 failures (3 packages), `go vet`,
+`gofmt`, `golangci-lint config verify/run`, `go mod tidy -diff` и
+`govulncheck` — pass; последний сообщает 0 достижимых и 2 недостижимых
+уязвимости зависимостей. Raw `runtime-race.json` SHA-256
+`4f80caf49078eb61352f7547a45cfec620e96b7b0c6db1b6e1e4c73aaae07707`,
+`runtime-vuln.log` SHA-256
+`fcace5a2a45aaa8bf40314f6f9275055f8180faeb22580a275c23a66beb444e8`.
+`go list -m all`, CycloneDX SBOM (46 компонентов; SHA-256
+`6343b0b431b4c4a108584d32d11d5bf8ccfac952428dc28c74b3b393037bf0ee`) и
+license report (`50d139a03c25954acf44979c69f509b31b3c4271d59b640f5fbb095666045972`)
+находятся в том же временном evidence-каталоге. Они относятся к Go-модулю
+runtime и не являются SBOM для отдельного gvproxy binary/vendor tree.
+
+DNS follow-up, unreleased: policy A/AAAA используют только настроенный upstream;
+raw fallback других типов также направлен туда, а не к host resolver из
+`resolv.conf`. A/AAAA сохраняют binding максимум на минимальный TTL цепочки,
+TTL=0 не создаёт grant; CNAME ограничены 16 переходами и проверяются против
+deny, повторный ответ заменяет старые адреса и отзывает затронутые потоки.
+Ответ ранее начатого lookup не может перезаписать более новый. Локальная fake
+DNS fixture покрывает A/AAAA, TTL/CNAME, zero TTL, delayed alias, deny, loop,
+reordering и замену адреса с positive controls. Race: 51 Go test event, 0
+failures; `/private/tmp/klorq-sni.ZtSWXR/dns-final-race.json`, SHA-256
+`2519f4a3603f93a941493cd61a14df6a82cd1c654400a086e80c82c2ca74f844`.
+Upstream `go vet` и upstream-configured lint для изменённых packages прошли;
+runtime manifest race прошёл (`dns-manifest.log`, SHA-256
+`d02c3120ebd68fcd5b0db626ad931fd383bbaa474a6eebc6f03ba5d999557935`).
+30-секундный fuzz DNS record extraction — 224908 executions, PASS; последние
+примерно 10 секунд счётчик не рос (`dns-policy-fuzz.log`, SHA-256
+`e9257bf0b523ca87b670e3db928e2c4c2f91628a189778ee17adc7e53a73a94a`).
+Это не закрывает DNSSEC, truncation/TCP retry, comprehensive rebinding/bypass
+matrix, HTTP Host/method/path, live VM или независимый security review.
+
+P-02/P-03 follow-up: для усечённого UDP DNS-ответа на policy A/AAAA gateway повторяет запрос по
+TCP только на настроенный upstream; повторное усечение и несовпадающий question
+fail closed. Локальная fake fixture покрывает successful retry и оба отказа.
+`sandboxes-gateway` теперь проверяет классы и `?` как domain glob, как и
+gvproxy для покрытых cases; отрицательный класс не пересекает границу метки.
+Некорректные классы отклоняются. Gateway и его local policy check отклоняют
+domain UDP и пересекающиеся domain deny/IP allow, не сообщая ложный allow для
+этих неподдерживаемых конфигураций. Проверка по-прежнему является симуляцией,
+не проверкой фактических DNS binding и SNI.
+
+Проверки unreleased изменений: upstream race — 58 selected events, 0 failures
+(`tcp-glob-upstream-race.json`, SHA-256
+`c18607d546a1d58ec9d6d08560e8ae6d91793bf0c1421ab19087c549a14e29bc`);
+gateway race — 98 selected events, 0 failures, 5 skipped live tests
+(`gateway-final-race.json`, SHA-256
+`bdda894f657028fdd61912f62b0b179052a1167e500ed54a2a8a46f8d04bf48b`).
+Два отдельно выбранных host-side live tests — gateway lifecycle и domain
+reload — прошли с проверенной очисткой собственных процессов и каталогов
+(`tcp-glob-live.log`, SHA-256
+`28ad4733e77b2a9fe15d3abb7dfed3d7d35f272d68b4d8c7131fd33fe423b772`).
+GVProxy SHA-256 `4aebbf972f322b4d9ff8818c5d8c3d5f98d5ee7609342affdd5629333c5cb021`,
+standalone supervisor SHA-256
+`94646edfbeae459300d604beb02e4dbd7a3c4bc0c654b904993c7b9384be9b62`.
+Gateway vet, strict lint и govulncheck прошли; upstream vet и его собственный
+lint прошли. Два 30-секундных fuzz run: gateway 3646075 executions и upstream
+1569694 executions, оба PASS; raw `tcp-glob-gateway-fuzz.log` SHA-256
+`7f1cfcd62787cb73454adcd185630e64672a5a5f65d78631056e1e20c701f732`,
+`tcp-glob-upstream-fuzz.log` SHA-256
+`0b148060e0542a007a266c070d2e366976b622d8db9429698ac621ab951bc862`.
+Сборка текущего незакоммиченного daemon checkout в workspace не прошла: server
+ссылается на отсутствующие в текущем API checkout `PolicyCheckRequest/Response`;
+для host-side tests использован отдельный минимальный supervisor на gateway
+API. Интеграция daemon и released-tag build этими тестами не доказаны.
+Бинарный owner-VM или side-by-side sbx тест не выполнялся; full HTTP/Host,
+DoH/DoT/QUIC и bypass matrix, cross-platform и independent review остаются open.
+
+P-20/P-21 contract follow-up, unreleased: существующий API уже объявляет
+`CheckPolicyRequest/Response`; сборку daemon ломали имена `PolicyCheck...` в
+незакоммиченном коде. Работа выполнена в отдельных local worktree
+`modules/.worktrees/sandboxes-daemon-policy-check`,
+`sandboxes-go-sdk-policy-check`, `sandboxes-cli-policy-check`; исходные dirty
+daemon и CLI diff сохранены без изменений. Daemon проверяет scope, формат
+target и global deny, возвращает типизированные gRPC errors; он выполняет
+симуляцию stored rules через gateway matcher, не читает live compiled snapshot.
+SDK предоставляет optional `PolicyChecks` без добавления метода в публичный
+интерфейс `PolicyService` версии v0.0.10; старый provider/daemon получает
+typed unsupported. Оба варианта CLI network check используют этот RPC,
+`policy ls` не скрывает unsupported global API, bare host использует порт 443,
+`--protocol` выбирает tcp/udp, URL используется только как host/port и его
+query/credentials не выводятся. Старая локальная логика сопоставления удалена
+из production CLI; упрощённый evaluator остался только в test fake. IPv6 policy
+check пока явно unsupported.
+
+Справка установленного sbx подтверждает bare port 443, tcp/udp и host/port-only
+семантику URL; raw `sbx-policy-check-help.log`, SHA-256
+`3d2036600ba16c782f22e247bc8e1f65e2a0438712ee2032ac551359d7bfb33d`.
+Изолированный state-only daemon/CLI E2E: global allow/deny, port, tcp/udp,
+наследование sandbox и legacy grammar; собственный sandbox удалён с `--force`,
+daemon завершился, socket и процесс отсутствуют. Raw `policy-e2e.log` SHA-256
+`01d7c0bd24c23b3b5e0a6e1d9b10e652bb6d614ba8ef62976312dd53774d547a`;
+daemon binary SHA-256
+`a0440fdd4b1467a1474aa1110cd08229ea61cfd855e1019f8f2da36f87f861ce`,
+CLI binary SHA-256
+`f74e9b515ceff101ea27b4791ab7b762aa3301a233d14fccd1a2160a6882661a`.
+Первая попытка cleanup вызвала `rm` без `--force` и вернула ошибку; тест был
+state-only, его временный state удалён, оставшийся daemon не обнаружен. Затем
+cleanup исправлен и полный сценарий успешно повторён.
+
+Go 1.27.3 darwin/arm64: workspace race — daemon 151 selected events, 0 failures,
+1 skipped native-vault test (`daemon-contract-final.json`, SHA-256
+`c8c3c732da65e7ed7042bec203e7360a54ab5b49061a18871b16f51f51e8cdb0`);
+CLI 161 events, 0 failures (`cli-contract-final.json`, SHA-256
+`7fe92fd48ef618e229104de1ba42b18f64ae0784d3032c9a52129434f91a2fa4`).
+SDK отдельно с `GOWORK=off` и tagged API v0.0.10: 29 events, 0 failures
+(`sdk-independent-race.json`, SHA-256
+`218e19f0c9f40e3ed9158ce93d008a20f54b8657fff08825bae294ee78545268`),
+vet, strict lint, tidy-diff и govulncheck pass; последний сообщает 2
+недостижимых module findings. Daemon/CLI vet и strict lint прошли в workspace;
+независимая сборка пока не проходит: опубликованный gateway v0.0.6 не содержит
+новый matcher, а SDK v0.0.10 — `PolicyChecks`. Нужны PR, review, CI и теги в
+порядке зависимостей; workspace evidence не является released-tag evidence.
+Gateway-backed policy check, HTTP/IPv6 enforcement, живой VM и side-by-side
+parity остаются открытыми.
+
+Для этих трёх worktree `gofmt`, `golangci-lint config verify`, `go mod tidy
+-diff` и `go list -m all` выполнены; CycloneDX SBOM с tagged зависимостями
+содержат daemon 61, SDK 7 и CLI 10 компонентов, hashes соответственно
+`18157172778bf5a8ce2465769bc9bad73a5700bb5f7812a809ecf53ce762cb54`,
+`f8b6eeda894444334b22901c1df455966889eec5265c131c8da5f03b8644e0fb`,
+`7c4cb89e01c458534fc8737e45fd30c5289efe8116bc1df90170a276317e387b`.
+`go-licenses` для daemon по-прежнему помечает `modernc.org/mathutil` Unknown;
+это не закрывает license gate. `GOWORK=off govulncheck` daemon и CLI не смог
+загрузить пакеты из-за отсутствующих в tagged зависимостях новых символов;
+это не результат vulnerability scan. SDK независимый scan прошёл. Все эти
+артефакты временные, не заменяют CI и release evidence.
+
+**Policy check release train, 2026-11-01 (вечер).** Выпущен срез P-20/P-21
+(gateway-consistent policy check) и gateway-валидация glob-классов:
+- API v0.0.11 (CheckPolicy RPC), SDK v0.0.11 (optional `PolicyChecks`,
+  typed unsupported на старых провайдерах), gateway v0.0.8 (отклонение
+  glob-классов, которые patched gvproxy matcher не компилирует; live
+  domain-reload test), daemon v0.0.24 → v0.0.25 (CheckPolicy RPC + fix:
+  глобальный check без sandbox теперь мержит profile-derived rules;
+  найдено released-tag smoke'ом), CLI v0.0.31 (network check через RPC,
+  локальный matcher удалён из production-кода).
+- PRs: gateway #8, daemon #20/#21, cli #32; каждый merge — зелёный CI.
+- Проверки: gofmt/vet/strict golangci-lint (0 issues)/go mod tidy/race/govulncheck
+  зелёные на изменённых модулях с опубликованными тегами, `GOWORK=off`,
+  Go 1.27.3.
+- Released-tag state-only smoke (daemon v0.0.25 + CLI v0.0.31): global
+  allow-all check разрешает IPv4 tcp, deny-all запрещает, sandbox-наследование
+  global rules работает, отсутствующий sandbox → typed not found, cleanup
+  (sandbox rm, daemon stop, socket) проверен. Evidence
+  `/private/tmp/klorq-pc-smoke`: daemon `9554e563…`, ksbx `53427686…`,
+  smoke log `2066f168…` (SHA-256 выше в PARITY.md).
+- Ограничения: check — симуляция stored rules, не running-gateway decision;
+  domain target матчится только доменными rules (CIDR-only allow-all
+  профиль deny'ит доменные check'и); gateway-backed проверка DNS binding,
+  HTTP/IPv6 enforcement и live VM bypass matrix остаются открытыми.
+  Это не sbx parity claim.
+
+Unreleased остаются: runtime SNI-aware gvproxy patch (`build/patches/
+gvproxy-egress-policy-v2.patch` + manifest) — перенос в релиз ждёт
+полноценного P-02/P-03 среза с bypass matrix и live VM; три worktree
+`modules/.worktrees/*-policy-check` больше не нужны — работа перенесена
+в released ветки, worktree можно удалить владельцем после проверки.
+
+**Runtime SNI patch release, 2026-11-01 (вечер).** Выпущен experimental
+gvproxy egress patch v2 как runtime v0.0.14 (PR KLORQ/sandboxes-runtime#14,
+CI green): SNI-bound domain TCP authorization, DNS A/AAAA только через
+настроенный upstream с TCP-retry для усечённых UDP-ответов, bounded CNAME
+(≤16) и expiry binding'ов по минимальному TTL (TTL=0 не создаёт grant,
+новый ответ заменяет старые адреса и отзывает потоки), audit без SNI/payload.
+ECH, domain-only UDP и пересекающиеся domain deny + direct IP allow
+отклоняются как unsupported. Manifest hash обновлён (`6acb1216…`),
+README фиксирует статус experimental и открытые пределы (нет HTTP Host,
+нет полной rebinding/bypass матрицы). Проверки модуля зелёные (race 3
+пакета, vet, strict lint, tidy, govulncheck). Upstream-прогоны и live
+domain-reload на patched binary зафиксированы ранее в этом файле.
+Это не sbx parity claim; следующий срез этапа 1 — bypass matrix на live VM
+и gateway-backed проверка решений.
+
+**SNI live matrix + pre-NAT fix, 2026-11-01 (ночь).** Live VM тест SNI-bound
+domain egress с патчем v0.0.14 выявил регресс M0: forwarder оценивал policy
+после host NAT (audit видел 127.0.0.1), доменные правила не матчились,
+egress не работал end-to-end. Исправлено в runtime v0.0.15
+(PR KLORQ/sandboxes-runtime#15, CI green): решения/audit/tracking по
+guest-visible адресу до NAT (TCP и UDP), regression test
+`TestTCPPolicyEvaluatesBeforeNAT`, patch пересобран из pinned upstream
+(applies + builds clean), manifest hash обновлён.
+
+Live owned-VM evidence (sandbox `snilive-a1b2c3`, macOS ARM64, released
+daemon v0.0.25 + CLI v0.0.31, patched gvproxy `dd09df139d05…`, controlled
+TLS fixture с cert на тестовые имена и fake DNS upstream на documentation
+адреса): default deny; allowed domain + matching SNI → тело fixture;
+direct-IP connect без имени → deny `tls-name-denied`; non-TLS на
+domain-only rule → deny `tls-name-denied`; `policy rm` → DNS REFUSED;
+reload → revoke активного потока (`revoke:default-deny`); audit на
+всех шагах с guest-visible destination. Wrong-SNI negative только
+in-process (в guest нет openssl). Evidence `/private/tmp/klorq-sni-live`,
+`SHA256SUMS.live`.
+
+Ограничения: полная rebinding/bypass матрица, HTTP Host, DoH/DoT/QUIC,
+IPv6 и сравнение с sbx не выполнены; exec-транспорт зависает после wget
+с TLS-сессиями (отдельный баг, не policy); временный каталог
+`/private/tmp/klorq-gvproxy-src|fix|check` — build scratch, можно удалять.
+Не sbx parity claim.
+
+**Domain egress v3, rebinding/TTL матрица и audit rule IDs, 2026-11-01
+(ночь, продолжение).** Выпущены runtime v0.0.16 (PR KLORQ/sandboxes-runtime#16),
+gateway v0.0.9 (PR KLORQ/sandboxes-gateway#9), daemon v0.0.26
+(PR KLORQ/sandboxes-daemon#22, версия #23) и CLI v0.0.32
+(PR KLORQ/sandboxes-cli#33). Изменения:
+
+- gvproxy patch: policy DNS отвечает с реальным TTL из upstream, TLS-поток
+  авторизуется по SNI, привязанному к разрешённому адресу; deny приоритетен;
+  audit пишет стабильный reason и ID правила (`flow-allowed`,
+  `denied-by-rule`, `tls-name-denied`); IP-literal в domain-правиле
+  отклоняется, а не превращается в правило, которое никогда не сработает.
+- runtime: `Rule.ID` доносит ID правила до gateway; exec-output drain
+  ограничен grace-периодом, чтобы orphaned guest helper не вешал exec.
+- daemon: проброс `NetworkRule.RuleID`, monotonic revision на start,
+  валидация IP-literal; CLI: `policy allow|deny network` с bare IPv4
+  сохраняет `/32` CIDR (раньше deny молча становился dead domain rule),
+  IPv6 и IP-literal domain отклоняются.
+
+Это security-исправление: до него `ksbx policy deny network <ip>:<port>`
+создавал domain-правило, не матчившее ни один IP-поток, то есть deny
+не применялся. Проверено live: deny теперь `cidr: <ip>/32`, TLS-probe
+DENIED, audit `reason=denied-by-rule`, `rule=rul_…`.
+
+Live owned-VM матрица (sandbox `snidrain-x1y2z3`, patched gvproxy v7
+`9db7bb83…`, controlled DNS/TLS fixtures, 23 шага): allowed domain + SNI →
+ALLOWED; unlisted name на том же IP → DENIED; DNS unlisted → NORESOLVE;
+TTL=2 истёк → DENIED, повторный resolve → ALLOWED; rebind на 192.0.2.66 →
+старый IP DENIED, возврат → ALLOWED; invalid TLS bytes/DoT 853/UDP 443 →
+0 байт; IPv6 в guest отсутствует. Evidence
+`/private/tmp/ksbx-egress-v3-evidence.b6c74987` (README + SHA256SUMS,
+`03-gvproxy-v7.patch` hash `f16f2275…`).
+
+Ограничения: HTTP method/path/query и HTTP Host policy не реализованы;
+gateway restart оставляет guest-пакетный путь на старом unixgram socket —
+сеть умирает до restart sandbox (fail-closed, но fault-gap этапа 8);
+guest IPv4-only; ECH и domain-only UDP отклоняются; DoT/QUIC блокируются
+flow deny, а не детекцией протокола. Не sbx parity claim.
