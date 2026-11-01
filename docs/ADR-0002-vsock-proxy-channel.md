@@ -1,8 +1,10 @@
 # ADR-0002: per-VM vsock channel for the service proxy broker
 
-Статус: **accepted (transport); фазы 1–2 реализованы (1 — released
-runtime v0.0.18 с live echo; 2 — broker merged, unreleased), фазы 3–6
-в работе**.
+Статус: **accepted (transport); фазы 1–3 (транспорт) выпущены:
+runtime v0.0.18 (vsock-порт + live echo) и v0.0.19 (Config.ProxyPort/
+ProxySocket), daemon v0.0.29 (broker + guest helper). Не включено:
+start-path (broker/токен/монтирование helper), env-контракт
+`${proxy:service}`, OAuth/revoke (фазы 4–6).
 Дата: 2026-11-02. Владелец: D4 / stage 2. Связано: P-04/P-38, ADR-0001.
 
 ## Контекст
