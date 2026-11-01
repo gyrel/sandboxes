@@ -1,6 +1,7 @@
 # ADR-0002: per-VM vsock channel for the service proxy broker
 
-Статус: **accepted (transport), implementation phased**.
+Статус: **accepted (transport); фаза 1 реализована и проверена live
+(2026-11-02), фазы 2–6 в работе**.
 Дата: 2026-11-02. Владелец: D4 / stage 2. Связано: P-04/P-38, ADR-0001.
 
 ## Контекст
@@ -17,8 +18,11 @@ Host loopback listener не доказывает identity sandbox, поэтом�
 - используются `krun_add_vsock_port` / `krun_add_vsock_port2` и
   «hybrid vsock»: host подключается к сокету, libkrun бриджит его в
   guest vsock port; shim применяет `github.com/mdlayher/vsock`;
-- guest получает AF_VSOCK и видит host CID 3; уже есть рабочие
-  RPC/stream порты для vminitd.
+- guest получает virtio-vsock (device id 0x13, PF_VSOCK); **host CID = 2**,
+  CID 3 — собственный CID гостя (connect → ENODEV). Порты 1025/1026
+  зарезервированы nerdbox.
+- `/dev/vsock` — misc-устройство с динамическим minor (`/proc/misc`),
+  в контейнере его нет; guest helper обязан создать ноду (major 10).
 
 Значит, отдельный порт брокера можно добавить, не изобретая транспорт.
 
@@ -69,8 +73,11 @@ Host loopback listener не доказывает identity sandbox, поэтом�
 
 ## Поэтапная реализация
 
-1. **Shim patch + порт**: аннотация, регистрация vsock порта, host unix
-   socket; тест echo guest→host на owned VM, без секретов.
+1. **Shim patch + порт** — сделано (runtime v0.0.18): аннотация
+   `io.klorq.proxy=port=...,socket=...`, регистрация через
+   `krun_add_vsock_port2` в connect-режиме, host unix socket; live echo
+   `ping`/`pong` на owned VM, evidence
+   `/private/tmp/ksbx-proxy-channel-evidence.462ff6f0`.
 2. **Broker core**: listener, token, sandbox binding, RoundTrip,
    лимиты/backpressure/deadline, unit/fake tests.
 3. **Guest helper + init wrapper**: статический binary, monte, запуск,
