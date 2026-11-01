@@ -14,7 +14,7 @@ at the end.
 | runtime | `v0.0.13` | domain rule input, DNS-bound gvproxy policy, nerdbox 128-layer patch/build scripts |
 | SDK | `v0.0.10` | global policy and service-secret clients |
 | daemon | `v0.0.21` | settings, global policy live reapply, keychain service secrets, exec-time env refs, mathutil NOTICE |
-| CLI | `v0.0.27` | domain/filesystem policy incl. live `--deny-write`, settings, attach, kit seeds, service secrets, dsh, env refs, daemon status, reset, template ls/inspect |
+| CLI | `v0.0.28` | domain/filesystem policy, settings, attach, kit seeds, service secrets, dsh, env refs, daemon status, reset, template ls/inspect, six more preview agents |
 
 ## What works
 
@@ -69,7 +69,10 @@ env injection, not a host proxy, so D4 remains partial versus sbx.
 ### D5 agents and kits
 
 - `kimi` and `codex` are `available`, pinned by public GHCR digest.
-- `gemini`/`opencode` remain preview entries using their upstream image names.
+- `gemini`, `opencode`, `claude`, `copilot`, `devin`, `docker-agent`, `droid` and
+  `kiro` are preview entries using official Docker template images. Auth
+  provisioning is still absent. `cursor` has no matching official template tag
+  and remains unsupported.
 - `dsh` (`ghcr.io/klorq/sandbox-dsh-preview@sha256:f37c7065…`) is public,
   MIT-licensed upstream, anonymous, and serves the DeepSeek Harness UI on guest
   port 8080. `ksbx run -d dsh` publishes an ephemeral loopback port and starts
@@ -103,7 +106,7 @@ contract. This is a documented gap, not full metadata parity.
 Directory: `/private/tmp/ksbx-parity-batch-evidence.HvMGrH`
 (`/private/tmp/ksbx-parity-evidence-path`).
 
-Manifest SHA-256: `7d5cc8ad0db4d4cec4e4e0cdde8f5e59f97b4c437473264a6a07fdd1a105b7d5`.
+Manifest SHA-256: `5f7b5c19ed2ee4a17d07086d5432edb15415d940f81e2c3237f01e57b15d9bf8`.
 
 Files: `d2-domain-live.log`, `dsh-live.log`, `dsh-index.html`,
 `secrets-keychain.log`, `multilayer-13-live.log`, `runtime-build-*.log`,
