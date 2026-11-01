@@ -1781,6 +1781,14 @@ malformed TLS fail-closed. Evidence
 `/private/tmp/ksbx-egress-v3-evidence.b6c74987` (`08-cname-live.txt`,
 `09-gateway-loss-audit.jsonl`).
 
+**Create failure cleanup, 2026-11-02.** runtime v0.0.17
+(PR KLORQ/sandboxes-runtime#17) и daemon v0.0.28: если `ctr run` создал
+контейнер и упал (например, snapshotter не смог отформатировать слой),
+runtime удаляет частичный контейнер и возвращает исходную ошибку. До фикса
+имя sandbox оставалось занятым, и повторный `create` падал с
+`container already exists` до ручной очистки. Тест
+`TestCreateRemovesContainerWhenRunFails`, race/vet/lint/govulncheck зелёные.
+
 Ограничения: HTTP method/path/query и HTTP Host policy не реализованы;
 guest IPv4-only; ECH и domain-only UDP отклоняются; DoT/QUIC блокируются
 flow deny, а не детекцией протокола. Gateway restart теперь переводит
