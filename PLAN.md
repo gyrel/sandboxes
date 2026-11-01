@@ -1486,8 +1486,13 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
   setuid/setgid; ownership/xattrs/times/sparse/links/specials dropped).
 
 Evidence: `/private/tmp/ksbx-parity-batch-evidence.*`, manifest
-`bef0fdf680594eb6dd70621440f412a007722fedd3e085028c0bb060a7c63b48`.
+`050448156c8c96ad9a6ddd2e011ae43ce1fb08fe17e9012175428116e8f1623a`.
 All eight modules passed race/vet/strict lint with published-tag dependencies.
+
+M7 progress: internal security review `docs/SECURITY-REVIEW-2026-11-01.md`;
+`govulncheck` clean for all eight modules; CycloneDX SBOM and license reports
+stored in evidence. Independent review, signing/notarization, clean-room
+rebuild, reproducible digest comparison and upgrade/rollback remain open.
 
 Остаётся до полного parity: D4 injection/OAuth/ref-command, D2
 filesystem/HTTP/IPv6/SNI-host binding, D5 OCI kits/signatures/seeds/MCP и

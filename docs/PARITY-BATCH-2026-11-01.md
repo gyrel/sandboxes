@@ -103,7 +103,7 @@ contract. This is a documented gap, not full metadata parity.
 Directory: `/private/tmp/ksbx-parity-batch-evidence.HvMGrH`
 (`/private/tmp/ksbx-parity-evidence-path`).
 
-Manifest SHA-256: `bef0fdf680594eb6dd70621440f412a007722fedd3e085028c0bb060a7c63b48`.
+Manifest SHA-256: `050448156c8c96ad9a6ddd2e011ae43ce1fb08fe17e9012175428116e8f1623a`.
 
 Files: `d2-domain-live.log`, `dsh-live.log`, `dsh-index.html`,
 `secrets-keychain.log`, `multilayer-13-live.log`, `runtime-build-*.log`,
@@ -125,6 +125,15 @@ All eight modules: `go test -race -count=1 ./...`, `go vet ./...`, strict
 `golangci-lint run ./...` passed. gvproxy patched packages passed `go test
 ./pkg/...`. API `buf generate` is drift-free. `go.mod` files use published
 tags; no `replace` and no `@latest`.
+
+## Security gate progress
+
+`docs/SECURITY-REVIEW-2026-11-01.md` records the internal D4/D6/gateway review.
+`govulncheck` (GOWORK=off) reported no reachable vulnerabilities for all eight
+modules. CycloneDX SBOMs and `go-licenses` reports are under
+`<evidence>/sbom/`. `modernc.org/mathutil` is the only `Unknown` license and is
+upstream BSD-3-Clause; its NOTICE remains a manual task. Independent review,
+signing/notarization, clean-room rebuild and upgrade/rollback are still open.
 
 ## Still open
 
