@@ -1781,6 +1781,18 @@ malformed TLS fail-closed. Evidence
 `/private/tmp/ksbx-egress-v3-evidence.b6c74987` (`08-cname-live.txt`,
 `09-gateway-loss-audit.jsonl`).
 
+**Proxy channel phases 1–3 (transport), 2026-11-02.** Выпущены runtime
+v0.0.18 (патч nerdbox shim: аннотация `io.klorq.proxy`, порт через
+`krun_add_vsock_port2`; live echo guest→host на owned VM, host CID 2,
+порты 1025/1026 reserved), runtime v0.0.19 (`Config.ProxyPort/ProxySocket`
+→ аннотация при create) и daemon v0.0.29 (broker: unix-сокет 0600,
+per-VM токен, инъекция секрета, стриминг; guest helper: loopback→vsock,
+токен, отказ CONNECT, `/dev/vsock` из `/proc/misc`). Тесты покрывают
+инъекцию секрета, path/method, 403 на неверный токен.
+`${proxy:service}` **остаётся fail-closed**: нет start-path (создание
+broker/токена, монтирование и запуск helper) и env-контракта. Evidence
+shim: `/private/tmp/ksbx-proxy-channel-evidence.462ff6f0`.
+
 **Create failure cleanup, 2026-11-02.** runtime v0.0.17
 (PR KLORQ/sandboxes-runtime#17) и daemon v0.0.28: если `ctr run` создал
 контейнер и упал (например, snapshotter не смог отформатировать слой),
