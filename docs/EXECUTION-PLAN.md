@@ -184,10 +184,11 @@ func CompileMounts(workspace string, rules []FSRule) ([]Mount, error)
 
 ## Этап 2. Секреты, OAuth и authenticated proxy
 
-Статус 2026-11-02: транспорт выбран владельцем — per-VM vsock
-(ADR-0002). nerdbox pinned shim уже поднимает vsock CID 3 с hybrid-портами
-1025/1026; нужен отдельный порт брокера и патч shim. `${proxy:service}`
-остаётся fail-closed до реализации фаз ADR-0002.
+Статус 2026-11-02: транспорт выбран — per-VM vsock (ADR-0002). Фаза 1
+выпущена в runtime v0.0.18: patched shim регистрирует порт брокера из
+аннотации `io.klorq.proxy`, live echo guest→host подтверждён (host CID 2,
+ports 1025/1026 reserved). `${proxy:service}` остаётся fail-closed до фаз
+2–3 (broker + guest helper).
 
 ### 2.1 Пробелы
 
