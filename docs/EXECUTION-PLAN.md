@@ -111,6 +111,13 @@ check. Для релизного E2E использовать только tagge
 
 ## Этап 1. Network policy: полный enforcement
 
+Статус 2026-11-02: SNI/DNS/TTL/rebind/DoT/QUIC и audit rule IDs выпущены и
+проверены live; CNAME-цепочка и malformed-ClientHello — live. HTTP
+method/path/Host требуют MITM-прокси: решение владельца — проектировать
+отдельно (ADR-0001), в текущем релизе fail-closed/unsupported. IPv6 в guest
+отсутствует, отклоняется на уровне схемы. «Закрытие» этапа = реализация
+фаз ADR-0001; без неё parity-пункт P-03/P-21 остаётся частичным.
+
 ### 1.1 Пробелы
 
 Сейчас domain allow разрешает возвращённый IP, но direct-IP соединение с другим
@@ -176,6 +183,11 @@ func CompileMounts(workspace string, rules []FSRule) ([]Mount, error)
 - `policy ls/check` side-by-side JSON fixture совпадает по sbx-полям.
 
 ## Этап 2. Секреты, OAuth и authenticated proxy
+
+Статус 2026-11-02: транспорт выбран владельцем — per-VM vsock
+(ADR-0002). nerdbox pinned shim уже поднимает vsock CID 3 с hybrid-портами
+1025/1026; нужен отдельный порт брокера и патч shim. `${proxy:service}`
+остаётся fail-closed до реализации фаз ADR-0002.
 
 ### 2.1 Пробелы
 
