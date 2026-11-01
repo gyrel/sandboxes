@@ -1762,8 +1762,27 @@ TTL=2 истёк → DENIED, повторный resolve → ALLOWED; rebind на
 `/private/tmp/ksbx-egress-v3-evidence.b6c74987` (README + SHA256SUMS,
 `03-gvproxy-v7.patch` hash `f16f2275…`).
 
+**Gateway loss recovery + CNAME live, 2026-11-02.** Выпущен gateway v0.0.10
+(PR KLORQ/sandboxes-gateway#10) и daemon v0.0.27: gateway manager замечает
+неожиданный выход процесса, сообщает о потере через `OnExit`, удаляет свои
+unixgram/api sockets и различает штатный stop. Daemon по этому событию
+останавливает sandbox (`sandbox stopped after gateway loss`), поэтому
+пользователь видит `stopped` и может снова `start` — раньше VM оставалась
+`running` с мёртвой сетью, а повторный start падал на stale socket.
+`Stop` для untracked sandbox чистит stale sockets; supervisor печатает
+ошибку запуска в stderr.
+
+Live owned-VM: `kill -9` gvproxy → sandbox `stopped` + запись в лог,
+sockets удалены, `start` + `exec` прошли. CNAME-цепочка
+`cname.example.test → ttl.example.test → 192.168.127.254` при exact-правиле
+разрешена, audit `flow-allowed` + rule ID; заведомо испорченный ClientHello
+(несоответствие длины SNI) отклонён как `tls-hello-invalid`, то есть
+malformed TLS fail-closed. Evidence
+`/private/tmp/ksbx-egress-v3-evidence.b6c74987` (`08-cname-live.txt`,
+`09-gateway-loss-audit.jsonl`).
+
 Ограничения: HTTP method/path/query и HTTP Host policy не реализованы;
-gateway restart оставляет guest-пакетный путь на старом unixgram socket —
-сеть умирает до restart sandbox (fail-closed, но fault-gap этапа 8);
 guest IPv4-only; ECH и domain-only UDP отклоняются; DoT/QUIC блокируются
-flow deny, а не детекцией протокола. Не sbx parity claim.
+flow deny, а не детекцией протокола. Gateway restart теперь переводит
+sandbox в `stopped`, а не восстанавливает сеть без restart. Не sbx parity
+claim.
