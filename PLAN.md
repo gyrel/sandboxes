@@ -964,3 +964,526 @@ Live macOS ARM64 E2E with patched gvproxy, real VM and a guest `nc` listener: be
 **License confirmation, 2026-10-31:** все 9 LICENSE (8 модулей + `klorq/`) — канонический полный текст Apache-2.0 (Version 2.0, January 2004, 191 строка). License audit зависимостей: только Apache-2.0/MIT/BSD-3-Clause; `modernc.org/mathutil` — сторонняя зависимость с upstream BSD-3-Clause (файл лицензии не обнаружен инструментом в module cache, требуется ручная проверка для NOTICE). Корень план-репозитория намеренно без LICENSE по правилу §1 AGENTS.md. NOTICE-файлы добавлены во все восемь модульных репозиториев через PR: api #2, sdk #2, core #2, runtime #6, gateway #4, daemon #4, cli #3, guest #2 (ветки `chore/notice`).
 
 **Release train 2, 2026-10-31:** после review cleanup и license confirmation смержены 10 PR (8× NOTICE в `chore/notice`, guest CI pin, cli TUI docs) и опубликованы patch-релизы всех восьми модулей: API `v0.0.4`, SDK `v0.0.5`, core `v0.0.5`, runtime `v0.0.7`, gateway `v0.0.4`, daemon `v0.0.8`, CLI `v0.0.7`, guest `v0.0.2`. В gateway/daemon/cli/guest подняты version-константы до тега. Pre-flight: gofmt/build/vet/test зелёные на всех восьми; CI зелёный на каждом PR; squash-коммиты и тексты релизов не содержат AI-упоминаний (единственный co-author trailer — собственный аккаунт владельца). M7-гейты продукта (SBOM в CI, подписи, upgrade/rollback, independent security review) остаются открытыми; это модульные релизы, не parity claim.
+
+**Released ksbx vs original sbx parity audit, 2026-10-31:** tested released `ksbx` v0.0.6 / `sandboxesd` v0.0.7 against `sbx` v0.50.1 on macOS ARM64, with owned sandboxes and temporary workspaces. Full behavioral matrix (31 findings, evidence, matched behaviors, untested surface) is in `docs/REVERSE-ENGINEERING.md` §“ksbx v0.0.6 vs Docker sbx v0.50.1”. Highest-impact discrepancies: opposite default network policy (sbx allow-all network/filesystem vs ksbx deny-all network-only), missing service-secret broker, agents/kits/templates/Docker Engine, 2 CPU/1 GiB Alpine defaults vs 14 CPU/18 GiB Ubuntu template, non-persistent `run -e`, single-file RO workspaces rejected, divergent policy/ports/help/version/JSON contracts, and exec 126 vs 127 for a non-executable path. Raw evidence: `/private/tmp/ksbx-parity-audit.LMdiIC/evidence/` manifest SHA-256 `5db875a028ef6e95031020384a5501467320820f79009279fd55b91ecf671a81`; all owned sandboxes removed, `my-sandbox` untouched, runtime processes stopped. This audit supersedes earlier partial parity claims; no full Docker Sandboxes parity claim.
+
+**Parity report/checklist:** [PARITY.md](PARITY.md) contains the full seven-module release baseline comparison and the prioritized fix checklist.
+
+**Parity fix batch 1, 2026-10-31:** merged CLI PR #4 (P-12 single-file RO workspaces, live VM verified), CLI PR #5 (P-30 non-empty help), and runtime PR #7 (P-15/P-16 exec 127/stdout start-error semantics, later live verified); `main` CI is green for CLI and runtime. Checklist/status is in [PARITY.md](PARITY.md). Next candidate is P-10 `run -e` persistence; P-01/P-02 default network policy is blocked on an explicit security decision. Patch tags are not yet published.
+
+**Parity fix batch 2, 2026-10-31:** released P-10 create-time environment across API v0.0.5, SDK v0.0.6, runtime v0.0.8, daemon v0.0.9, CLI v0.0.8. Env is baked into the runtime spec (not SQLite), visible to exec, survives stop/start, and exec overrides win. Released-tag E2E rechecked P-12 (read-only file workspaces), P-30 (help), and P-15/P-16 (`/etc/passwd` exit 127 with the OCI message on stdout). Evidence `/private/tmp/ksbx-release-env-evidence.8KTKls` manifest `e65c1b90b0a280e1b476c87a2588a5a6d4405021991934dccee1ad3f27d8157f`. Checklist updated in `PARITY.md`.
+
+**Parity fix batch 3, 2026-10-31:** released CLI v0.0.9 with P-17/P-19 ports alignment and partial P-18 (sbx JSON/table fields, `tcp4`/`udp4`, guest-only unpublish). Live E2E: explicit/ephemeral publish, table/JSON, bare-guest unpublish; evidence `/private/tmp/ksbx-ports-evidence.D28gQ5` manifest `ae33617d2fbd2702f381212d193b0f16dfc15aab2153ef0ba0a70b969ba7dfd7`. Host-IP/tcp6/udp6 publishing remains open. Checklist updated in `PARITY.md`.
+
+## 14. План закрытия оставшихся parity-расхождений
+
+Дата: 2026-10-31. Основание: [PARITY.md](PARITY.md) и released baseline API
+v0.0.5 / core v0.0.5 / gateway v0.0.4 / runtime v0.0.8 / SDK v0.0.6 /
+daemon v0.0.9 / CLI v0.0.9. Уже закрыты P-10, P-12, P-15, P-16, P-17, P-19,
+P-30; P-18 закрыт частично.
+
+### 14.1 Принципы
+
+1. **Сначала решение, потом код.** Пункты P-01…P-07 меняют security/resource
+   contract; без ADR и явного approval их не реализуем.
+2. **Fail closed.** Любая сетевая/секретная функция либо enforced, либо
+   `unsupported` с понятной ошибкой; permissive fallback запрещён.
+3. **Contract first.** Изменение API/protobuf идёт отдельным PR, затем
+   SDK → daemon → CLI по release train; workspace-подмены не коммитятся.
+4. **Один пункт — один проверяемый результат.** Unit/race/vet/lint + live
+   fixture + raw evidence; без evidence пункт остаётся `planned`.
+5. **Не имитировать parity заглушками.** Команда либо работает и проверена,
+   либо явно возвращает `unsupported` и остаётся в списке.
+
+### 14.2 Решения, которые нужно принять до работ
+
+| ID | Вопрос | Варианты | Рекомендация | Что блокирует |
+|---|---|---|---|---|
+| D1 | Default network policy | A. parity allow-all; B. keep deny-all; C. profiles (`deny-all` default, `balanced`, `sbx-compat` opt-in) | **C** | P-01, P-02, live egress |
+| D2 | Policy scope | network-only v1; network + filesystem; + HTTP methods/paths | **network v1 + filesystem v1**, HTTP отдельной фазой | P-03, P-21 |
+| D3 | Default resources | fixed 2 CPU/1 GiB; host-derived как sbx; профили | host-derived с clamp и явным source в ответе | P-07 |
+| D4 | Secrets scope | registry-only; service secrets + broker; оба | **оба**, одним контуром scopes/approval | P-04, P-38 |
+| D5 | Agent images | shell-only; pinned agent images; kits | pinned images + kits, сначала shell/один агент | P-05, P-39 |
+| D6 | Guest Docker Engine | no-go; dedicated privileged profile; host socket (запрещён) | **go: guest dockerd как у sbx, dedicated profile; host socket запрещён** | P-06 |
+| D7 | Ports | loopback IPv4 only; + host IP; + IPv6 | loopback v1, host-IP/IPv6 отдельным ADR | P-18 |
+| D8 | cp metadata | sanitize; preserve mode/owner/xattrs; partial allowlist | partial allowlist после security review | P-37 |
+| D9 | Command families | local only; local + cloud; full TUI | local first, cloud/TUI отдельно | P-39 |
+
+D1 — главный блокер: текущий Klorq default-deny сознательно отличается от
+`sbx` allow-all. Вариант C даёт совместимость по явному выбору, не ослабляя
+дефолт; вариант A требует отдельного security acceptance.
+
+### 14.3 Workstreams и acceptance
+
+#### A. M0: self-built rootfs, netns и живой network engine
+
+Проблема: self-built rootfs даёт `protocol not supported` в netns-plumbing;
+живая проверка шла без gvproxy, поэтому `policy allow` против live engine и
+publishing портов не подтверждены.
+
+Шаги:
+1. Воспроизвести на чистом rootfs: `unshare -n`, `ip link`, netlink-сокет,
+   `/run/netns`; зафиксировать точную failing syscall/errno.
+2. Собрать rootfs из pinned nerdbox vminitd, добавить необходимые
+   netlink/netns компоненты; не расширять capabilities без ADR.
+3. Запустить released daemon + patched gvproxy на этом rootfs.
+4. Проверить: default-deny, `policy allow` → controlled HTTP fixture,
+   TCP/UDP publish, stop/start, policy reload, отсутствие процессов после cleanup.
+5. Если netns нельзя починить без ослабления security — зафиксировать
+   blocking ADR и не считать M0 закрытым.
+
+Acceptance: raw log с syscall/errno до/после; egress allow/deny positive+negative;
+host→guest TCP и UDP; policy reload; evidence hash.
+
+#### B. Policy v2: P-01/P-02/P-03/P-21
+
+1. D1/D2: ADR с профилями и матрицей default/opt-in.
+2. **P-02 DNS/egress:** контролируемый resolver/proxy; разрешать DNS только
+   через gateway; тесты plain DNS, DoH/DoT, direct-IP, IPv6; без permissive fallback.
+3. API: global policy, sandbox policy, rule IDs, scope, source, decision,
+   protocol, CIDR/domain, port, filesystem resource, status/provenance.
+4. Gateway: enforcement доменов только через контролируемый DNS; запрет
+   прямых IP/TLS-host/DoH обходов; IPv4/IPv6 matrix.
+4. Daemon: persistence, revision/ACK, live reload, audit.
+5. CLI: `policy ls` (global/sandbox), `allow|deny|rm network|filesystem`,
+   `check network`, `inspect`, `--json/--wide`, approvals — по мере scope.
+6. P-21: JSON/YAML с полным набором полей, стабильные IDs и сортировка.
+
+Acceptance: domain wildcard positive/negative; direct-IP/TLS-host bypass denied;
+DNS/DoH/QUIC paths explicit; policy JSON fixture; live reload ACK; no default
+allow-all без D1.
+
+#### C. Resources: P-07
+
+1. D3: host-derived defaults: memory 50% host, clamp 512 MiB–32 GiB; CPU —
+   logical host count; source (`host`/`config`/`override`) в ответе.
+2. API/daemon: deterministic default resolution; explicit `--cpus/--memory`.
+3. CLI: create/run output и `ls` показывают source/effective values.
+4. Tests: host profiles, min/max, 0/override, cloud unaffected.
+
+Acceptance: на тестовом host default совпадает с документированной формулой;
+явные значения не переопределяются; create response содержит source.
+
+#### D. Ports: P-18
+
+1. D7: host-IP и dual-stack ADR; public bind запрещён без approval.
+2. API `Port`: `host_ip`, family/protocol `tcp4/tcp6/udp4/udp6`; additive.
+3. Gateway: bind per family, conflict detection, dynamic reconcile.
+4. CLI: `[[HOST_IP:]HOST_PORT:]GUEST[/PROTO]`, IPv6 brackets, table/JSON.
+5. Tests: IPv4/IPv6 loopback, ephemeral, conflict, stop/start, no public bind.
+
+Acceptance: host-IP/tcp6/udp6 работают на owned VM; IPv6 disabled корректно
+fail-closed; schema backward-compat plan (deprecation note).
+
+#### E. Secrets: P-04/P-38
+
+1. D4: scope model (global/sandbox), types (registry/service/oauth), approval.
+2. Host broker/keychain: no values in SQLite/logs/argv/guest env.
+3. Injection только через approved proxy/MCP/hook; redaction и audit.
+4. CLI: `secret ls/set/rm/import`, refs; scopes; OAuth refresh.
+5. Revoke/isolation tests: cross-sandbox, restart, deletion.
+6. Security review + threat model before enabling service secrets.
+
+Acceptance: controlled fake registry/service credentials; positive pull/proxy and
+negative cross-scope; raw logs без секретов; keychain-only storage.
+
+#### F. Agents, kits, templates, commands: P-05/P-39
+
+1. D5/D9: scope local vs cloud; список команд с owner/acceptance.
+2. Pinned agent images (digest), per-agent entrypoint/config; auth via broker.
+3. Kits/templates/settings: local kit dirs/ZIP/OCI, pinning, build cache,
+   approvals for build content.
+4. Commands: `attach`, `daemon`, `settings`, `template`, `kit`, `env`, `setup`,
+   `skills`, `mcp` — local first; `move`, `ttl`, `volume`, `tui` — отдельные
+   cloud/UI решения.
+5. Negative tests: unknown kit, unsigned/unpinned image, auth missing, cleanup.
+
+Acceptance: shell + минимум один реальный agent на owned VM; kit fixture;
+commands либо работают, либо явно `unsupported` с exit code и help.
+
+#### G. Guest Docker Engine: P-06
+
+D6 = **go, как у sbx**. Нужен nested `dockerd` в guest, dedicated profile,
+least privilege, no host Docker socket, resource/quota limits, network policy.
+
+1. Rootfs: включить docker CLI/daemon, containerd, runc, storage driver,
+   iptables/nftables; pinned versions.
+2. Профиль sandbox: privileged/cgroup/namespace требования; отдельная
+   security review и явный approval.
+3. Docker data volume (`/var/lib/docker`) с quota; cleanup/rm.
+4. Network: bridge/NAT внутри guest; не ослаблять host egress policy.
+5. CLI/agent: `docker` доступен внутри guest; image pulls через registry
+   broker (P-04/P-38).
+6. Tests: `docker run hello-world`, build, volume, network, cleanup,
+   negative: host socket not mounted, no privileged host access, policy intact.
+
+Acceptance: live `docker run`/`docker build` внутри owned VM; host Docker socket
+не смонтирован; host egress policy enforced; resource/quota respected.
+
+#### H. cp metadata: P-37
+
+1. D8: сравнить sbx cp на fixtures: mode, uid/gid, xattrs, sparse, times,
+   hardlinks/symlinks, special files.
+2. Allowlist metadata; запрет setuid/setgid, device nodes, escapes.
+3. Quota/DoS tests; ownership mapping; cross-platform.
+
+Acceptance: fixture matrix with positive/negative controls; no privilege
+escalation; explicit documented limitations.
+
+#### I. M7 и релиз
+
+- macOS+Linux suite, SBOM/NOTICE, signatures, upgrade/rollback, independent
+  security review.
+- Release train: API → core/gateway/runtime → SDK → daemon → CLI.
+- Tags только после gates; hotfix отдельным PR.
+
+### 14.4 Порядок исполнения
+
+| Sprint | Содержание | Выход |
+|---|---|---|
+| 1 | D1–D3 decisions; M0 reproduction/netns fix; live gvproxy baseline | ADR + M0 evidence |
+| 2 | P-07 resources; P-18 API/ports v1 (loopback IPv4 + schema) | patch releases |
+| 3 | Policy v2 network/filesystem contract; P-21 JSON; D1 profiles | API v-next + tests |
+| 4 | P-04/P-38 secrets broker/commands | security-reviewed release |
+| 5 | P-05/P-39 agents/kits/templates/local commands | agent + command matrix |
+| 6 | P-37 cp metadata; P-06 Docker ADR; M7 hardening | M7 gate review |
+
+Оценка (не обязательство): M0 3–5 дней; P-07 2–3 дня; P-18 1–2 недели;
+policy v2 2–3 недели; secrets 2–3 недели; agents/commands 3–4 недели;
+cp 3–5 дней; Docker ADR 2–3 дня (+2–4 недели, если go); M7 1–2 недели.
+
+### 14.5 Definition of Done для закрытия пункта
+
+- ADR/decision записан, owner и scope определены.
+- Contract PR (если меняется API) + implementation PR + tests.
+- `gofmt/vet/golangci-lint/govulncheck/race` зелёные; fuzz для parser.
+- Live fixture на owned resource; cleanup; raw evidence + SHA-256.
+- PARITY.md и PLAN.md обновлены; статус research/implementation/validation.
+- Security invariant не ослаблен; negative test имеет positive control.
+
+### 14.6 Риски
+
+- **D1 allow-all** может стать security regression; без approval не делаем.
+- Domain policy без DNS enforcement обходится прямым IP/TLS-host/DoH.
+- Secrets broker — новая trust boundary; нужен отдельный review.
+- Nested Docker может потребовать capabilities, несовместимые с fail-closed.
+- P-39 легко превращается в «stub parity»; закрываем только проверенные команды.
+- Host-derived sizing делает тесты зависимыми от машины; нужен deterministic
+  injectable host profile.
+- M0 rootfs может требовать upstream-патча nerdbox; фиксируем pin и patch hash.
+
+### 14.7 Execution update — M0 и P-07 (2026-10-31)
+
+Принятые решения: **D1 = C** (deny-all остаётся default, `balanced`/`sbx-compat`
+только opt-in), **D2 = network + filesystem v1**, **D3 = host-derived defaults**
+(реализовано).
+
+M0 live baseline:
+- self-built rootfs `/private/tmp/klorq-rootfs-patched.erofs` загрузился с
+  netns/eth0; `protocol not supported` не воспроизвёлся;
+- default-deny сработал;
+- allow-правило на guest-visible `192.168.127.254/32:18200` сначала не работало:
+  gvproxy применял policy **после** host NAT и видел `127.0.0.1`; runtime v0.0.9
+  перенёс проверку до NAT, после чего egress и audit используют guest-visible
+  destination;
+- TCP `18201:8080` и UDP `18202:8082/udp` publishing работают;
+- evidence `/private/tmp/ksbx-m0-evidence.8rfGUE`, manifest
+  `ebc3d173e0a0e09e1e5eabcf93bf1052430c9e74067fa17b62b74ca068913b36`.
+- Clean-room rebuild rootfs из pinned recipe остаётся открытым.
+
+P-07:
+- daemon v0.0.10: CPU = logical host count (1..64), memory = 50% host
+  (512 MiB..32 GiB), explicit overrides win;
+- live state-only: 14 CPU / 18432 MiB;
+- evidence `/private/tmp/ksbx-resource-evidence.gOwWAQ`, manifest
+  `15e3a23367dc7014ed7337853314af9b175ec47deafcf7e84247cf701f45e22f`.
+
+### 14.8 Execution update — P-01 profiles (2026-10-31)
+
+CLI v0.0.10 реализует D1=C: `--policy-profile deny-all|balanced|sbx-compat`.
+Default остаётся deny-all; `balanced` разрешает TCP 80/443/53 и UDP 53;
+`sbx-compat` — весь IPv4 TCP/UDP. Явные allow/deny мержатся, deny приоритетен.
+Live: default deny; `sbx-compat`/`balanced` дошли до `https://example.com` при
+явном `--dns-upstream`; без upstream DNS возвращает REFUSED. P-02 (domain-aware
+DNS) и filesystem/HTTP policy остаются открытыми.
+
+## 15. Что требуется от владельца продукта
+
+Ниже — входные данные, без которых нельзя безопасно закрыть оставшиеся
+пункты. Секреты и пароли не присылать в чат: только имена переменных
+окружения/хранилища и scoped test-аккаунты.
+
+### 15.1 Решения (блокирующие)
+
+| ID | Что решить | Варианты | Рекомендация | Если не решено |
+|---|---|---|---|---|
+| D1 | Семантика `sbx-compat` | только network; network+filesystem | network сейчас, filesystem после policy v2 | P-01 остаётся частичным |
+| D1b | Где выбирать профиль | per-create flag; global `policy init`; оба | per-create сейчас, global позже | нельзя закрыть global policy |
+| D2 | Policy v1 scope | network; network+filesystem; +HTTP | network+filesystem v1, HTTP позже | P-03/P-21 блокированы |
+| D2b | Domain/DNS policy | DNS только для allow-доменов; allow DNS всем; deny DNS | allow для доменов + explicit resolver | P-02 блокирован |
+| D4 | Service secrets | registry-only; registry+service broker | оба, с отдельным review | P-04/P-38 блокированы |
+| D4b | Injection path | env/argv (запрещено); host proxy; MCP/hook | host proxy/MCP, не env/argv | нельзя проектировать broker |
+| D5 | Agents/kits | shell-only; один пилот; все агенты | shell + один пилот | P-05/P-39 частично |
+| D6 | Guest Docker | no-go; dedicated privileged profile; host socket (нельзя) | **go: nested dockerd, dedicated profile, no host socket** | P-06 открыт |
+| D7 | Ports scope | loopback IPv4; +host IP; +IPv6 | loopback host-IP + IPv6 реализованы (loopback-only); public без approval запрещён | P-18 реализован, live E2E PASS 2026-11-01 |
+| D7b | Public bindings | запрещены; только explicit; разрешены | запрещены по умолчанию | нельзя включать host IP |
+| D8 | cp metadata | sanitize; mode/times; owner/xattrs/sparse | partial allowlist после review | P-37 блокирован |
+| D9 | Commands | local; +cloud; +TUI | local first, cloud/TUI отдельно | P-39 блокирован |
+
+### 15.2 Доступы и ресурсы
+
+- **GitHub:** подтвердить, что я продолжаю merge/tag/release в `KLORQ/*`;
+  branch protection/reviewers; доступ к Actions.
+- **Docker Hub:** scoped pull token или подтверждение rate-limit политики;
+  токен — через env, не в чате.
+- **Agent/service test accounts:** synthetic GitHub/OpenAI/etc. с лимитом;
+  какие сервисы входят в пилот.
+- **Private registry:** controlled test registry + synthetic credentials для
+  P-38.
+- **Cloud:** тестовый tenant и budget, если P-39 включает `move/ttl/volume`.
+- **Linux runner/VM:** доступ к Linux ARM64/AMD64 для M0/M7, если GitHub
+  Actions недостаточно; разрешение на реальные VM.
+- **Independent security reviewer:** кто проводит review P-04/P-06/P-18/P-37.
+- **Signing/notarization:** ключи/identity для M7; кто владелец ключей.
+- **SBOM/license tooling:** требуемый формат (SPDX/CycloneDX), лицензионные
+  исключения.
+- **Upgrade/rollback:** тестовая среда и критерии отката.
+
+### 15.3 Security/compliance approvals
+
+- [ ] Default остаётся deny-all; `sbx-compat` — opt-in.
+- [ ] `sbx-compat` network-only; filesystem allow-all требует отдельного approval.
+- [ ] DNS policy: какие домены/резолверы разрешены, DoH/DoT, IPv6.
+- [ ] Service secrets: хранение только keychain, injection через proxy/MCP,
+      redaction, retention, revoke.
+- [ ] Guest Docker: разрешение на privileged profile или фиксация no-go.
+- [ ] Public port bindings: запрещены или только explicit allowlist.
+- [ ] cp metadata: какие поля сохраняются, какие санитизируются.
+- [ ] Agent images/kits: лицензии, pinning, право распространения.
+- [ ] Audit/log retention и запрет секретов в evidence.
+
+### 15.4 Контракты и совместимость
+
+- API/protobuf versioning для P-18/P-21: additive или breaking, окно поддержки.
+- JSON-схема policy/ports: имена полей, старые поля, deprecation.
+- Command semantics: `attach`, `daemon`, `settings`, `template`, `kit`,
+  `env`, `setup`, `skills`, `mcp`, `move`, `ttl`, `volume`, `tui`.
+- Agent support matrix и acceptable "unsupported" behavior.
+- Exit codes/streams contract (exec, invalid flags).
+
+### 15.5 Минимальный набор, чтобы продолжить сейчас
+
+1. Подтвердить **D1/D1b/D2/D2b**: default deny, `sbx-compat` network-only,
+   per-create profiles, network+filesystem policy v1, DNS policy.
+2. Дать **D7** (ports scope/public bindings) — можно начинать P-18.
+3. Дать **D4** (secrets broker, сервисы, injection) — можно начинать P-04/P-38.
+4. Назначить **security reviewer** и Linux runner — нужно для P-06/M7.
+
+Без этих входов следующий безопасный шаг — только P-02 (DNS) после D2b и
+P-37 (cp) после D8; остальное упирается в security/contract решения.
+
+### 14.9 Execution update — D1 global profiles (2026-10-31)
+
+D1=C реализован полностью для network-only:
+- global `ksbx policy init allow-all|balanced|deny-all` (settings table, default deny-all);
+- per-create `--policy-profile` переопределяет global;
+- daemon нормализует `sbx-compat` → `allow-all`, строит allow-правила;
+- `policy_profile` сохраняется в metadata и показывается в `ls`/`get`;
+- API v0.0.6, core v0.0.6, SDK v0.0.7, daemon v0.0.11, CLI v0.0.11.
+
+Released-tag E2E: global allow-all → два allow-правила, JSON `policy_profile=allow-all`; evidence
+`/private/tmp/ksbx-rel-prof-evidence.kNIFET`, manifest `2b87512a3e3f4d7e88585c790328e6696dbd73c7cefa99e69661e9187ac95cf8`.
+Filesystem/domain/HTTP policy остаются открытыми (D2/P-03).
+
+## 16. Зафиксированные решения и наблюдаемое поведение sbx (2026-10-31)
+
+### 16.1 Решения владельца
+
+- **D1:** network-only; per-create + global; профиль сохраняется в metadata и
+  показывается. Реализовано в API v0.0.6/core v0.0.6/SDK v0.0.7/daemon
+  v0.0.11/CLI v0.0.11.
+- **D2:** нужен полный policy set как в sbx.
+- **D2b:** нужны и предустановленные, и тонкие настройки (settings framework).
+- **D4:** полный набор secrets/broker как в sbx.
+- **D5:** все агенты как в sbx, включая kimi.
+- **D6:** guest Docker Engine — **go, как у sbx**: nested `dockerd` внутри
+  guest, dedicated privileged profile, без host Docker socket. Мы используем
+  Docker/OCI images, containerd и nerdbox; nested engine — отдельный слой.
+- **D7/D8/D9:** поведение как у sbx.
+
+### 16.2 Наблюдения sbx v0.50.1
+
+D2 policy:
+- `policy allow|deny network [--sandbox] RESOURCES` — domains, `*.x`,
+  `**.x`, globs, IP/CIDR, IPv4/IPv6, ports, `--protocol tcp,udp`, HTTP
+  `--method/--path/--query`.
+- `policy init allow-all|balanced|deny-all`, `policy profile`,
+  `approval`, `log`, `refresh`, `reset`, `inspect`, rule IDs.
+- `policy ls --wide/--json/--source/--type/--decision`.
+
+D2b settings:
+- `settings ls/get/set/unset`; ~40 keys (proxy, no_proxy, kit sources/signatures,
+  MCP, SSH, images, logs, diagnostics, model providers, etc.), presets via
+  policy init and per-key overrides.
+
+D4 secrets:
+- services: anthropic, copilot, cursor, devin, droid, github, google, groq,
+  mistral, nebius, openai, openrouter, xai.
+- global/sandbox scopes; registry credentials; `--ref` (1Password/AWS),
+  `--command`, `--oauth`, refresh, proxy injection.
+
+D5 agents:
+- built-ins in v0.50.1: claude, codex, copilot, cursor, devin, docker-agent,
+  droid, gemini, kiro, opencode, shell.
+- **kimi в v0.50.1 отсутствует**; официального `docker/sandbox-templates:kimi-docker` нет. Собран pinned image recipe `agents/kimi/Dockerfile` (Python 3.13 slim + kimi-cli==0.43); CLI PR #10 добавляет embedded agent registry (`internal/agent/registry.yaml`) с available/preview/unsupported статусами и агентом kimi. Live local image прошёл `kimi --version`. После включения public packages в org settings KLORQ пакет пересоздан workflow и стал public: `ghcr.io/klorq/sandbox-kimi:0.43.0`, digest `sha256:b81684d2216bfa6b5a99872ee3917cf6e25e039bf5a61d47171ebcaaf0a46203`; anonymous pull работает. CLI v0.0.12 выпущен; released E2E `run -d kimi` + `exec kimi --version` прошёл. Остальные агенты/kits остаются открытыми.
+- **DeepSeek Harness (dsh)** — новый агент вне sbx-parity (в v0.50.1 отсутствует): open-source harness DeepSeek, web UI `npx @deepseek-ai/dsh web` внутри guest, UI выставляется через D7 ports на loopback. Детали и открытые вопросы — в §16.4 «D5 новый агент».
+
+D7 ports:
+- `[[HOST_IP:]HOST_PORT:]SANDBOX_PORT[/PROTOCOL]`.
+- tcp/udp bind both 127.0.0.1 and ::1 when sandbox is dual-stack; tcp4/udp4
+  loopback IPv4; tcp6/udp6 loopback IPv6; default tcp4.
+- ephemeral ports, unpublish semantics; public bindings not promised.
+
+D8 cp: need fixture matrix for mode/owner/xattrs/sparse/times/links.
+D9 commands: attach, daemon, settings, template, kit, env, setup, skills,
+mcp, move, ttl, volume, tui, reset, plus existing.
+
+### 16.3 Следующий execution order
+
+1. **D6 guest Docker Engine** — следующий активный workstream.
+2. **D7** — released (v0.0.14 CLI / v0.0.13 daemon); see §16.4.
+3. **D2 policy v2**.
+4. **D2b settings**.
+5. **D4 secrets**.
+6. **D5 остальные агенты (codex/gemini/opencode preview, kits)**.
+7. **D8/D9, M7**.
+
+### 16.4 Статус 2026-11-01: что закрыто, что осталось
+
+Закрыто:
+- **P-05 kimi**: CLI v0.0.12, public image `ghcr.io/klorq/sandbox-kimi:0.43.0`,
+  released live E2E PASS.
+- **D7/P-18 ports**: additive `Port.host_ip`, `tcp4/udp4/tcp6/udp6`, bracketed
+  IPv6, ephemeral на loopback IP; gateway/daemon/CLI/SDK/runtime/gateway-модуль;
+  unit/race/vet/lint/govulncheck зелёные; **live VM E2E PASS**
+  (`d7ports750bb965`, cleanup проверен). Public bind fail-closed; guest IPv6
+  listener не заявлен.
+
+Осталось (по приоритету):
+- **D6 guest Docker Engine** — исследование nested dockerd не начато: профиль
+  привилегий, rootfs/dockerd overlay, лимиты, security review, live E2E.
+  **Под-workstream: fix multi-layer EROFS (>8 слоёв, GPT VMDK) — причина
+  найдена (nerdbox `gptLayerThreshold=8` + `gptUseZeroExtents` vs libkrun),
+  исполнительный план с тестами: `docs/D6-GPT-MULTILAYER-FIX.md`.**
+- **D7 релиз**: выпущен API v0.0.7, core v0.0.7, gateway v0.0.5, runtime v0.0.10, SDK v0.0.8, daemon v0.0.13, CLI v0.0.14; released live E2E v4/v6 PASS.
+- **Лицензия kimi-cli** — не декларирована в PyPI METADATA. Решение 2026-11-01:
+  компоненты внутри образов используются и перераздаются **под их собственными
+  лицензиями как есть** (какие есть); Klorq декларирует состав, но не
+  переопределяет чужие лицензии. Секция Licensing в `agents/kimi/README.md`
+  (ветка `feature/D5-kimi-agent`). Тот же принцип для dsh и будущих агентов.
+- **D2/D2b/D4** — policy v2, settings, secrets broker (блокируют P-01..P-04).
+- **D5 остальные агенты** — codex/gemini/opencode preview, kits после образов.
+- **D5 новый агент: DeepSeek Harness (dsh)** — добавлен в план 2026-11-01:
+  open-source harness DeepSeek ([deepseek.com/en/harness](https://www.deepseek.com/en/harness/),
+  репо `deepseek-ai/deepseek-harness`), preview, «everything is a plugin».
+  Запуск как у остальных агентов: pinned agent image (recipe: Node.js +
+  `npx @deepseek-ai/dsh web`, headless web UI внутри guest). **UI выставляется
+  через D7 ports** (`ksbx ports add ... GUEST_PORT/tcp4` → `127.0.0.1:HOST_PORT`),
+  не через host-side отдельный server. Открытые вопросы: лицензия/условия dsh
+  preview перед публикацией образа; auth/API-key flow dsh (где хранится ключ —
+  только host broker/keychain, §8 AGENTS); port publishing loopback-only +
+  token в URL для доступа к UI; live E2E после D5/D7 release. Не блокирует D6.
+- **Auth-модель агентов (kimi/dsh/будущие)** — зафиксировано 2026-11-01: один
+  host-side логин (`ksbx login <agent>`), токены только в host broker/keychain
+  (§8 AGENTS.md), в guest — только runtime-инжект через daemon при старте
+  sandbox; образы агентов анонимны. Production-режим dsh (и аналогов с
+  API-ключом) зависит от D4 secrets broker. Открытое исследование: как dsh
+  принимает credentials (env/config file/login flow) — определяет точку
+  инжекта; репо `deepseek-ai/deepseek-harness`.
+- **D8/D9**, M7 gates.
+
+**Полная дорожная карта до parity (2026-11-01):** `docs/PARITY-REMAINING-PLAN.md` —
+все открытые P-items по этапам с примерами proto/Go/CLI, acceptance-критериями
+и порядком исполнения (D2 → D2b → D4 → D5 → GPT-fix → P-37/P-39 → M7).
+
+Открытые ограничения D7 (задокументированы): guest UDP listener должен биндить
+`0.0.0.0` (BusyBox `nc -u` latch); host `[::1]` udp6 доставляет в guest IPv4.
+
+Kimi is a blocking input for D5: need exact kit/OCI reference or a sbx build
+where it is built-in.
+
+**D5 kimi release 2026-11-01:** CLI v0.0.12, public image, live released E2E passed. Evidence `/private/tmp/ksbx-kimi-release-evidence.H2FXas`, manifest `6900715dd3e8b08cb147cc2980c2ee4541547945322dde7dd1705b26f955fbe1`. Codex/gemini/opencode preview; other agents/kits pending.
+
+**D7 ports update 2026-11-01 (live E2E PASS):** на ветках `feature/d7-ports-host-ip-ipv6` добавлен additive `Port.host_ip` через API/core/SDK/runtime/gateway/daemon/CLI. CLI принимает `[[HOST_IP:]HOST_PORT:]GUEST[/tcp|udp|tcp4|udp4|tcp6|udp6]`, bracketed IPv6 (`[::1]:HOST:GUEST`), ephemeral host port на выбранном loopback IP; gateway рендерит `127.0.0.1`/`[::1]` и `udp:` forwards, dynamic services reconciler ключует `protocol|local`. Non-loopback/public bind явно fail-closed до отдельного approval. Проверки через workspace: race tests, vet, strict golangci-lint, go mod tidy — зелёные; protobuf regeneration idempotent, source SHA-256 `1cd784ec5f8a4f7d82c77a154f246442ab35808b17a3dc0f775e82f3a2101d1e`. Raw checks: `/tmp/klorq-d7-checks-20261101.log` SHA-256 `9e7ea3fc4346f398c503aec0058b1b82d77fd46ee04ea4cd4728dc75951bfd56`; govulncheck (fresh): `/tmp/klorq-d7-govulncheck-20261101.log` SHA-256 `0130f43bcd33e765556411a319d5fe40895d6ff1ea09bf244be1af423bce90d2`. **Live owned VM E2E пройден** (sandbox `d7ports750bb965`, uniquely named, cleanup проверен): create-time tcp4 `127.0.0.1` и tcp6 `[::1]`, dynamic udp4/udp6, dynamic tcp4/tcp6 publish+unpublish, ephemeral `[::1]:8086/tcp6`, workspace marker, stop/start и TCP после рестарта, rm без остатков. Result `/tmp/klorq-d7-live-result.json` SHA-256 `8e770548e07dbe39ea85b0219c57c246d0b582eb6ec297a6b572b6f8ec6643f6`, live log SHA-256 `ed88c6480fd01ae8424a939bd47b6a16ba084f3d1f461f3231af45e7af2d3cc2`, evidence `/tmp/klorq-d7-live-evidence-d7ports750bb965`. Ограничения: guest UDP listener должен биндиться на `0.0.0.0` (BusyBox `nc -u` фиксирует первого peer-а — особенность guest-инструмента, не Klorq); host `[::1]` udp6 доставляет в guest IPv4 `192.168.127.3`; guest IPv6 listener/data path не заявлен.
+
+**D7 release 2026-11-01:** released across API/core/gateway/runtime/SDK/daemon/CLI (CLI v0.0.14, daemon v0.0.13). Released-tag live E2E: TCP4 127.0.0.1:18090 and TCP6 [::1]:18091 both served the guest response; cleanup verified. Evidence `/private/tmp/ksbx-d7-release-evidence.ZlRSUr`, manifest `a82e2a4b73ac88d7ff1836e9bfa418612af8585447e0bb3ff5e3f18e45368e19`. D6 is next.
+
+**D6 research start 2026-11-01:** pulled `docker/sandbox-templates:codex-docker` (3.1 GB, digest `sha256:982f4518e7e5544e92a23e7fb7eaca9cd5ce9c7178782155a628c92ed723d9de`); image contains Docker Engine 29.9.2 client/server (`dockerd`, `docker`, `containerd`), runs as `agent` with `sudo` and `docker` groups, entrypoint `tini -- codex`. Klorq baseline with the multi-layer image failed before boot: `mount source "/dev/vdc2" ... fstype erofs ... invalid argument`. A flattened single-layer `ksbx/codex-flat:0.1` boots in Klorq. In the guest, `sudo` is blocked by `no_new_privileges`; root `dockerd` starts but fails with `Devices cgroup isn't mounted`, and mounting cgroup2 is denied without `CAP_SYS_ADMIN`. Next: a dedicated privileged profile (cgroup/device capabilities), flattening/import path, then start dockerd and test `docker run`/`build`, quotas and security. This is the D6 runtime blocker.
+
+**D6 blocker update 2026-11-01:** multi-layer codex image fails nerdbox erofs mount; flattened image boots, but dockerd needs a privileged cgroup/device profile. No D6 code released yet; next is runtime `Privileged`/cgroup profile + daemon/CLI plumbing, then live nested Docker.
+
+**D6 partial implementation 2026-11-01:** released `--docker` profile across API v0.0.8, runtime v0.0.11, SDK v0.0.9, daemon v0.0.14, CLI v0.0.15. Profile adds CAP_SYS_ADMIN/CAP_NET_ADMIN/CAP_NET_RAW (not host devices), mounts cgroup2, remounts `/proc/sys` rw, starts `dockerd --storage-driver=vfs` as root. Live owned VM with flattened codex image: `docker info` showed Docker 29.9.2/vfs; `docker run --rm hello-world` succeeded. Workaround: multi-layer codex image fails nerdbox erofs mount; flattened single-layer image works. Still open: auto-start based on `com.docker.sandboxes.start-docker=true`, publish flattened image, restart/stop startup, Docker data quota, overlayfs instead of vfs, security review. Evidence `/private/tmp/ksbx-d6-priv-evidence.JQLwqe`, manifest `6885c392ee47cb83c986fc650d6ba91352601528fdb1b8f7450fb4e5c1b35572`.
+
+**D6 ready variant 2026-11-01:** released CLI v0.0.16 / daemon v0.0.15. `ksbx run -d codex` now resolves the public flattened image `ghcr.io/klorq/sandbox-codex:0.1` (digest `sha256:a20eb5b7b1e9c2e89354ef3fa8c3db523859476ce412635a763878213cb879cc`, public), auto-enables the Docker profile, starts nested dockerd (29.9.2, vfs), and restarts dockerd after stop/start. Live released-tag E2E: `docker info` (vfs, cgroupfs/cgroup v2), `docker run --rm hello-world`, `codex --version` (`codex-cli 0.165.0`), stop/start + docker info again; cleanup verified. Evidence `/private/tmp/ksbx-d6-ready-evidence.Y9JNxh`, manifest `9120d38e75081726c63acb4bd12ae905cf333cba5c674dc3615c58438bc06636`. Remaining hardening: generic image-label auto-detection (codex is auto), quota, overlayfs, security review.
+
+**D6 sbx defaults 2026-11-01:** CLI v0.0.17 makes codex default to `sbx-compat` egress and the Docker profile; explicit `--policy-profile` still wins. With daemon v0.0.15 this provides the ready codex path: public flattened image, auto Docker, nested dockerd 29.9.2 (vfs), restart on start. Remaining: generic image-label detection, quota, overlayfs (kernel/vfs fallback), security review.
+
+**D6 sbx-exact storage 2026-11-01:** runtime v0.0.12 / daemon v0.0.16 / CLI v0.0.18. Mirrors sbx decisions: `/var/lib/docker` is a preformatted ext4 block volume attached as virtio (`/dev/vdd`), default 10 GiB, `DOCKER_SANDBOXES_DOCKER_SIZE` override with 512 MiB minimum, never resized; dockerd uses its default overlayfs on that volume; image label `com.docker.sandboxes.start-docker=true` auto-detects Docker for local images; volume removed on delete. Live E2E: `docker info` overlayfs, `mount` `/dev/vdd` ext4, 2 GiB volume, `docker run --rm hello-world` PASS, stop/start PASS, delete removed volume. Evidence `/private/tmp/ksbx-ext4-evidence.cWjRIk`, manifest `b94b4702da78f97bb3f7a7ddd785079ef19dbd3927cbb0df3c2cd2d909bef902`. Codex still defaults to deny-all, matching sbx; allow egress explicitly for image pulls.
+
+**D6 security review 2026-11-01 (initial):**
+- No host Docker socket, no host devices; only CAP_SYS_ADMIN/CAP_NET_ADMIN/CAP_NET_RAW inside the owned VM.
+- `/var/lib/docker` is a host-owned sparse ext4 image under the daemon state dir; path is generated from `sb_...` IDs, never guest input.
+- `DOCKER_SANDBOXES_DOCKER_SIZE` is parsed as an integer with g/m suffix and a 512 MiB minimum; invalid values fail closed.
+- `mkfs.ext4` is an operator-configured binary (default from PATH); failure removes the partial image.
+- Docker volume is removed on sandbox delete; failed cleanup is reported.
+- Label detection only enables the profile for an image already present locally; missing/invalid labels leave the profile off.
+- Residual risks: CAP_SYS_ADMIN is powerful inside the VM; dockerd runs as root in the guest; ext4 image is unencrypted on the host; no per-volume fs quota beyond the fixed image size; security review still needs threat-model sign-off.
+
+**D6 multi-layer diagnosis 2026-11-01:** original codex image has 19 EROFS layers, all generated with 4096-byte blocks (`dump.erofs`). Controlled tests: 2- and 4-layer images boot; 8, 16 and 17-layer images fail at `/dev/vdc1`/`/dev/vdc2` with `erofs invalid argument`. Root cause is the nerdbox multi-layer EROFS/GPT mount path (effective supported chain is small/≤4), not block size or image content. Public codex remains flattened single-layer; generic images with >4 layers need flatten/merge or a nerdbox fix.
+
+**D6 final 2026-11-01:** released CLI v0.0.18 / daemon v0.0.18 / runtime v0.0.12, verified on released tags. Ext4 `/var/lib/docker` (`/dev/vdd`, 2 GiB test), overlayfs, Docker 29.9.2, `docker run --rm hello-world`, `codex --version` (`codex-cli 0.165.0`), stop/start, volume removal and cleanup PASS. Codex image is public flattened `ghcr.io/klorq/sandbox-codex:0.1`; default egress remains deny-all (use `--policy-profile sbx-compat` for pulls). Evidence `/private/tmp/ksbx-d6-final-evidence.tmza9H`, manifest `fa1b7085ec5891116bb5ab57be748231aa0be2a201f8ca0a2d9d66dc8a1d6255`. Residual: generic multi-layer images still require flattening; nerdbox multi-layer/GPT path is not fixed.
+
+**Nerdbox shim RE 2026-11-01:** shim is `github.com/containerd/nerdbox v0.2.5` (Go, source available). `internal/shim/task/mount.go` uses `gptLayerThreshold = 8`: up to 8 plain EROFS mounts become raw virtio disks; more are packed into one GPT VMDK and mounted as `/dev/vdX1..n`. This matches the failure at `/dev/vdc1/2`. GPT generation is in `internal/erofs/gpt.go`; `gptUseZeroExtents=true` by default, with a source comment to flip it if libkrun lacks ZERO-extent support. A local rebuilt shim (both ZERO=true and false) failed before guest boot with `krun_start_enter -22`, so the patch cannot be validated without the matching signed libkrun/build; flattened single-layer remains the safe workaround.
+
+**D6 GPT multi-layer fix 2026-11-01:** H1 reproduced with signed ZERO-extents shim; H2 (`gptUseZeroExtents=false`) reproduced the same `/dev/vdc1` failure, so ZERO is not the cause. H3 fix: raise nerdbox `gptLayerThreshold` from 8 to 128, keeping 9/19 layers on raw virtio disks; 9-layer and 19-layer codex images boot, markers read, Docker/codex PASS. Patch `patches/nerdbox-gpt-threshold.patch`, builder `scripts/build-nerdbox-shim.sh`; evidence `/private/tmp/ksbx-gpt-evidence.rD9H9G` manifest `1e2fd83951c793bc037d62b63321669b44726995d955a549dde36d0a216573b7`. Product delivery of the patched shim remains.
+
+### 16.5 Parity batch 2026-11-01: D2/D2b/D4-storage/D5/P-37
+
+Исполнительный отчёт: [docs/PARITY-BATCH-2026-11-01.md](docs/PARITY-BATCH-2026-11-01.md),
+P-37 limits: [docs/P-37-CP-METADATA.md](docs/P-37-CP-METADATA.md).
+
+Реализовано и выпущено: API `v0.0.9`, core `v0.0.8`, gateway `v0.0.6`,
+runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
+
+- **D2 network policy v2 (partial full scope):** domain/wildcard/glob rules,
+  global+sandbox scope, stable `rule_id`, rich JSON/YAML, deny-wins, live
+  reapply. Domain enforcement is DNS-bound in patched gvproxy: matching names
+  resolve, others REFUSED, resolved IPs enter a bounded cache, and TCP/UDP
+  connect checks the rule. Filesystem/HTTP rules and IPv6 CIDRs remain open.
+- **D2b settings:** strict `~/.config/klorq/settings.toml`
+  (`dns_upstream`, `default_policy_profile`, `default_cpus`,
+  `default_memory_mib`, `docker_volume_size`), CLI `settings`, daemon startup
+  consumption. DNS/existing gateways need restart; new sandboxes use profile
+  and resource overrides. Default `sbx-compat` + DNS upstream reproduced
+  default egress live.
+- **D4 storage (partial):** service secrets in OS keychain, global/sandbox
+  scopes, CLI set/list/rm/import, non-secret SQLite index, sandbox cleanup.
+  Values never appear in SQLite/logs/argv. **Guest injection/proxy is not
+  implemented**; `secret` reports this, so P-04/P-38 remain partial.
+- **D5:** codex/kimi available with public digest pins; dsh preview image
+  `ghcr.io/klorq/sandbox-dsh-preview@sha256:f37c7065…` (MIT upstream, anonymous)
+  with auto loopback port and detached entrypoint; local kits with fail-closed
+  seeds/signatures/MCP. Gemini/opencode remain preview.
+- **D6 multi-layer:** nerdbox `gptLayerThreshold=128` patch, signed shim build
+  script, manifest hash; 13-layer live boot and 12 marker reads PASS.
+- **P-37:** sanitize contract documented and tested (mode preserved minus
+  setuid/setgid; ownership/xattrs/times/sparse/links/specials dropped).
+
+Evidence: `/private/tmp/ksbx-parity-batch-evidence.*`, manifest
+`20841927ac8d437d2c4c6f04a896b2185d25c64b113651ec08672540778b07ac`.
+All eight modules passed race/vet/strict lint with published-tag dependencies.
+
+Остаётся до полного parity: D4 injection/OAuth/ref-command, D2
+filesystem/HTTP/IPv6/SNI-host binding, D5 OCI kits/signatures/seeds/MCP и
+остальные агенты, P-39 template/volume/env/daemon/mcp/TUI/cloud, M7
+clean-room/signing/independent review/upgrade-rollback.

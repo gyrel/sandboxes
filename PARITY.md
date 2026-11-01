@@ -91,13 +91,13 @@ where safe; no security weakening without an explicit decision.
 
 ## P0 — blockers / security-contract decisions
 
-- [ ] **P-01 default network policy**: sbx allow-all network+filesystem vs ksbx deny-all network-only. **Requires explicit security decision** before changing; current deny-all is intentional fail-closed.
-- [ ] **P-02 default egress/DNS**: make DNS/egress behavior explicit; depends on P-01.
-- [ ] **P-03 policy model**: decide scope: network-only subset or full policy model (filesystem/HTTP/domains/rule IDs). Requires ADR/API work.
-- [ ] **P-04 service secrets/broker**: not implemented; requires host broker design and approval.
-- [ ] **P-05 agent images**: requires pinned agent images/auth contracts; cannot be closed by CLI alone.
-- [ ] **P-06 guest Docker Engine**: requires nested-Docker/security design; blocked.
-- [ ] **P-07 default resources**: decide whether to mirror host-derived defaults (14 CPU/18 GiB here) or keep fixed 2/1024 MiB; sizing is also a capacity policy decision.
+- [x] **P-01 default network policy**: D1=C implemented across API v0.0.6/core v0.0.6/SDK v0.0.7/daemon v0.0.11/CLI v0.0.11. Global `policy init allow-all|balanced|deny-all`, per-create `--policy-profile`, normalized profile stored in sandbox metadata and shown in `ls`/`get`. Filesystem policy remains open (P-03).
+- [~] **P-02 default egress/DNS**: released CLI/daemon v0.0.19 add strict `dns.upstream`, `default_policy_profile`, domain rules and DNS-bound egress. `sbx-compat` + upstream reproduced default HTTPS live. DNS is still a UDP resolver (no DoH/DoT), and direct-IP reuse of an allowed address is not SNI/Host-bound; the full bypass matrix remains open.
+- [~] **P-03 policy model**: network v2 is implemented with domains/wildcards/globs, ports, global+sandbox scope, rule IDs, provenance and rich output. Filesystem and HTTP method/path rules, IPv6 CIDRs and direct-IP host binding remain open.
+- [~] **P-04 service secrets/broker**: host-keychain storage, scopes, import/list/rm and sandbox cleanup are released. Guest proxy/injection and OAuth service secrets are still absent, so agent auth is not closed.
+- [x] **P-05 kimi agent image**: `ghcr.io/klorq/sandbox-kimi:0.43.0` is public (digest `sha256:b81684d2216bfa6b5a99872ee3917cf6e25e039bf5a61d47171ebcaaf0a46203`); released CLI v0.0.12; `run -d kimi` + `exec kimi --version` passed. Other agents remain preview/unsupported.
+- [x] **P-06 guest Docker Engine (sbx-exact storage, final codex path)**: runtime v0.0.12 / daemon v0.0.16 / CLI v0.0.18. Ext4 block volume for `/var/lib/docker` (10 GiB default, `DOCKER_SANDBOXES_DOCKER_SIZE`, 512 MiB minimum), overlayfs, label auto-detect, volume delete. Live: `/dev/vdd` ext4 2 GiB, Docker 29.9.2 overlayfs, `docker run hello-world`, stop/start, cleanup PASS. Codex remains deny-all like sbx. Remaining: security review and broader image/kits.
+- [x] **P-07 default resources**: released in daemon v0.0.10: CPU = logical host count (1..64), memory = 50% host (512 MiB..32 GiB); explicit overrides win. Live state-only: 14 CPU / 18432 MiB. Evidence `/private/tmp/ksbx-resource-evidence.gOwWAQ` manifest `15e3a23367dc7014ed7337853314af9b175ec47deafcf7e84247cf701f45e22f`.
 
 ## P1 — behavioral fixes suitable for the next local release
 
@@ -107,8 +107,8 @@ where safe; no security weakening without an explicit decision.
 - [~] **P-13 missing flags**: `-p/--publish` and `-t/--template` (alias for `--image`) implemented on `feature/parity-batch-2` for `create` and `run`; `--new` shipped with P-11. Remaining: `-v/--volume` and `--clone` (Docker sbx marks `-v` cloud-only; `--clone` needs git-clone runtime support) — documented local-subset gap.
 - [~] **P-14 names/IDs**: auto-names now derive `<agent>-<workspace-basename>` on `feature/parity-batch-2` (live verified: `shell-ws-b2`). IDs remain `sb_<hex>` — decision recorded: keep the stable Klorq ID contract; sbx-compatible UUIDs remain open.
 - [x] **P-15/P-16 exec exit/stream**: implemented in [runtime PR #7](https://github.com/KLORQ/sandboxes-runtime/pull/7) (merged); non-executable now 127 and start error goes to stdout. Live released VM recheck: `/etc/passwd` returned 127 and the OCI message was on stdout; evidence `/private/tmp/ksbx-release-env-evidence.8KTKls`.
-- [x] **P-17/P-19 ports**: released in CLI v0.0.9: guest-only unpublish with ambiguity checks, sbx table/JSON fields and `tcp4`/`udp4`, publish/unpublish messages. P-18 is partial: schema/protocol aligned, but host-IP/tcp6/udp6 publishing remains unsupported. Evidence `/private/tmp/ksbx-ports-evidence.D28gQ5` manifest `ae33617d2fbd2702f381212d193b0f16dfc15aab2153ef0ba0a70b969ba7dfd7`.
-- [~] **P-20/P-21 policy CLI/output**: `policy allow|deny|rm|check network [--sandbox NAME] …` grammar implemented on `feature/parity-batch-2`; `check network` accepts IPv4/IPv6[:PORT] and http(s) URLs, portless checks evaluate any-port with deny-wins. Global rules and domain/wildcard targets fail with explicit "not implemented by the local runtime" errors (depends on P-03); `policy ls` table prints a NETWORK section. Rich rule JSON (`policy_id`, `scope`, `resource_type`) still requires the P-03 API model.
+- [x] **P-17/P-18/P-19 ports**: released. CLI v0.0.14 (SDK v0.0.8, daemon v0.0.13) supports loopback `HOST_IP`, `tcp/tcp4/tcp6/udp/udp4/udp6`, bracketed IPv6, ephemeral per loopback IP; non-loopback/public bind remains fail-closed. Live VM E2E: v4/v6 create-time TCP publish (released tags), plus prior dynamic UDP/TCP, ephemeral, stop/start, cleanup. Evidence `/private/tmp/ksbx-d7-release-evidence.ZlRSUr` manifest `a82e2a4b73ac88d7ff1836e9bfa418612af8585447e0bb3ff5e3f18e45368e19`; prior dynamic evidence `/tmp/klorq-d7-live-evidence-d7ports750bb965`.
+- [x] **P-20/P-21 policy CLI/output**: released CLI v0.0.19 supports `policy allow|deny|rm|check network [--sandbox NAME]`, global rules, domains/wildcards/globs, IPv4 CIDR/port, deny-wins, live reapply, `rule_id`, `scope`, `resource_type`, `provenance` and table/JSON/YAML. HTTP methods/paths and filesystem rules remain open (P-03).
 - [~] **P-22 ls JSON**: decision recorded on `feature/parity-batch-2`: keep the additive superset — every Docker sbx core field (`name`, `id`, `agent`, `status`, `last_used_at`, `workspaces`, `created_at`, `detached`) matches by name; Klorq-only fields (`image`, `ports`, `allow`, `deny`, `cpus`, `memory_mib`, `generation`, `updated_at`) stay for tooling.
 - [x] **P-23 lifecycle UX**: `create` prints the sbx-style SANDBOX block plus `Created sandbox X`; `stop`/`rm` print `Stopped sandbox X` / `Removed sandbox X` per target in table format; `--format json|yaml` keeps machine operation records. Live VM verified.
 
@@ -121,9 +121,9 @@ where safe; no security weakening without an explicit decision.
 - [x] **P-34 errors/exit codes**: unknown flags exit 1 with `error: unknown flag: --x` + `  try: ksbx <cmd> --help` across all commands (including the hand-rolled `run` parser); other parse failures stay exit 2. Live verified.
 - [x] **P-35 cp error text**: raw `path escapes from parent` refusals are wrapped with the sandbox workspace list and an explanation. Unit-tested.
 - [x] **P-36 prune output**: `--dry-run` renders `Would remove N stopped sandboxes:` with a SANDBOX/AGENT/STOPPED/WORKSPACE table; the confirmed prune renders `Removed N stopped sandboxes:` with the same table. Live verified.
-- [ ] **P-37 cp metadata**: test/preserve ownership/xattrs/sparse or document explicit limits.
-- [ ] **P-38 secret surface**: service secrets/import/ref/command are out of current subset.
-- [ ] **P-39 missing command families**: attach/move/ttl/daemon/mcp/reset/settings/template/tui/volume/env/kit/setup/skills.
+- [x] **P-37 cp metadata**: documented and tested sanitize contract (payload and permission bits preserved, setuid/setgid stripped; ownership/xattrs/times/sparse/links/specials dropped). See `docs/P-37-CP-METADATA.md`; not full metadata parity.
+- [~] **P-38 secret surface**: service `set/ls/rm/import` and registry credentials share one host-keychain surface. `--ref`/`--command`/`--oauth` and guest injection are explicitly unsupported.
+- [~] **P-39 missing command families**: `attach`, `settings`, `kit` (local) and service-secret commands are released. `move/ttl/daemon/mcp/reset/template/tui/volume/env/setup/skills` remain open; cloud commands stay blocked without a tenant.
 
 ## Verification recipe
 
@@ -148,7 +148,7 @@ Released: CLI v0.0.8, runtime v0.0.8, daemon v0.0.9, API v0.0.5, SDK v0.0.6. CI 
 - CLI PR #5 — P-30 non-empty help.
 - Runtime PR #7 — P-15/P-16 exec 127 + stdout start-error stream (live verified in runtime v0.0.8).
 
-P-10 is released; next candidates are P-13 missing flags, P-17/P-18/P-19 ports, and P-14 names/IDs. P-01/P-02 default network policy remains blocked on an explicit security decision because it reverses the fail-closed default.
+P-10, P-17/P-18/P-19 and P-05 kimi are released. Next active workstream is D6 guest Docker Engine, then D2/D2b/D4. P-01/P-02 default network policy remains fail-closed; profiles are opt-in.
 
 ## Fix batch 2026-10-31 (second, unreleased)
 
@@ -175,4 +175,100 @@ Branch `feature/parity-batch-2` in sandboxes-api, sandboxes-go-sdk, sandboxes-da
 
 - CLI v0.0.9: `--unpublish [HOST:]GUEST`, `host_ip`/`host_port`/`sandbox_port`, `tcp4`/`udp4`, `Published …` / `Unpublish requested …`.
 - Live E2E verified explicit and ephemeral publish, JSON/table, bare-guest unpublish.
-- Remaining P-18 gap: custom host IP and tcp6/udp6 publishing (daemon/gateway model work).
+- P-18 loopback IPv4/IPv6 is released; non-loopback/public bind remains fail-closed pending explicit approval.
+
+## Roadmap to close the remaining findings
+
+Full plan with decisions, acceptance criteria, estimates and risks:
+[PLAN.md §14](PLAN.md#14-план-закрытия-оставшихся-parity-расхождений).
+
+Decision gates (must be explicit before code):
+- **D1** default network policy: keep deny-all, allow-all parity, or profiles
+  (`deny-all` default + `balanced`/`sbx-compat` opt-in — recommended).
+- **D2** policy scope: network v1 + filesystem v1, HTTP later.
+- **D3** default resources: host-derived sizing with clamp vs fixed.
+- **D4** secrets: registry-only vs service broker.
+- **D5** agents/kits: pinned images and kit scope.
+- **D6** guest Docker Engine: go, parity with sbx; dedicated privileged profile, no host socket.
+- **D7** ports: loopback IPv4 vs host-IP/IPv6.
+- **D8** cp metadata: sanitize vs partial preservation.
+- **D9** command families: local vs cloud/TUI.
+
+Execution order:
+1. D1–D3 decisions; M0 rootfs/netns + live gvproxy (policy allow and ports).
+2. P-07 resources; P-18 host-IP/IPv6/ports contract.
+3. Policy v2 + P-21 rich JSON + P-01/P-02/P-03 profiles/DNS.
+4. P-04/P-38 secrets broker and command surface.
+5. P-05/P-39 agents, kits, templates and local command families.
+6. P-37 cp metadata; P-06 nested Docker; M7 hardening.
+
+M0 exit criterion: `policy allow` reaches a controlled fixture through the live
+gvproxy and TCP/UDP publishing works on the self-built rootfs; otherwise M0 stays
+blocked and P-06/P-18 live claims are not made.
+
+**M0 live baseline — 2026-10-31:** with `/private/tmp/klorq-rootfs-patched.erofs`
+and the released daemon/gvproxy, the guest booted with netns/eth0 and no
+`protocol not supported`; default-deny worked, `policy allow
+192.168.127.254/32:18200` initially failed because gvproxy evaluated policy after
+host NAT, and passed after the runtime v0.0.9 pre-NAT fix; audit records the
+guest-visible destination. TCP `18201:8080` and UDP `18202:8082/udp` publishing
+worked. Evidence `/private/tmp/ksbx-m0-evidence.8rfGUE` manifest
+`ebc3d173e0a0e09e1e5eabcf93bf1052430c9e74067fa17b62b74ca068913b36`.
+Clean-room rebuild of the rootfs from the pinned recipe is still open.
+
+
+## Execution update — profiles (2026-10-31)
+
+CLI v0.0.10 adds opt-in network profiles:
+- `deny-all` (default), `balanced` (TCP 80/443/53 + UDP 53), `sbx-compat`
+  (all IPv4 TCP/UDP).
+- Explicit allow rules merge; explicit deny wins.
+- Live: default deny; `sbx-compat` and `balanced` reached `https://example.com`
+  with an explicit host DNS upstream; no DNS upstream returns REFUSED.
+- Evidence `/private/tmp/ksbx-profile-evidence.txG25P`, manifest
+  `bde3c04da05a01c6abd138311a6e07aab8938948b9b3ccb3ad0822cb9b44fff9`.
+- Limits: network only; filesystem/HTTP policy, domain-aware DNS and default
+  allow-all parity remain open.
+
+## Execution update — M0 and P-07 (2026-10-31)
+
+- **D1** adopted as profiles: `deny-all` remains default; `balanced`/`sbx-compat`
+  are opt-in. Default was not weakened.
+- **D2** adopted: network + filesystem policy v1; HTTP later.
+- **D3** adopted and implemented as daemon v0.0.10.
+- **M0 live gap closed** for policy allow and TCP/UDP publishing on the self-built
+  rootfs; the runtime v0.0.9 patch evaluates policy before host NAT.
+- **P-07 closed** in daemon v0.0.10.
+- Remaining: clean-room rootfs build, D1 profile commands, P-01/P-02 actual
+  profile/DNS implementation, P-18 live VM validation/release and non-loopback
+  host-IP approval, P-37–P-39.
+
+
+## Execution update — D1 global profiles and metadata (2026-10-31)
+
+- API v0.0.6: `policy_profile` on create/sandbox; `GetPolicyProfile`/`SetPolicyProfile`.
+- Core v0.0.6: `Meta.PolicyProfile`.
+- SDK v0.0.7: profile field + policy methods.
+- Daemon v0.0.11: settings table, global default, profile-to-rules resolution, metadata persistence.
+- CLI v0.0.11: `policy init`, `policy profile [ls]`, profile in `ls`/`get`.
+- Released-tag E2E: global `allow-all` applies two rules; sandbox JSON shows `policy_profile: allow-all`; `get` prints it.
+- Evidence `/private/tmp/ksbx-rel-prof-evidence.kNIFET` (manifest `2b87512a3e3f4d7e88585c790328e6696dbd73c7cefa99e69661e9187ac95cf8`).
+- Limits: network-only profiles; filesystem/HTTP policy, domain-aware DNS, and full `policy allow network` syntax remain open.
+
+
+## Execution update — kimi agent (2026-11-01)
+
+- Embedded agent registry merged (CLI PR #10): available/preview/unsupported.
+- `kimi` is the first non-shell agent; image `ghcr.io/klorq/sandbox-kimi:0.43.0` is public and anonymously pullable.
+- CLI v0.0.12 released.
+- Released-tag E2E: `ksbx run -d kimi` pulled the public image, metadata `agent=kimi`, `image=ghcr.io/klorq/sandbox-kimi:0.43.0`; `exec kimi --version` → `kimi, version 0.43`.
+- Evidence `/private/tmp/ksbx-kimi-release-evidence.H2FXas`, manifest `6900715dd3e8b08cb147cc2980c2ee4541547945322dde7dd1705b26f955fbe1`.
+- Remaining: codex/gemini/opencode preview, all other agents, kits/templates, auth via secrets broker.
+
+
+## D7 release (2026-11-01)
+
+- API v0.0.7, core v0.0.7, gateway v0.0.5, runtime v0.0.10, SDK v0.0.8, daemon v0.0.13, CLI v0.0.14.
+- Loopback `HOST_IP`, `tcp/tcp4/tcp6/udp/udp4/udp6`, bracketed IPv6, ephemeral per IP.
+- Released-tag live E2E: `127.0.0.1:18090:8080/tcp4` + `[::1]:18091:8080/tcp6` both served the guest response; cleanup verified.
+- Evidence `/private/tmp/ksbx-d7-release-evidence.ZlRSUr`, manifest `a82e2a4b73ac88d7ff1836e9bfa418612af8585447e0bb3ff5e3f18e45368e19`.

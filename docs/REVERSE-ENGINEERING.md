@@ -201,7 +201,7 @@ Klorq now supports up to 16 absolute host directories mounted at the same guest 
 
 Read-only `sbx v0.50.1 ports --help` documents listing, publish and unpublish; `[[HOST_IP:]HOST_PORT:]SANDBOX_PORT[/PROTOCOL]`; ephemeral host ports when omitted; loopback default with IPv4/IPv6 family expansion; protocols tcp/udp/tcp4/tcp6/udp4/udp6; publishing starts a stopped sandbox; unpublish removes a mapping and reports leftovers. Capture: `/private/tmp/ksbx-stage1-evidence.LNFzt5/sbx-ports-help.log`, SHA-256 `7034ad2953713787e75a344275646cdd04df88208f7abe523372e5c4f8f673d8`. No Docker live port experiment was run in this step.
 
-Klorq now implements create-time TCP publishing (`--publish HOST:GUEST[/tcp]`), rejects an occupied host port at create time, persisted port metadata, `ksbx ports SANDBOX` table/json/yaml, ports in `ls`/`get`, gateway config forwards, and reapplication on stop/start and exec auto-start. Live evidence with the patched gvproxy and an owned VM confirmed host `127.0.0.1:18080` reaches a guest listener on `8080`, including after restart. Klorq also implements live `ports --publish HOST:GUEST` / `--unpublish HOST:GUEST` by reconciling gvproxy's private forwarder API, with persistence and no VM restart. Live evidence: host access failed before publish, succeeded immediately after publish, and failed immediately after unpublish. Klorq also supports an ephemeral loopback host port when the host side is omitted (`--publish GUEST`), allocating it at the CLI and returning the chosen mapping in `ports`, and supports TCP or UDP (`/udp`) forwards. It does not implement IPv6, public/non-loopback binding, or conflict detection outside create/update operations. This is partial parity.
+Klorq now implements create-time TCP publishing (`--publish HOST:GUEST[/tcp]`), rejects an occupied host port at create time, persisted port metadata, `ksbx ports SANDBOX` table/json/yaml, ports in `ls`/`get`, gateway config forwards, and reapplication on stop/start and exec auto-start. Live evidence with the patched gvproxy and an owned VM confirmed host `127.0.0.1:18080` reaches a guest listener on `8080`, including after restart. Klorq also implements live `ports --publish HOST:GUEST` / `--unpublish HOST:GUEST` by reconciling gvproxy's private forwarder API, with persistence and no VM restart. Live evidence: host access failed before publish, succeeded immediately after publish, and failed immediately after unpublish. Klorq also supports an ephemeral loopback host port when the host side is omitted (`--publish GUEST`), allocating it at the CLI and returning the chosen mapping in `ports`, and supports TCP or UDP (`/udp`) forwards. On the unreleased D7 branch the API/SDK/daemon/gateway/CLI model additionally carries `host_ip`, accepts loopback `HOST_IP` (`127.0.0.1`/`::1`) and `tcp6`/`udp6`, and renders IPv6 locals as `[::1]:PORT`; public/non-loopback binding is rejected fail-closed. D7 live owned-VM E2E passed 2026-11-01 on a uniquely named sandbox (`d7ports750bb965`, cleanup verified): create-time tcp4/tcp6, dynamic udp4/udp6, dynamic tcp4/tcp6 publish/unpublish, ephemeral `[::1]` tcp6, stop/start with TCP re-verified, rm with no leftovers; result SHA-256 `8e770548e07dbe39ea85b0219c57c246d0b582eb6ec297a6b572b6f8ec6643f6`, evidence `/tmp/klorq-d7-live-evidence-d7ports750bb965`. Caveats: a guest UDP listener must bind `0.0.0.0` (BusyBox `nc -u` latches onto its first peer — a guest-tool quirk, not a Klorq defect), and a host `[::1]` udp6 forward is delivered to the guest's IPv4 `192.168.127.3`; guest-side IPv6 listeners/data path are not claimed. This is partial parity.
 
 ## Egress policy — 2026-10-31
 
@@ -220,3 +220,117 @@ Read-only `sbx v0.50.1 create --help` documents `sbx create AGENT|SANDBOX_KIT [P
 ## Gateway policy reload — 2026-10-31
 
 The pinned patched gvproxy reloads only egress policy on SIGHUP and appends `egress policy reloaded revision=N` to its log. `gateway.Manager.Reload` now writes the new policy, records the log offset, signals SIGHUP, and requires the matching appended revision before returning success; non-advancing revisions are rejected and a missing acknowledgement stops the gateway and fails closed. Live host-side test passed (revision 1 start, revision 2 reload, duplicate revision 2 rejected, clean stop); manual ACK log `gvproxy-reload-ack.log` SHA-256 `4fdd00ea417680607587963de177761c447e9d7f6e2602930dfd0059dd90f373`, test output `gateway-reload-live.txt` SHA-256 `dcf98ca2e7ba8c451be1f987d55e2515a3719b3cd04661ff23ad5d936d6d8c8c`. This is infrastructure only: no daemon API/CLI dynamic policy path and no live VM policy swap; forwards are not reloadable.
+
+# ksbx v0.0.6 vs Docker sbx v0.50.1 — parity audit (2026-10-31)
+
+## Scope and method
+
+Released artifacts were tested side by side on macOS 27 ARM64:
+`ksbx` v0.0.6 + `sandboxesd` v0.0.7 with the released patched gvproxy/nerdbox
+runtime and `docker.io/library/alpine:3.22`; original `sbx` v0.50.1
+(`ddb0268d…`) with its `docker/sandbox-templates:shell-docker` image. Tests used
+only uniquely named owned sandboxes and temporary workspaces. `my-sandbox` was
+not modified or removed. Raw outputs and a manifest are in
+`/private/tmp/ksbx-parity-audit.LMdiIC/evidence/` (manifest SHA-256
+`5db875a028ef6e95031020384a5501467320820f79009279fd55b91ecf671a81`).
+
+This is a behavioral audit, not a claim that every command was exercised. Rows
+marked **help surface** come from the installed help text; rows marked **live**
+were reproduced with owned resources. The released ksbx already includes the
+policy-check fix (single IPv4 destination; empty protocol defaults to TCP).
+
+## Critical / security-relevant differences
+
+| ID | Observed difference | Evidence |
+|---|---|---|
+| P-01 | **Default network policy is opposite.** `sbx policy ls` reports `local-policy` allowing all network, filesystem read and filesystem write; `sbx policy check network` returned `Allowed` for an arbitrary public IP. `ksbx` defaults to deny with no rules and returned `denied: default deny`. | `policy-defaults.txt`, `policy-compare.txt` |
+| P-02 | **Default egress works in sbx and not in ksbx.** Owned sbx sandbox fetched `https://example.com`; owned ksbx sandbox failed DNS (`bad address 'example.com'`). | `internet.sbx.*`, `internet.ours.*` |
+| P-03 | **Policy model is smaller.** sbx has global/sandbox network policies, filesystem rules, HTTP methods/paths, domains, wildcards, CIDRs, IPv4/IPv6 and rule IDs; ksbx stores only per-sandbox IPv4 CIDR/protocol/port allow/deny rules. | `policy-compare.txt`, `help-diff.txt` |
+| P-04 | **Service secrets and broker are absent.** `sbx secret ls` shows global service secrets and OAuth configuration; ksbx is registry-credential-only and never injects a service secret or proxies authenticated API traffic. | `secret ls` live output; README/PLAN |
+| P-05 | **Agent isolation differs.** ksbx supports only the shell agent on Alpine; sbx ships built-in agent templates (claude, codex, copilot, cursor, devin, docker-agent, droid, gemini, kiro, opencode, shell) with agent-specific images and tooling. | `help-diff.txt`, `defaults.txt` |
+| P-06 | **Guest Docker Engine is absent.** sbx's shell template is Ubuntu with Python/curl and Docker-oriented tooling; ksbx's Alpine guest has BusyBox `nc`/`wget` and no Docker Engine. | `defaults.txt`, live probe |
+| P-07 | **Default resources differ by an order of magnitude.** Owned sbx shell sandbox: 14 CPU / 18 GiB. Owned ksbx: 2 CPU / 1024 MiB. | `sbx-create.out`, `ls-compare.txt`, `defaults.txt` |
+
+## High-impact behavioral differences
+
+| ID | Observed difference | Evidence |
+|---|---|---|
+| P-10 | **`run -e` persistence.** `sbx run -d -e PARITY_BAKED=baked shell …` followed by `sbx exec … printf "$PARITY_BAKED"` prints `baked`; ksbx prints empty because `-e` applies only to the attached session and is lost with `--detach`. | `run-env.txt` |
+| P-11 | **Run reuse/prompt.** sbx prompts to reuse an existing sandbox when no `--name` is given (and `--new` skips the prompt); ksbx always creates a new sandbox. In a non-TTY with stdin `/dev/null`, sbx stayed attached to the interactive shell, while ksbx exited 0 on stdin EOF. | live run comparison; `sbx run --help` |
+| P-12 | **Single-file read-only workspaces.** sbx accepts `DIR DIR/hold.txt:ro` and holds that file out of the writable workspace; ksbx rejects it with `workspace … is not a directory`. | `single-file-ro.txt` |
+| P-13 | **Run/create flags and images.** sbx supports `-p/--publish`, `-t/--template`, `-v/--volume`, `--new`, `-e` at create, and `--clone`; ksbx lacks these (it has `--publish` long-only, `--image`, `--cpus`, `--rm`, `--env-file`, `--allow-network`, `--deny-network`). | `help-diff.txt`, `surface.json` |
+| P-14 | **Default/auto names and IDs.** sbx derives `shell-<workspace-basename>` and uses UUID sandbox IDs; ksbx uses `shell-<8 hex>` and `sb_<hex>`. | `defaults.txt`, live `run` |
+| P-15 | **`exec` non-executable path.** `ksbx exec … /etc/passwd` exits 126; `sbx exec` exits 127 with the same OCI message. Missing executable is 127 in both. | `exec_notexec.json`, `exec_missing.json` |
+| P-16 | **`exec` error stream.** ksbx writes the start-failure message to stderr; sbx writes it to stdout; both return 127 for a missing command. | `exec_missing.json` |
+| P-17 | **`ports --unpublish` grammar.** sbx accepts a bare guest port (`--unpublish 8080`) and proceeds to resolve the sandbox/mapping; ksbx rejects it at parse time with `unpublish must be HOST:GUEST[/tcp]`. | live output; `help-diff.txt` |
+| P-18 | **Port model/JSON/table.** sbx exposes `host_ip`, `host_port`, `sandbox_port`, protocol `tcp4`; ksbx exposes `host`, `guest`, protocol `tcp`. sbx supports host IPs, tcp6/udp6; ksbx is loopback-only tcp/udp. | `ports-*.out`, `ports-*.json` |
+| P-19 | **Port operation UX.** sbx prints `Published 127.0.0.1:PORT -> GUEST/tcp4` and `Unpublish requested …`; ksbx prints only `updated ports for … (N)`. | `ports-eph.*`, `ports-unpub.*` |
+| P-20 | **Policy command grammar.** sbx uses `policy allow|deny|rm network`, global or `--sandbox`, with domains/wildcards/rule IDs; ksbx uses `policy allow|deny|rm SANDBOX CIDR[:PORT]` and has no network subcommand/global default. | `policy-compare.txt`, `help-diff.txt` |
+| P-21 | **Policy output.** sbx prints NETWORK/FILESYSTEM sections and rich JSON (`rules`, `policy_id`, `scope`, `resource_type`, `provenance`, `actions`); ksbx prints `No policy rules (default deny)` and an array of `{action,protocol,cidr,port}`. | `policy-compare.txt`, `policy-defaults.txt` |
+| P-22 | **`ls` JSON/table.** ksbx adds `image`, `ports`, `allow`, `deny`, `cpus`, `memory_mib`, `generation`, `updated_at`; sbx emits only name/id/agent/status/last_used_at/workspaces/created_at/detached. Table headers/status symbols/mode formatting differ. | `ls-compare.txt`, `table-lifecycle.txt` |
+| P-23 | **Lifecycle UX.** sbx has no `start` command (reattach/restart via `run --name`); ksbx has `start` and `wait`/`get` extras. `stop`/`rm` print human results in sbx, operation records in ksbx. | `table-lifecycle.txt`, `surface.json` |
+
+## Medium/low differences
+
+| ID | Observed difference | Evidence |
+|---|---|---|
+| P-30 | `ksbx --help` shows only the socket flag; subcommand help is empty for `create`, `create -h`, `prune`, `rm`; `completion --help` is treated as a shell name. sbx has full Cobra help for every command. | `help-diff.txt`, `surface.json` |
+| P-31 | `version` prints `0.0.6`; `--format json`/`--json` are ignored. sbx prints version/revision and a client/server JSON object with API version. | `version.txt` |
+| P-32 | `diagnose` reports 3 lines (socket/daemon/counts); sbx reports installation, platform, storage, connection, policy and 17 checks. | `diagnose.txt` |
+| P-33 | `completion bash` is a 5-line static word list; sbx emits a 426-line Cobra completion script. | `completion.ours`, `completion.sbx` |
+| P-34 | Invalid flag exits 2 in ksbx (`ksbx ls: flag provided…`) and 1 in sbx (`error: unknown flag…`, `try … --help`). Error quoting/prefixes differ; `get` is an extra ksbx command. | `surface.json`, `help-flags-errors.txt` |
+| P-35 | `cp -L` outside a workspace is refused by both, but messages differ (`openat … path escapes from parent` vs a workspace-specific explanation). | `cp_follow_escape.json` |
+| P-36 | `prune --dry-run` renders `ID/NAME/STATE`; sbx renders `Would remove N stopped sandboxes` with AGENT/STOPPED/WORKSPACE. | live prune output |
+| P-37 | `cp` ownership/xattrs/sparse-file preservation was not established; ksbx extraction sanitizes modes/ownership and rejects symlinks/hardlinks/special files. | source/tests |
+| P-38 | `secret ls` columns/scopes differ (registry-only vs service+registry); no `secret import`, `--ref`, `--command`, OAuth service secrets. | live output, help |
+| P-39 | Missing command families: attach, move, ttl, daemon, mcp, reset, settings, template, tui, volume, env, kit, setup, skills. ksbx has no cloud/TUI surface. | `help-diff.txt`, `surface.json` |
+
+## Behaviors that matched in this audit
+
+- `exec` env (`-e`), host-env bare key, numeric user, user name, workdir, exit 42, missing command 127, SIGTERM 143.
+- `cp` host→guest file into an existing guest directory, guest→host file, directory copy, existing-directory placement, `-L` safe link, and workspace escape refusal.
+- Dynamic TCP port publish/unpublish and ephemeral allocation (both sides); ksbx additionally covers UDP, but schema differs.
+- JSON core fields `name`, `id`, `agent`, `status`, `last_used_at`, `workspaces`, `created_at`, `detached` for `ls`.
+- `create`/`run` mountless, workspace selection, `:ro` directory, `--name`, detach, stop/rm.
+- `policy` per-sandbox live add/remove in ksbx works, but the policy model and default differ as above.
+
+## Not established / not exercised
+
+- Interactive TUI, PTY resize/signal forwarding, SSH, agent prompt UX.
+- Agents/kits/templates/settings/mcp/volume/ttl/move/cloud.
+- Guest Docker Engine, registry pull broker, service-secret proxy, filesystem policy, approvals.
+- Cross-platform Linux behavior and M7 supply-chain/signing gates.
+
+**Bottom line:** ksbx v0.0.6 is a working local sandbox CLI/runtime, but it is not behaviorally equivalent to sbx v0.50.1. The largest gaps are the opposite default network policy, missing service secrets/agents/kits/Docker Engine, different default resources/image, and divergent policy/ports/help/version/JSON contracts. The list above is the current complete audit (31 findings); it supersedes earlier partial parity claims.
+
+## D6 nerdbox multi-layer observation (2026-11-01)
+
+- nerdbox v0.2.5 `internal/shim/task/mount.go` uses `gptLayerThreshold = 8`.
+  Above it, plain EROFS mounts are packed into one GPT VMDK and mounted as
+  `/dev/vdX1..n`; at or below it, each becomes a raw virtio disk.
+- Controlled 9-layer image: `shim-zeroext-true` fails at `/dev/vdc1`
+  (`erofs invalid argument`); `gptUseZeroExtents=false` fails identically.
+- Raising `gptLayerThreshold` to 128 makes 9- and 19-layer images boot on raw
+  disks; 19-layer codex reaches Docker 29.9.2/overlayfs and codex 0.165.0.
+- This is a shim/runtime observation, not a product API decision.
+
+## Domain policy and settings observations (2026-11-01)
+
+- Docker `sbx` accepts exact domains, `*.example.com`, `**.example.com`,
+  single-label `?`/`[]` globs, optional ports and repeated `--protocol`; a bare
+  `*` is rejected. Global rules are the default scope; `--sandbox` narrows them.
+- The local Klorq implementation keeps the same user grammar but adds a
+  host-side DNS binding: a domain rule is not a static CIDR. The patched
+  gvproxy authorizes the DNS name, resolves it through the configured UDP
+  upstream, records returned addresses in a bounded ten-minute cache, and then
+  enforces the domain/protocol/port rule at TCP/UDP connect time. Unmatched
+  names get DNS REFUSED and no address is recorded.
+- This closes the observed P-02 failure without allow-all. It does not bind the
+  TLS SNI or HTTP Host to the resolved name, so an allowed address can still be
+  reused by a direct-IP client; that remains an explicit P-02/P-03 gap.
+- `ksbx settings` stores host overrides in a strict mode-checked TOML file.
+  DNS upstream changes and existing gateway consumers require a daemon restart;
+  new sandboxes consume profile/resource/volume overrides at create time.
+- Service secrets are host-keychain-only and indexed without values. There is
+  no guest injection or MITM proxy yet, so this is storage parity, not D4
+  runtime parity.
