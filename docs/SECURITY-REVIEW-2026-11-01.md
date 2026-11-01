@@ -43,9 +43,14 @@ Controls:
 
 Residual risks:
 
-- explicit env injection exposes the value to the target guest process (and
-  guest root can read `/proc/<pid>/environ`); this is weaker than Docker sbx's
-  host proxy;
+- `${proxy:service}` is fail-closed: the host proxy exists and its header
+  injection is unit-tested, but the pinned guest network has no reliable
+  guest-to-host route for arbitrary loopback listeners;
+- explicit `${secret:service}` env injection exposes the value to the target
+  guest process (and guest root can read `/proc/<pid>/environ`); this remains
+  the only working D4 injection path;
+- the proxy, when transport is added, must pin guest identity and audit each
+  request;
 - Go strings cannot be reliably zeroized; `clear` is best effort;
 - no OAuth service secrets, `--ref`/`--command`, or revocation audit;
 - no independent review of the keychain/ACL boundary.

@@ -13,8 +13,8 @@ at the end.
 | gateway | `v0.0.6` | domain-aware policy; DNS upstream required for domain rules |
 | runtime | `v0.0.13` | domain rule input, DNS-bound gvproxy policy, nerdbox 128-layer patch/build scripts |
 | SDK | `v0.0.10` | global policy and service-secret clients |
-| daemon | `v0.0.21` | settings, global policy live reapply, keychain service secrets, exec-time env refs, mathutil NOTICE |
-| CLI | `v0.0.28` | domain/filesystem policy, settings, attach, kit seeds, service secrets, dsh, env refs, daemon status, reset, template ls/inspect, six more preview agents |
+| daemon | `v0.0.23` | settings, global policy live reapply, keychain service secrets, exec-time env refs, mathutil NOTICE, fail-closed proxy ref |
+| CLI | `v0.0.30` | domain/filesystem policy, settings, attach, kit seeds, service secrets, dsh, env refs, daemon status, reset, template ls/inspect, six more preview agents; proxy refs documented fail-closed |
 
 ## What works
 
@@ -63,8 +63,12 @@ Live evidence: set/list/remove synthetic `groq`; `strings sandboxes.db` did not
 contain the value. `-e KEY=${secret:service}` is resolved by the daemon at exec
 time (unit-tested, sandbox scope wins over global, missing secret fails closed).
 The CLI strips references from create-time env so no sentinel is baked into the
-VM config. The value reaches that guest process environment; this is explicit
-env injection, not a host proxy, so D4 remains partial versus sbx.
+VM config. Direct secret env is explicit and weaker. `${proxy:service}` is reserved for a
+host reverse proxy but **currently fails closed**: the proxy manager and header
+injection are unit-tested, yet the pinned guest network has no reliable
+guest-to-host route for an arbitrary loopback listener. D4 remains partial:
+working guest-to-host transport, OAuth service secrets, `--ref`/`--command` and
+request-level proxy audit are missing.
 
 ### D5 agents and kits
 
@@ -106,7 +110,7 @@ contract. This is a documented gap, not full metadata parity.
 Directory: `/private/tmp/ksbx-parity-batch-evidence.HvMGrH`
 (`/private/tmp/ksbx-parity-evidence-path`).
 
-Manifest SHA-256: `5f7b5c19ed2ee4a17d07086d5432edb15415d940f81e2c3237f01e57b15d9bf8`.
+Manifest SHA-256: `d1fff2f22d5a338fa5f118e94d8a4fd7618ea3bad1095ef691fb96a49e358fb1`.
 
 Files: `d2-domain-live.log`, `dsh-live.log`, `dsh-index.html`,
 `secrets-keychain.log`, `multilayer-13-live.log`, `runtime-build-*.log`,
@@ -140,7 +144,7 @@ signing/notarization, clean-room rebuild and upgrade/rollback are still open.
 
 ## Still open
 
-1. D4 host proxy (no guest env exposure), OAuth service secrets, `--ref`/`--command`.
+1. D4 guest-to-host proxy transport, request-level audit/identity, OAuth service secrets, `--ref`/`--command`; direct secret env remains as a weaker opt-in.
 2. D2 HTTP policy, IPv6 CIDRs, domain SNI/Host binding; global filesystem rules against
    direct-IP reuse of an allowed address, DoH/DoT/QUIC matrix.
 3. D5 kits from OCI, signatures, MCP; other agents. Host-side workspace seed is implemented.

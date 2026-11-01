@@ -1470,7 +1470,7 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
   consumption. DNS/existing gateways need restart; new sandboxes use profile
   and resource overrides. Default `sbx-compat` + DNS upstream reproduced
   default egress live.
-- **D4 storage + exec refs (partial):** service secrets in OS keychain,
+- **D4 storage + exec refs (partial, daemon v0.0.23/CLI v0.0.30):** service secrets in OS keychain,
   global/sandbox scopes, CLI set/list/rm/import, non-secret SQLite index,
   sandbox cleanup; daemon/CLI v0.0.20 resolve `-e KEY=${secret:service}` at exec
   time (sandbox scope first, missing secret fails closed) and strip refs from
@@ -1487,7 +1487,7 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
   setuid/setgid; ownership/xattrs/times/sparse/links/specials dropped).
 
 Evidence: `/private/tmp/ksbx-parity-batch-evidence.*`, manifest
-`5f7b5c19ed2ee4a17d07086d5432edb15415d940f81e2c3237f01e57b15d9bf8`.
+`d1fff2f22d5a338fa5f118e94d8a4fd7618ea3bad1095ef691fb96a49e358fb1`.
 All eight modules passed race/vet/strict lint with published-tag dependencies.
 
 M7 progress: internal security review `docs/SECURITY-REVIEW-2026-11-01.md`;
