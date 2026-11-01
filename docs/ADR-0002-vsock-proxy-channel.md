@@ -1,7 +1,8 @@
 # ADR-0002: per-VM vsock channel for the service proxy broker
 
-Статус: **accepted (transport); фаза 1 реализована и проверена live
-(2026-11-02), фазы 2–6 в работе**.
+Статус: **accepted (transport); фазы 1–2 реализованы (1 — released
+runtime v0.0.18 с live echo; 2 — broker merged, unreleased), фазы 3–6
+в работе**.
 Дата: 2026-11-02. Владелец: D4 / stage 2. Связано: P-04/P-38, ADR-0001.
 
 ## Контекст
@@ -78,8 +79,10 @@ Host loopback listener не доказывает identity sandbox, поэтом�
    `krun_add_vsock_port2` в connect-режиме, host unix socket; live echo
    `ping`/`pong` на owned VM, evidence
    `/private/tmp/ksbx-proxy-channel-evidence.462ff6f0`.
-2. **Broker core**: listener, token, sandbox binding, RoundTrip,
-   лимиты/backpressure/deadline, unit/fake tests.
+2. **Broker core** — сделано (daemon PR #26, unreleased): unix-сокет 0600,
+   per-VM токен (constant-time), guest credentials вырезаются, host secret
+   инжектируется, streaming через reverse proxy; тест «wrong token → 403,
+   upstream не вызван».
 3. **Guest helper + init wrapper**: статический binary, monte, запуск,
    cleanup process group; тест на Ubuntu/Alpine образах.
 4. **Env/CLI**: `${proxy:service}` → local proxy, `secret set/openai`
