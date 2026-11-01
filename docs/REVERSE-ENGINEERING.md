@@ -346,9 +346,12 @@ policy-check fix (single IPv4 destination; empty protocol defaults to TCP).
   rule ID. Evidence `/private/tmp/ksbx-egress-v3-evidence.b6c74987`.
 - These are Klorq implementation tests and owned-fixture runs, not evidence of
   Docker `sbx` behavior. HTTP Host/method/path/query policy, IPv6 enforcement,
-  ECH and a complete DoH/DoT/CNAME bypass matrix remain open. A gateway process
-  restart leaves the guest packet socket attached to the old unixgram socket,
-  so guest networking fails closed until the sandbox is restarted.
+  ECH and a complete DoH/DoT bypass matrix remain open. CNAME chains are
+  covered by a live controlled run and by fake-DNS tests. A gateway process
+  exit cannot reuse the guest's unixgram peer, so the daemon now detects the
+  loss, stops the sandbox, and removes the stale sockets; the next `start`
+  recreates the network. A malformed ClientHello is denied (`tls-hello-invalid`)
+  rather than falling back to an IP grant.
 - DoT/QUIC are covered only by flow policy (no allow rule means no upstream
   bytes), not by protocol detection. Domain-only UDP rules are rejected.
 - Read-only `sbx policy check network --help` says that bare hosts and IPs use
