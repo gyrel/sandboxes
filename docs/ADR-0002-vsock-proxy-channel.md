@@ -83,8 +83,10 @@ Host loopback listener не доказывает identity sandbox, поэтом�
    per-VM токен (constant-time), guest credentials вырезаются, host secret
    инжектируется, streaming через reverse proxy; тест «wrong token → 403,
    upstream не вызван».
-3. **Guest helper + init wrapper**: статический binary, monte, запуск,
-   cleanup process group; тест на Ubuntu/Alpine образах.
+3. **Guest helper + init wrapper**: helper готов (daemon PR #27, unreleased):
+   loopback listener, vsock/unix транспорт, токен, отказ CONNECT, создание
+   `/dev/vsock`; тест с реальным broker. Осталось: init-wrapper, monte в
+   sandbox, запуск при start и cleanup process group.
 4. **Env/CLI**: `${proxy:service}` → local proxy, `secret set/openai`
    flows, `--ref`/`--command` только с approval.
 5. **OAuth/refresh/revoke**: single-flight refresh, atomic rotation,
