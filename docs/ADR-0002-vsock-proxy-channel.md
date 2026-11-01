@@ -28,40 +28,47 @@ OAuth providers/refresh и independent review остаются незакрыт�
 
 ## Решение
 
-1. **Отдельный vsock порт на sandbox** (например, 1027, выделяется
-   daemon'ом из диапазона 1027–1126). Порт регистрируется patched shim
-   из аннотации `io.klorq.proxy=port=1027,socket=/run/klorq/<id>.proxy.sock`.
-   Патч shim — в `sandboxes-runtime/build/patches`, pinned upstream,
-   отдельный manifest hash.
+1. **Отдельный vsock порт на sandbox**: текущая интеграция использует порт
+   1027; порт 1027 и Unix socket из `/tmp/kp-<hash>/p.sock` передаются
+   patched shim аннотацией `io.klorq.proxy`. Поскольку каждая VM имеет
+   отдельное отображение, порт может повторяться между VM.
 2. **Guest helper** `klorq-proxy-helper` — статический Linux ARM64 Go binary,
-   монтируется read-only в sandbox (`/tmp/klorq-proxy-helper`) и запускается
-   init-wrapper'ом до агента. Он слушает `127.0.0.1:3128`, принимает HTTP API
-   requests (CONNECT запрещён) и туннелирует их в vsock `2:<port>`.
-3. **Host broker** в daemon: один unix-сокет на sandbox (путь передаёт
-   shim), принимает соединения от libkrun, выдаёт token только через
-   per-VM bootstrap route и затем проверяет token, привязывает
-   соединение к sandbox ID, делает `RoundTrip` с реальными credentials
-   из keychain, применяет network policy повторно, стримит ответ с
-   лимитами и deadline.
-4. **Identity**: токен создаётся при Create/Start, хранится только в памяти
-   daemon и helper, передаётся по выделенному per-VM vsock channel при каждом
-   запросе и ротируется при restart. В файлы, argv, env и SQLite не попадает.
-5. **Env contract**: `${proxy:service}` разворачивается в placeholder в credential env и service-specific base URL; helper передаёт запрос через host broker;
-   реальный секрет не попадает в env/argv/rootfs/snapshot.
+   монтируется read-only в `/tmp/klorq-proxy-helper`. Runtime запускает его
+   shell supervisor через `/bin/sh`; helper слушает `127.0.0.1:3128`,
+   принимает HTTP API requests (CONNECT запрещён) и туннелирует их в host
+   CID 2, port 1027. Образы без `/bin/sh` не поддерживаются.
+3. **Host broker** в daemon использует отдельный owner-only Unix socket на
+   sandbox, принимает guest channel через shim, выдаёт per-VM token bootstrap
+   route и проверяет token на каждом API request. Broker принудительно задаёт
+   фиксированный upstream host, инжектирует credential из host keychain и
+   повторно проверяет network policy. DNS разрешается host-side и
+   ограничивается public unicast IP. Request body ограничен 64 MiB; headers,
+   dial, TLS handshake и response header имеют лимиты/deadline; response body
+   stream не имеет общего size cap.
+4. **Identity**: token создаётся при Create/Start и восстановлении канала
+   после daemon restart, остаётся в wipeable byte buffers daemon и
+   запрашивается helper по выделенному per-VM vsock channel. Он не хранится в
+   host-файлах, argv, env или SQLite. Активный токен стабилен между exec; при
+   остановке/отзыве broker закрывается.
+5. **Env contract**: `${proxy:service}` разворачивается в placeholder в
+   provider credential env и service-specific loopback base URL; helper
+   отправляет запрос через host broker. Реальный secret не попадает в
+   env/argv/rootfs/snapshot. Поддержан один provider на sandbox.
 
-## Инварианты и fail-closed
+## Инварианты и ограничения реализации
 
-- Нет broker'а, токена, порта или policy allow → helper возвращает 502,
-  direct fallback запрещён.
-- Broker принимает только объявленные service host/method/scope; всё
-  остальное — 403, включая redirect на другой origin (Authorization не
-  пересылается).
-- Токен проверяется на каждое соединение; отозванный/просроченный токен
-  закрывает поток.
-- Audit: request id, sandbox, service, host, method, decision; без
-  query/body/токенов.
-- Broker не логирует и не сохраняет значения секретов; память секрета
-  обнуляется после запроса там, где это возможно.
+- Нет broker/token/порта или policy allow → helper возвращает 502/403; direct
+  fallback запрещён.
+- Upstream host жёстко задан provider contract; произвольный host guest не
+  выбирает. HTTP method, path и query scope пока не ограничиваются; это
+  открытый security/parity gap.
+- Reverse proxy не следует за upstream redirect. Location может быть возвращён
+  клиенту; последующий запрос через helper всё равно направляется на фиксированный
+  provider host.
+- Token проверяется на каждом API request; отозванный канал закрывается.
+  Отдельный audit log с request ID/decision пока не реализован.
+- Broker не пишет секрет в логи/SQLite; его byte-buffer обнуляется при
+  refresh/revoke/stop и после обработки запроса там, где это возможно.
 
 ## Почему не альтернативы
 
