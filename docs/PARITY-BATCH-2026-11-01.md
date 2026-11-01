@@ -14,7 +14,7 @@ at the end.
 | runtime | `v0.0.13` | domain rule input, DNS-bound gvproxy policy, nerdbox 128-layer patch/build scripts |
 | SDK | `v0.0.10` | global policy and service-secret clients |
 | daemon | `v0.0.20` | settings, global policy live reapply, keychain service secrets, exec-time env refs |
-| CLI | `v0.0.22` | domain/filesystem policy, settings, attach, kit, service secrets, dsh, env refs, daemon status |
+| CLI | `v0.0.23` | domain/filesystem policy, settings, attach, kit with host-side seeds, service secrets, dsh, env refs, daemon status |
 
 ## What works
 
@@ -74,8 +74,9 @@ env injection, not a host proxy, so D4 remains partial versus sbx.
   MIT-licensed upstream, anonymous, and serves the DeepSeek Harness UI on guest
   port 8080. `ksbx run -d dsh` publishes an ephemeral loopback port and starts
   the entrypoint in the background.
-- Local kits: `--kit FILE` / `kit inspect` / `kit ls`; agent, image, profile
-  and mounts. Workspace seeds, signatures and MCP allowlists fail closed.
+- Local kits: `--kit FILE` / `kit inspect` / `kit ls`; agent, image, profile,
+  mounts and a host-side `workspace.seed` git clone (hooks disabled, depth 1,
+  deterministic cache). Signatures and MCP allowlists fail closed.
 
 Live evidence: source build `run -d dsh` -> loopback port 59926 -> token UI
 returned HTTP 200 and 37,971 bytes; released-tag E2E pulled the public digest,
@@ -102,7 +103,7 @@ contract. This is a documented gap, not full metadata parity.
 Directory: `/private/tmp/ksbx-parity-batch-evidence.HvMGrH`
 (`/private/tmp/ksbx-parity-evidence-path`).
 
-Manifest SHA-256: `86e4575af9fe2cc8a9ccd31c0490675cc9190cec327dcf9a36fabd8caca839d9`.
+Manifest SHA-256: `bef0fdf680594eb6dd70621440f412a007722fedd3e085028c0bb060a7c63b48`.
 
 Files: `d2-domain-live.log`, `dsh-live.log`, `dsh-index.html`,
 `secrets-keychain.log`, `multilayer-13-live.log`, `runtime-build-*.log`,
@@ -130,7 +131,7 @@ tags; no `replace` and no `@latest`.
 1. D4 host proxy (no guest env exposure), OAuth service secrets, `--ref`/`--command`.
 2. D2 filesystem/HTTP policy rules, IPv6 CIDRs, domain SNI/Host binding against
    direct-IP reuse of an allowed address, DoH/DoT/QUIC matrix.
-3. D5 kits from OCI, signatures, workspace seeds, MCP; other agents.
+3. D5 kits from OCI, signatures, MCP; other agents. Host-side workspace seed is implemented.
 4. P-39 `template`, `volume`, `env`, `daemon`, `mcp`, TUI, cloud move/TTL.
 5. M7 clean-room rootfs, signed/notarized release, full sbx parity audit,
    independent security review, upgrade/rollback.

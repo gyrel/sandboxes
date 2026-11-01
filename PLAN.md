@@ -1477,15 +1477,16 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
   injection, not an sbx-style host proxy, so P-04/P-38 remain partial.
 - **D5:** codex/kimi available with public digest pins; dsh preview image
   `ghcr.io/klorq/sandbox-dsh-preview@sha256:f37c7065…` (MIT upstream, anonymous)
-  with auto loopback port and detached entrypoint; local kits with fail-closed
-  seeds/signatures/MCP. Gemini/opencode remain preview.
+  with auto loopback port and detached entrypoint; local kits with host-side
+  git workspace seeds and fail-closed signatures/MCP. Gemini/opencode remain
+  preview.
 - **D6 multi-layer:** nerdbox `gptLayerThreshold=128` patch, signed shim build
   script, manifest hash; 13-layer live boot and 12 marker reads PASS.
 - **P-37:** sanitize contract documented and tested (mode preserved minus
   setuid/setgid; ownership/xattrs/times/sparse/links/specials dropped).
 
 Evidence: `/private/tmp/ksbx-parity-batch-evidence.*`, manifest
-`86e4575af9fe2cc8a9ccd31c0490675cc9190cec327dcf9a36fabd8caca839d9`.
+`bef0fdf680594eb6dd70621440f412a007722fedd3e085028c0bb060a7c63b48`.
 All eight modules passed race/vet/strict lint with published-tag dependencies.
 
 Остаётся до полного parity: D4 injection/OAuth/ref-command, D2
