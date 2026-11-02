@@ -184,17 +184,23 @@ func CompileMounts(workspace string, rules []FSRule) ([]Mount, error)
 
 ## Этап 2. Секреты, OAuth и authenticated proxy
 
-Статус 2026-11-02: транспорт выбран — per-VM vsock (ADR-0002). Фаза 1
-выпущена в runtime v0.0.18: patched shim регистрирует порт брокера из
-аннотации `io.klorq.proxy`, live echo guest→host подтверждён (host CID 2,
-ports 1025/1026 reserved). `${proxy:service}` остаётся fail-closed до фаз
-2–3 (broker + guest helper).
+Статус 2026-11-02: транспорт per-VM vsock выбран (ADR-0002); shim channel
+выпущен в runtime v0.0.18 и обновлён до v0.0.19. На feature branches
+реализованы broker, guest helper, daemon Create/Start lifecycle и CLI env
+contract; PR runtime #20, daemon #29 и CLI #34 имеют зелёный CI и SBOM
+artifacts. Эти ветки ещё не прошли обязательный review, live owned-VM
+acceptance и independent security review, поэтому released daemon v0.0.29
+по-прежнему fail-closed и P-04 остаётся `implementation=partial`,
+`validation=blocked`.
 
 ### 2.1 Пробелы
 
-Keychain storage готов, но `${secret:service}` раскрывает значение guest process.
-`${proxy:service}` fail-closed из-за отсутствия надёжного guest→host channel.
-Нет provider OAuth, `--ref`, `--command`, request-level audit и revocation.
+Прямой `${secret:service}` по контракту передаёт credential guest process;
+proxy mode отделяет credential от guest. В feature implementation остаются
+один service на sandbox, shell-dependent helper (`/bin/sh`), отсутствие
+method/path/query scopes, response-body total cap и отдельного request audit.
+Provider OAuth refresh, approval-based `--ref`/`--command` и live revocation/
+cross-VM acceptance требуют дальнейшей реализации или проверки.
 
 ### 2.2 Transport и broker
 

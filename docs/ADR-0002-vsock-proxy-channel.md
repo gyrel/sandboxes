@@ -1,15 +1,20 @@
 # ADR-0002: per-VM vsock channel for the service proxy broker
 
-Статус: **accepted (transport); фазы 1–3 выпущены; daemon integration
-`feature/P-04-enable-secret-proxy` и runtime mount/init support
-`feature/P-04-mount-proxy-helper` в работе, локальный CI-equivalent run прошёл.
-OAuth providers/refresh и independent review остаются незакрытыми.**
+Статус: **accepted (transport); shim channel выпущен; broker, runtime
+mount/init и CLI env integration реализованы на PR branches #20/#29/#34 и
+имеют зелёный CI/SBOM. Review, live owned-VM acceptance и independent security
+review остаются незакрытыми; released daemon продолжает fail-closed.**
 Дата: 2026-11-02. Владелец: D4 / stage 2. Связано: P-04/P-38, ADR-0001.
 
 ## Контекст
 
 `${proxy:service}` должен подставлять placeholder в guest и заменять его
-реальным секретом только на host в момент запроса. Интеграция daemon/runtime реализована в рабочих ветках, прошла локальный CI-equivalent verification run, но ещё не прошла live VM acceptance и независимый security review. В выпущенном daemon v0.0.29 транспорт не включён, поэтому существующее поведение остаётся fail-closed. Host loopback listener не доказывает identity sandbox, поэтому не подходит.
+реальным секретом только на host в момент запроса. Интеграция daemon/runtime
+реализована в PR branches и прошла локальный CI-equivalent verification и
+remote CI, но ещё не прошла live VM acceptance и независимый security review.
+В выпущенном daemon v0.0.29 транспорт не включён, поэтому существующее
+поведение остаётся fail-closed. Host loopback listener не доказывает identity
+sandbox, поэтому не подходит.
 
 Проверенное состояние nerdbox (pinned shim, macOS ARM64):
 
@@ -84,7 +89,7 @@ OAuth providers/refresh и independent review остаются незакрыт�
 3. **Guest helper + запуск** — runtime branch `feature/P-04-mount-proxy-helper` монтирует статический ARM64 helper и запускает через `/bin/sh`; helper слушает loopback, использует vsock и запрещает CONNECT. Init wrapper отсутствует, поэтому нужен shell в образе. Изменения не выпущены; локальные tests/lint/vuln прошли в `GOWORK=off`.
 4. **Env/CLI** — CLI branch `feature/P-04-enable-secret-proxy-cli` передаёт `${proxy:service}` как create metadata и placeholder/base URL в exec env. Поддерживается один из шести сервисов на sandbox и одна закреплённая credential env переменная. Approval-based `--ref`/`--command` не реализованы.
 5. **OAuth/refresh/revoke** — базовые host secret set/remove и обновление/отзыв активного broker добавлены; OAuth refresh, single-flight rotation и restart recovery не реализованы.
-6. **Hardening/release** — PRs открыты: [runtime #20](https://github.com/KLORQ/sandboxes-runtime/pull/20), [daemon #29](https://github.com/KLORQ/sandboxes-daemon/pull/29), [CLI #34](https://github.com/KLORQ/sandboxes-cli/pull/34). CI passed on all current heads, including the SBOM artifact generation/upload steps. Не завершены review/merge, live VM и cross-VM acceptance, fault tests, независимый security review и M7 gates. Release tag не готов.
+6. **Hardening/release** — PRs открыты: [runtime #20](https://github.com/KLORQ/sandboxes-runtime/pull/20), [daemon #29](https://github.com/KLORQ/sandboxes-daemon/pull/29), [CLI #34](https://github.com/KLORQ/sandboxes-cli/pull/34). CI на исходных heads passed, включая SBOM artifacts. Daemon CI дополнен сборкой Linux ARM64 helper, SHA-256 и upload release-assets artifact; на это изменение требуется новый CI run. Не завершены GitHub review/merge, live VM и cross-VM acceptance, fault tests, независимый security review и M7 gates. Release tag не готов.
 
 ## Критерии приёмки
 
