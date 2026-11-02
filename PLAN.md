@@ -1814,7 +1814,7 @@ network policy; host DNS обязан разрешать только публи
 hostname verification. HTTP method/path/query scopes пока не ограничиваются; request body имеет лимит 64 MiB, response body общего size cap не имеет, отдельный audit log отсутствует. CLI передаёт proxy reference для подготовки канала,
 daemon удаляет его до runtime env и на exec подставляет placeholder + provider
 base URL. Начальная реализация ограничивает sandbox одним service и образами с
-`/bin/sh`; runtime/daemon/CLI изменения и тесты написаны, прошли `make check/test/lint/vuln` в `GOWORK=off`, runtime fuzz smoke 30s и Linux ARM64 helper cross-build. Backend live acceptance и cross-VM deny позже прошли на owned VM; также подтверждены in-flight cancellation при broker stop и fail-closed после guest helper termination (см. § P-04 backend live acceptance). Отдельно протестированы нативный keychain round-trip и отмена in-flight запроса при credential revoke. Abrupt daemon kill/host-crash cleanup, daemon Create/Start/Exec + CLI integration, token expiry, full service-level revoke и independent/formal review остаются незакрыты. Parity остаётся partial.
+`/bin/sh`; runtime/daemon/CLI изменения и тесты написаны, прошли `make check/test/lint/vuln` в `GOWORK=off`, runtime fuzz smoke 30s и Linux ARM64 helper cross-build. Backend live acceptance и cross-VM deny позже прошли на owned VM; также подтверждены in-flight cancellation при broker stop и fail-closed после guest helper termination (см. § P-04 backend live acceptance). Отдельно протестированы нативный keychain round-trip, отмена in-flight запроса при credential revoke и broker process kill/recovery. Abrupt full-daemon kill/host-crash cleanup, daemon Create/Start/Exec + CLI integration, token expiry, full service-level revoke и independent/formal review остаются незакрыты. Parity остаётся partial.
 
 **Create failure cleanup, 2026-11-02.** runtime v0.0.17
 (PR KLORQ/sandboxes-runtime#17) и daemon v0.0.28: если `ctr run` создал
@@ -1954,3 +1954,16 @@ fail-closed. Raw output is
 These checks do not establish provider token expiry, abrupt daemon death, or
 end-to-end service/CLI revocation behavior; independent security review remains
 required.
+
+**P-04 broker process-death fault control, 2026-11-02.** A subprocess race test
+starts a broker in its own uniquely named mode-0700 directory, holds an
+upstream request open, kills only that broker process, verifies upstream
+cancellation, removes the owned stale socket, then starts a new broker on the
+same path and confirms a successful controlled request. Cleanup removes the
+owned test directory. Raw output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/security-broker-process-death.log`
+(SHA-256 `2ed1dcedc504a7f50e72f30249c372c011ea25cd2cd96e9ddac4f89be795ce1a`).
+Commit `8584df45c0e0109ac7c8e5f60498c61df9a06f4b` passed CI run
+[41424285663](https://github.com/KLORQ/sandboxes-daemon/actions/runs/41424285663),
+including race tests and strict lint. It is broker-process evidence only; full
+daemon termination and cleanup following host crash remain open.
