@@ -385,3 +385,10 @@ policy-check fix (single IPv4 destination; empty protocol defaults to TCP).
   or the service-secret proxy. Service API credentials remain opaque provider
   values. Treat
   these as open security/parity gaps, not accepted behavior.
+  A 2026-11-02 fuzz follow-up exercised the OAuth token error parser for 30
+  seconds (2,962,092 inputs) with no crash or unredacted provider details; exact
+  `invalid_grant`, transient-error and malformed UTF-8 seeds were included.
+  Raw evidence identity/hash is in PLAN.md. Daemon commit
+  `99ee1ef56017de2258dececc5463a7aed5190086` is pushed to PR #29 and its CI is
+  pending. This is parser robustness evidence; provider integration and OAuth
+  account-flow wiring remain unverified.
