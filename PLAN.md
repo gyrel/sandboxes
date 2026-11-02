@@ -1870,10 +1870,30 @@ including build, race tests, vet, strict lint and govulncheck. CI artifact
 the helper, CycloneDX SBOM and checksum; helper SHA-256 is
 `7224ee5457d1784ae5c0b7f1a4748015ed41231f8fedea9110049a6b37ca2141`. It is
 archived under `/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-ci-1b9998c/`.
-A repeat of the tagged live test with the local candidate stopped before VM
-creation because the public registry returned HTTP 429 while pulling Alpine. Raw output
-is `/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-reviewed-candidate.log`
-(SHA-256 `d2a52b3b9dcbb5abe9ccc589b24958eeec2b10ceabf19e3e787193e9aa22885d`).
-The 19.68-second pass above remains evidence for the same valid-address
-connection path; the final bounds/EINTR edit is CI-validated, while its exact
-helper artifact still needs an owned-VM run after registry access is available.
+A repeat of the tagged live test with the local candidate first stopped before
+VM creation because the default public registry returned HTTP 429 while pulling
+Alpine. The exact helper artifact from the successful CI run was then tested
+against the same owned VM fixture using `mirror.gcr.io/library/alpine:3.22`;
+the full test passed in 15.92 seconds. This validates the final bounds/EINTR
+build from commit `1b9998c` as well as its CI artifact. Raw output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-ci-artifact.log`
+(SHA-256 `d906f7827bc3ef92ac1bc1ce02230a35e26d1884a7825cfe73dc8c4a3d7fc8b3`);
+the exact helper binary SHA-256 is
+`7224ee5457d1784ae5c0b7f1a4748015ed41231f8fedea9110049a6b37ca2141`.
+The live acceptance now also holds an upstream request open, stops the broker,
+asserts cancellation reached the controlled upstream and guest request, restarts
+with a rotated token, and confirms service recovery. The expanded test first
+passed in 15.76 seconds using the previous CI helper artifact. Test-only commit
+`1d4e79b663ddf59bd233e250fa2e73c8525756e8` passed CI run
+[41393144872](https://github.com/KLORQ/sandboxes-daemon/actions/runs/41393144872).
+That run uploaded artifact
+`sandboxes-daemon-assets-c6b3bda9cb1a57d31e5a9478df1d3b243ccb8b94` with helper
+SHA-256 `88717c37c429681056df83ece7c1e3ce85c7e564ec9d4111203ad4fc218c8a2a`;
+the artifact is archived under
+`/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-ci-1d4e79b/`. The expanded
+live test was repeated on the exact helper artifact and passed in 15.99 seconds;
+the fixture observed three successful controlled requests. Raw output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-ci-1d4e79b.log`
+(SHA-256 `3cdcd78fa305d34efba8a3ab9caf430cee75953ab8654ff84341358b2146d445`).
+It does not cover abrupt daemon/helper process death, expired or revoked
+credentials, or CLI/keychain integration.
