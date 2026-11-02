@@ -1908,4 +1908,24 @@ is `/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-final-ci.
 (SHA-256 `5482cf0bcdfb4c024fae0c2377a49f65169d9e289c3a13c93bef304dfb1b901c`).
 It covers broker shutdown during an in-flight request and guest helper
 termination, but not abrupt daemon process death, cleanup after host process
-crash, expired or revoked credentials, or CLI/keychain integration.
+crash, expired or revoked credentials, or daemon/CLI service-layer integration.
+
+**Native keychain adapter acceptance, 2026-11-02.** A tagged macOS-only test
+used `servicesecrets.NativeVault` with an isolated random sandbox-scoped account
+and synthetic value; read-after-write matched and the test cleanup deleted the
+owned item. It passed in 0.12 seconds. Raw output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/keychain-native-roundtrip.log`
+(SHA-256 `06dcae515982fc1d1229a3e6a7432762a71ad323967c209a398c24ce3a36378a`).
+The test is commit `8a8869614f8890fb0d0310f4d7ead2ab5e001ffb` on daemon PR #29,
+which passed CI run
+[41393921125](https://github.com/KLORQ/sandboxes-daemon/actions/runs/41393921125).
+Its helper artifact `sandboxes-daemon-assets-f7bcc2d6e6d8e2856c99b670691306a5a3a53a36`
+is archived at `/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-ci-8a88696/`
+with helper SHA-256
+`5f92f8431677ce1aeba6bede71b3e062fa04bcf0868745a64934402aa8040ea7`. The
+expanded owned-VM acceptance passed against that exact CI helper in 12.44
+seconds; raw output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-current-ci.log`
+(SHA-256 `50d3dfc0cc2f6178c65bbad4bfe066fb1d128ac624d44c62ef0b57f19f7691ee`).
+This validates the native keychain adapter in isolation plus backend live
+acceptance, not the daemon Create/Start/Exec or CLI path end to end.
