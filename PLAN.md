@@ -1895,5 +1895,17 @@ live test was repeated on the exact helper artifact and passed in 15.99 seconds;
 the fixture observed three successful controlled requests. Raw output is
 `/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-ci-1d4e79b.log`
 (SHA-256 `3cdcd78fa305d34efba8a3ab9caf430cee75953ab8654ff84341358b2146d445`).
-It does not cover abrupt daemon/helper process death, expired or revoked
-credentials, or CLI/keychain integration.
+The same live fixture additionally terminated the guest helper while the broker
+was available; the guest request failed closed and the upstream call count did
+not increase. Test commit `024c7c015295b3bef5d3a9285400e907307d96cc` passed CI
+run [41393501949](https://github.com/KLORQ/sandboxes-daemon/actions/runs/41393501949).
+Its artifact `sandboxes-daemon-assets-01661b9745dfecf0bfdc8c7726240807062d2057`
+is archived under `/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-ci-024c7c0/`;
+the helper SHA-256 is
+`2b365634bb8688e03491cd71eef2e5303e316e6064dca097bca7de6f4381decc`. The full
+expanded acceptance passed on this exact CI helper in 12.46 seconds; raw output
+is `/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-final-ci.log`
+(SHA-256 `5482cf0bcdfb4c024fae0c2377a49f65169d9e289c3a13c93bef304dfb1b901c`).
+It covers broker shutdown during an in-flight request and guest helper
+termination, but not abrupt daemon process death, cleanup after host process
+crash, expired or revoked credentials, or CLI/keychain integration.
