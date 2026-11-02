@@ -379,5 +379,6 @@ policy-check fix (single IPv4 destination; empty protocol defaults to TCP).
   security or formal PR review. Runtime parity remains partial: one service per
   sandbox; `/bin/sh` required; HTTP method/path/query scopes, total response-size
   cap, request audit and OAuth refresh are absent. Host OS crash cleanup,
-  provider token expiry and production DNS/TLS egress are unverified. Treat
+  OAuth account token expiry/refresh and production DNS/TLS egress are
+  unverified. Service API credentials remain opaque provider values. Treat
   these as open security/parity gaps, not accepted behavior.
