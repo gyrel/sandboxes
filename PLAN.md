@@ -41,7 +41,7 @@
 | Docker Engine в Klorq guest | implemented (security review open) | Docker 29.9.2, overlayfs on a 10 GiB ext4 `/var/lib/docker`; auto label profile and capability set documented in §16.4; live `docker run hello-world`; independent security review remains open. |
 | Registry pulls/auth в microVM | absent/blocked | host-side credential exchange primitives exist but have no guest/network integration; gateway rejects unsupported domain rules; private pulls unsupported, registry DNS under default-deny unproven |
 | Docker baseline | observed pass | 29.7.2 overlayfs; pull/run/build/compose; no host socket |
-| Secrets | partial; P-04 implementation in review prep | released daemon remains host-keychain-only/fail-closed; feature branches add per-VM proxy start-path and env contract; local CI-equivalent checks pass, while owned-VM acceptance, independent security review, remote CI/review and release remain pending |
+| Secrets | partial; P-04 backend live acceptance passed on feature branches | released daemon remains fail-closed; isolated owned-VM test passed controlled request, cross-VM denial, broker loss/restart and token rotation; daemon/CLI service-layer fault acceptance, independent security review, formal PR review and release remain pending |
 | Install and account sign-in | partial | Docker distributes an installable macOS package; `ksbx login` supports Docker device OAuth and validated `--username`/`--password-stdin` PAT login, with `ksbx logout` handling owned local credentials. Klorq has a local workspace dev bundle, but no released installer; live Docker authorization/browser parity is unverified. |
 | OAuth/MCP/clone/templates/kits/env/agents/TUI | absent | план ниже |
 | L7/IPv6/DNS/TLS/QUIC bypass | absent | security gate open |
@@ -1814,7 +1814,7 @@ network policy; host DNS обязан разрешать только публи
 hostname verification. HTTP method/path/query scopes пока не ограничиваются; request body имеет лимит 64 MiB, response body общего size cap не имеет, отдельный audit log отсутствует. CLI передаёт proxy reference для подготовки канала,
 daemon удаляет его до runtime env и на exec подставляет placeholder + provider
 base URL. Начальная реализация ограничивает sandbox одним service и образами с
-`/bin/sh`; runtime/daemon/CLI изменения и тесты написаны, прошли `make check/test/lint/vuln` в `GOWORK=off`, runtime fuzz smoke 30s и Linux ARM64 helper cross-build; live owned-VM acceptance, cross-VM negative test, remote CI/review и independent review ещё не сделаны. Пока эти gates не пройдены, parity остаётся partial, не pass.
+`/bin/sh`; runtime/daemon/CLI изменения и тесты написаны, прошли `make check/test/lint/vuln` в `GOWORK=off`, runtime fuzz smoke 30s и Linux ARM64 helper cross-build. Backend live acceptance и cross-VM deny позже прошли на owned VM (см. § P-04 backend live acceptance); daemon keychain/CLI integration, kill/in-flight fault matrix, remote CI для новых исправлений и independent/formal review остаются незакрыты. Parity остаётся partial.
 
 **Create failure cleanup, 2026-11-02.** runtime v0.0.17
 (PR KLORQ/sandboxes-runtime#17) и daemon v0.0.28: если `ctr run` создал
@@ -1830,6 +1830,50 @@ flow deny, а не детекцией протокола. Gateway restart теп
 sandbox в `stopped`, а не восстанавливает сеть без restart. Не sbx parity
 claim.
 
-**P-04 release preparation evidence, 2026-11-02.** Runtime PR [#20](https://github.com/KLORQ/sandboxes-runtime/pull/20), daemon PR [#29](https://github.com/KLORQ/sandboxes-daemon/pull/29), and CLI PR [#34](https://github.com/KLORQ/sandboxes-cli/pull/34) are open. Required CI passed on all three current PR heads after adding the pinned CycloneDX SBOM generation and artifact upload steps: runtime #20, daemon #29, and CLI #34. Each run uploaded its SBOM artifact. `GOWORK=off go mod tidy` left all three module manifests unchanged; `go list -m all` completed. CycloneDX module SBOMs and hashes are preserved under `/private/tmp/ksbx-P04-evidence-20261102-0146/manifest.json`. License check passed runtime and CLI; daemon `go-licenses` cannot classify `modernc.org/mathutil` because its cached module omits a recognized license file, but daemon `NOTICE` contains the BSD-3-Clause text and the generated CycloneDX SBOM identifies it as BSD-3-Clause. `govulncheck` found no reachable vulnerabilities; it reported two existing module vulnerabilities with no affected call paths. Daemon CI is now extended to publish the statically built Linux ARM64 helper and SHA-256 with the SBOM; that workflow change awaits a fresh run. User reviewed and accepted the implementation in chat, but all three PRs are authored by the same GitHub account, so a formal GitHub approval cannot be recorded on them by that author. Live acceptance and independent security review remain open; no module was merged or tagged.
+**P-04 release preparation evidence, 2026-11-02.** Runtime PR [#20](https://github.com/KLORQ/sandboxes-runtime/pull/20), daemon PR [#29](https://github.com/KLORQ/sandboxes-daemon/pull/29), and CLI PR [#34](https://github.com/KLORQ/sandboxes-cli/pull/34) are open. Required CI passed on the then-current heads after adding pinned CycloneDX SBOM generation and artifact uploads. `GOWORK=off go mod tidy` left all module manifests unchanged; `go list -m all` completed. CycloneDX module SBOMs and hashes are under `/private/tmp/ksbx-P04-evidence-20261102-0146/manifest.json`. License checks passed runtime and CLI; daemon `go-licenses` cannot classify `modernc.org/mathutil` because its cached module omits a recognized license file, but daemon `NOTICE` contains BSD-3-Clause and the CycloneDX SBOM reports BSD-3-Clause. `govulncheck` found no reachable vulnerabilities and reported two existing vulnerabilities with no affected call paths. User reviewed and accepted the implementation in chat, but all PRs are authored by the same GitHub account, so formal GitHub approvals remain unavailable from that author. Later helper/vsock fixes require fresh remote CI and an updated helper artifact; daemon/CLI service-level acceptance and independent security review remain open. No module was merged or tagged.
 
-**P-04 daemon asset CI, 2026-11-02.** Daemon PR head `57f0ca9e03510730c6e441f29145f728d3d4282a` passed CI run [41389237906](https://github.com/KLORQ/sandboxes-daemon/actions/runs/41389237906). Artifact `sandboxes-daemon-assets-c50cba22a26adb24e8aefd03833ce4de3f3d0748` contains CycloneDX SBOM, statically linked Linux ARM64 `klorq-proxy-helper`, and SHA-256 sidecar. Helper SHA-256 is `02802b16b12bae2990b07fca621850d8b237c28ca1401b087061594a438853c5`; archived under `/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-ci-57f0ca9/`. This is a CI artifact, not a signed release asset. Runtime/daemon/CLI PRs remain open and unmerged; live acceptance, cross-VM deny, kill/restart fault acceptance, independent security review, and formal GitHub review remain release blockers.
+**P-04 daemon asset CI, 2026-11-02.** Daemon PR head `57f0ca9e03510730c6e441f29145f728d3d4282a` passed CI run [41389237906](https://github.com/KLORQ/sandboxes-daemon/actions/runs/41389237906). Artifact `sandboxes-daemon-assets-c50cba22a26adb24e8aefd03833ce4de3f3d0748` contains CycloneDX SBOM, statically linked Linux ARM64 `klorq-proxy-helper`, and SHA-256 sidecar. Its helper SHA-256 is `02802b16b12bae2990b07fca621850d8b237c28ca1401b087061594a438853c5`; archived under `/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-ci-57f0ca9/`. This artifact predates helper bind/vsock fixes and is not a signed release asset. Fresh remote CI must publish the helper matching the reviewed daemon commit. Daemon/CLI service-layer and fault acceptance, independent security review, and formal GitHub review remain release blockers.
+
+**P-04 backend live acceptance, 2026-11-02 (PASS on feature branch).** Helper
+regression testing found two defects: `http.Server` omitted `Addr` and listened
+on wildcard port 80; Go `net.FileConn` rejected AF_VSOCK with
+`address family not supported`. The helper now binds the configured guest
+loopback address and wraps the nonblocking vsock descriptor as a pollable
+`net.Conn`; connect waits honor request cancellation. Regression tests cover
+the bind address and connection wrapper. On macOS 27 ARM64, the isolated owned
+VM acceptance completed in 19.68 seconds: VM A received the controlled
+authenticated response, VM B without a broker grant was denied, stopping the
+broker failed closed, restarting it with a rotated token restored VM A access,
+and the fixture saw exactly two successful requests. The synthetic secret was
+absent from guest environment and scanned owned host state; cleanup passed.
+Raw output is `/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-restart.log`
+(SHA-256 `4ff01b9a7973120120f6bfe0d7b1528634eafead007a14525878e36f5ef03f2b`);
+helper SHA-256 `100c69a7e1e1fb24a6fd8aba378e3ea312dccab11addcc0478c68f89f938d392`.
+The test exercised runtime backend + real VM/vsock + host broker against a
+controlled loopback fixture, with a test-only egress dial override; it does not
+validate daemon keychain/CLI flow or production DNS/TLS egress. The earlier
+diagnostic13/14 failed runs are superseded; diagnostic15’s 6-minute run is
+invalid as acceptance because it allowed the global context expiry to count as
+denial. P-04 remains partial: daemon/CLI service-layer fault acceptance,
+independent security review and formal PR review are still gates. Do not
+merge/tag/release until the remaining gates pass.
+
+After the passing run, the helper added CID/fd bounds checks and treats
+interrupted nonblocking connect as an in-progress connection. Fresh race tests,
+vet, strict lint, govulncheck and Linux ARM64 cross-build pass on that source;
+local candidate SHA-256 is
+`df7f2a1b5880161d3eb848d68a8fa059103457d930f4bfa51327c03fc12bace2`. Commit
+`1b9998c79b3c318feb9229ed5a37db511224469a` is pushed to daemon PR #29 and
+passed CI run [41392548440](https://github.com/KLORQ/sandboxes-daemon/actions/runs/41392548440),
+including build, race tests, vet, strict lint and govulncheck. CI artifact
+`sandboxes-daemon-assets-f657d0c2bf36586c12bfdc2e7f47a3fb089b121d` includes
+the helper, CycloneDX SBOM and checksum; helper SHA-256 is
+`7224ee5457d1784ae5c0b7f1a4748015ed41231f8fedea9110049a6b37ca2141`. It is
+archived under `/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-ci-1b9998c/`.
+A repeat of the tagged live test with the local candidate stopped before VM
+creation because the public registry returned HTTP 429 while pulling Alpine. Raw output
+is `/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-reviewed-candidate.log`
+(SHA-256 `d2a52b3b9dcbb5abe9ccc589b24958eeec2b10ceabf19e3e787193e9aa22885d`).
+The 19.68-second pass above remains evidence for the same valid-address
+connection path; the final bounds/EINTR edit is CI-validated, while its exact
+helper artifact still needs an owned-VM run after registry access is available.
