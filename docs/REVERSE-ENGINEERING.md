@@ -389,6 +389,6 @@ policy-check fix (single IPv4 destination; empty protocol defaults to TCP).
   seconds (2,962,092 inputs) with no crash or unredacted provider details; exact
   `invalid_grant`, transient-error and malformed UTF-8 seeds were included.
   Raw evidence identity/hash is in PLAN.md. Daemon commit
-  `99ee1ef56017de2258dececc5463a7aed5190086` is pushed to PR #29 and its CI is
-  pending. This is parser robustness evidence; provider integration and OAuth
-  account-flow wiring remain unverified.
+  `99ee1ef56017de2258dececc5463a7aed5190086` is pushed to PR #29; CI run
+  41442694629 passed. This is parser robustness evidence; provider integration
+  and OAuth account-flow wiring remain unverified.
