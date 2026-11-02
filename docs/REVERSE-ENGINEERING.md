@@ -368,6 +368,12 @@ policy-check fix (single IPv4 destination; empty protocol defaults to TCP).
   no guest injection in the released build, so this is storage parity, not D4
   runtime parity. Branches `feature/P-04-enable-secret-proxy` (daemon),
   `feature/P-04-mount-proxy-helper` (runtime), and
-  `feature/P-04-enable-secret-proxy-cli` (CLI) implement the host-backed path;
-  the local CI-equivalent verification run passed; runtime parity remains
-  unproven until owned-VM acceptance and independent security review pass.
+  `feature/P-04-enable-secret-proxy-cli` (CLI) implement the host-backed path.
+  PR #20/#29/#34 have green CI; daemon run 41389237906 also published the
+  static Linux ARM64 helper, SHA-256 and CycloneDX SBOM artifact. These PRs are
+  not merged or released. Runtime parity remains unproven until required PR
+  review, owned-VM/cross-VM acceptance and independent security review pass.
+  Feature limitations: one service per sandbox; `/bin/sh` required; HTTP
+  method/path/query scopes, total response-size cap, request audit and OAuth
+  refresh are absent. Treat these as open security/parity gaps, not accepted
+  behavior.
