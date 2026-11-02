@@ -43,14 +43,14 @@ Controls:
 
 Residual risks:
 
-- `${proxy:service}` is fail-closed: the host proxy exists and its header
-  injection is unit-tested, but the pinned guest network has no reliable
-  guest-to-host route for arbitrary loopback listeners;
+- the 2026-11-01 baseline had no validated guest-to-host proxy route; the
+  2026-11-02 P-04 follow-up now validates a per-sandbox Unix/vsock channel on
+  owned VMs, with cross-VM denial and fail-closed controls;
 - explicit `${secret:service}` env injection exposes the value to the target
-  guest process (and guest root can read `/proc/<pid>/environ`); this remains
-  the only working D4 injection path;
-- the proxy, when transport is added, must pin guest identity and audit each
-  request;
+  guest process (and guest root can read `/proc/<pid>/environ`); this remains a
+  separate explicit path with a weaker guarantee than `${proxy:service}`;
+- the broker guest identity/vsock boundary still needs independent review;
+  per-request audit and HTTP method/path policy are not implemented;
 - Go strings cannot be reliably zeroized; `clear` is best effort;
 - no OAuth service secrets, `--ref`/`--command`, or revocation audit;
 - no independent review of the keychain/ACL boundary.
@@ -61,7 +61,11 @@ The feature branches now validate the host-backed `${proxy:service}` channel on
 an owned macOS ARM64 VM. Evidence covers controlled upstream access, cross-VM
 denial, credential revoke, broker shutdown, daemon SIGKILL, and loss/restart of
 the owned containerd process group with persistent-state recovery. Details,
-artifact identities and raw evidence hashes are in `PLAN.md` under P-04.
+artifact identities and raw evidence hashes are in `PLAN.md` under P-04. Synthetic
+resolver controls cover public-IP pinning, mixed/private DNS deny, resolver
+failure and TLS hostname verification. Synthetic OAuth controls cover expiry,
+persisted rotation, `invalid_grant` cleanup, transient-failure retention and
+response redaction.
 
 Current residuals:
 
@@ -72,8 +76,8 @@ Current residuals:
   absent;
 - service API credentials are opaque provider values; OAuth account token
   expiry/refresh is not wired into this service-secret proxy;
-- OS/power crash consistency, production DNS/TLS egress, and cross-platform
-  behavior remain unverified;
+- OS/power crash consistency, production DNS/TLS egress, real-provider OAuth
+  behavior, and cross-platform behavior remain unverified;
 - no independent security sign-off or formal PR review has been obtained.
 
 The tests do not change this document's internal-review-only status or close the

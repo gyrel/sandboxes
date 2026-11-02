@@ -369,7 +369,7 @@ policy-check fix (single IPv4 destination; empty protocol defaults to TCP).
   runtime parity. Branches `feature/P-04-enable-secret-proxy` (daemon),
   `feature/P-04-mount-proxy-helper` (runtime), and
   `feature/P-04-enable-secret-proxy-cli` (CLI) implement the host-backed path.
-  PR #20/#29/#34 have green CI on current feature heads; daemon run 41431114131
+  PR #20/#29/#34 have green CI on current feature heads; daemon run 41441148651
   and CLI run 41440017718 include the latest acceptance/harness changes. Owned
   macOS VM acceptance now covers broker/backend, daemon service and CLI flows,
   cross-VM denial, credential revoke, broker loss, full daemon SIGKILL, and owned
@@ -380,5 +380,8 @@ policy-check fix (single IPv4 destination; empty protocol defaults to TCP).
   sandbox; `/bin/sh` required; HTTP method/path/query scopes, total response-size
   cap, request audit and OAuth refresh are absent. Host OS crash cleanup,
   OAuth account token expiry/refresh and production DNS/TLS egress are
-  unverified. Service API credentials remain opaque provider values. Treat
+  unverified. Synthetic DNS pinning/TLS hostname controls pass; synthetic
+  OAuth expiry/rotation/error controls pass but are not wired into account CLI
+  or the service-secret proxy. Service API credentials remain opaque provider
+  values. Treat
   these as open security/parity gaps, not accepted behavior.
