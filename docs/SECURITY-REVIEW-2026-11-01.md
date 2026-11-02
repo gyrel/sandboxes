@@ -55,6 +55,30 @@ Residual risks:
 - no OAuth service secrets, `--ref`/`--command`, or revocation audit;
 - no independent review of the keychain/ACL boundary.
 
+## P-04 follow-up, 2026-11-02
+
+The feature branches now validate the host-backed `${proxy:service}` channel on
+an owned macOS ARM64 VM. Evidence covers controlled upstream access, cross-VM
+denial, credential revoke, broker shutdown, daemon SIGKILL, and loss/restart of
+the owned containerd process group with persistent-state recovery. Details,
+artifact identities and raw evidence hashes are in `PLAN.md` under P-04.
+
+Current residuals:
+
+- the host broker uses a per-sandbox Unix socket and per-sandbox token; cross-VM
+  deny and fail-closed behavior have live controls, while an independent review
+  of the guest identity and vsock boundary remains required;
+- HTTP method/path/query scopes, response-size limits and per-request audit are
+  absent;
+- service API credentials are opaque provider values; OAuth account token
+  expiry/refresh is not wired into this service-secret proxy;
+- OS/power crash consistency, production DNS/TLS egress, and cross-platform
+  behavior remain unverified;
+- no independent security sign-off or formal PR review has been obtained.
+
+The tests do not change this document's internal-review-only status or close the
+M7 gate.
+
 ## Domain-aware gateway
 
 Controls:
