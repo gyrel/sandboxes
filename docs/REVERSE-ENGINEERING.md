@@ -370,10 +370,11 @@ policy-check fix (single IPv4 destination; empty protocol defaults to TCP).
   `feature/P-04-mount-proxy-helper` (runtime), and
   `feature/P-04-enable-secret-proxy-cli` (CLI) implement the host-backed path.
   PR #20/#29/#34 have green CI on current feature heads; daemon run 41431114131
-  and CLI run 41433449034 include the latest acceptance/harness changes. Owned
+  and CLI run 41440017718 include the latest acceptance/harness changes. Owned
   macOS VM acceptance now covers broker/backend, daemon service and CLI flows,
-  cross-VM denial, credential revoke, broker loss and full daemon SIGKILL with
-  fail-closed behavior and recovery. Raw identities, hashes and limits are in
+  cross-VM denial, credential revoke, broker loss, full daemon SIGKILL, and owned
+  containerd process-group loss with fail-closed behavior and persistent-state
+  recovery. This does not simulate OS/power loss. Raw identities, hashes and limits are in
   PLAN.md. These PRs are not merged or released, and there is no independent
   security or formal PR review. Runtime parity remains partial: one service per
   sandbox; `/bin/sh` required; HTTP method/path/query scopes, total response-size
