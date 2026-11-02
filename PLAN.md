@@ -1814,7 +1814,7 @@ network policy; host DNS обязан разрешать только публи
 hostname verification. HTTP method/path/query scopes пока не ограничиваются; request body имеет лимит 64 MiB, response body общего size cap не имеет, отдельный audit log отсутствует. CLI передаёт proxy reference для подготовки канала,
 daemon удаляет его до runtime env и на exec подставляет placeholder + provider
 base URL. Начальная реализация ограничивает sandbox одним service и образами с
-`/bin/sh`; runtime/daemon/CLI изменения и тесты написаны, прошли `make check/test/lint/vuln` в `GOWORK=off`, runtime fuzz smoke 30s и Linux ARM64 helper cross-build. Backend live acceptance и cross-VM deny позже прошли на owned VM; также подтверждены in-flight cancellation при broker stop и fail-closed после guest helper termination (см. § P-04 backend live acceptance). Abrupt daemon kill/host-crash cleanup, daemon keychain/CLI live integration, token expiry/revocation и independent/formal review остаются незакрыты. Parity остаётся partial.
+`/bin/sh`; runtime/daemon/CLI изменения и тесты написаны, прошли `make check/test/lint/vuln` в `GOWORK=off`, runtime fuzz smoke 30s и Linux ARM64 helper cross-build. Backend live acceptance и cross-VM deny позже прошли на owned VM; также подтверждены in-flight cancellation при broker stop и fail-closed после guest helper termination (см. § P-04 backend live acceptance). Отдельно протестированы нативный keychain round-trip и отмена in-flight запроса при credential revoke. Abrupt daemon kill/host-crash cleanup, daemon Create/Start/Exec + CLI integration, token expiry, full service-level revoke и independent/formal review остаются незакрыты. Parity остаётся partial.
 
 **Create failure cleanup, 2026-11-02.** runtime v0.0.17
 (PR KLORQ/sandboxes-runtime#17) и daemon v0.0.28: если `ctr run` создал
@@ -1908,7 +1908,7 @@ is `/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-final-ci.
 (SHA-256 `5482cf0bcdfb4c024fae0c2377a49f65169d9e289c3a13c93bef304dfb1b901c`).
 It covers broker shutdown during an in-flight request and guest helper
 termination, but not abrupt daemon process death, cleanup after host process
-crash, expired or revoked credentials, or daemon/CLI service-layer integration.
+crash, expired credentials, or daemon/CLI service-layer integration.
 
 **Native keychain adapter acceptance, 2026-11-02.** A tagged macOS-only test
 used `servicesecrets.NativeVault` with an isolated random sandbox-scoped account
@@ -1929,3 +1929,28 @@ seconds; raw output is
 (SHA-256 `50d3dfc0cc2f6178c65bbad4bfe066fb1d128ac624d44c62ef0b57f19f7691ee`).
 This validates the native keychain adapter in isolation plus backend live
 acceptance, not the daemon Create/Start/Exec or CLI path end to end.
+
+**P-04 broker security negative controls, 2026-11-02.** Added a controlled
+positive/negative race test for scoped credential revocation: the request first
+reaches the fixture, revoke cancels the in-flight upstream context and closes
+the guest-facing request, and a subsequent connection cannot reach upstream.
+Raw output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/security-revoke-inflight.log`
+(SHA-256 `f8c2873f4506219bfd1c650fde6f07169332923f57f056edb05c630f42cfdf34`).
+The authenticated forwarding test now also sends guest-controlled
+`Authorization` and `X-Api-Key`; the positive control confirms the upstream
+receives only the broker-injected Authorization and no guest API key. Raw
+output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/security-header-injection.log`
+(SHA-256 `41f4f3054afdea2ef3216b2649a2e262051c3986b9114a7add9282ebec0d6afc`).
+Commit `7bf1be529a0701cc36ecbda884ca586ed7a5c22a` passed CI run
+[41394604174](https://github.com/KLORQ/sandboxes-daemon/actions/runs/41394604174).
+The exact helper artifact `sandboxes-daemon-assets-e9f7956bd45f96aa22f25be836badb4cf94a7232`
+(SHA-256 `b646e10e5ada999cf4758e331bb5a7c44c8a97a8a3b8f9941b732c9477d42295`)
+was re-tested on the owned VM; broker stop/revoke and guest-helper loss remained
+fail-closed. Raw output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-security-ci.log`
+(SHA-256 `a15291e1cbaa3da9950fe99a874efd85a837de4217294b8926264c7dfa3b08eb`).
+These checks do not establish provider token expiry, abrupt daemon death, or
+end-to-end service/CLI revocation behavior; independent security review remains
+required.
