@@ -35,10 +35,10 @@ sandbox, поэтому не подходит.
 
 1. **Отдельный vsock порт на sandbox**: текущая интеграция использует порт
    1027; порт 1027 и Unix socket из `/tmp/kp-<hash>/p.sock` передаются
-   patched shim аннотацией `io.klorq.proxy`. Поскольку каждая VM имеет
+   patched shim аннотацией `io.lickren.proxy`. Поскольку каждая VM имеет
    отдельное отображение, порт может повторяться между VM.
-2. **Guest helper** `klorq-proxy-helper` — статический Linux ARM64 Go binary,
-   монтируется read-only в `/tmp/klorq-proxy-helper`. Runtime запускает его
+2. **Guest helper** `lickren-proxy-helper` — статический Linux ARM64 Go binary,
+   монтируется read-only в `/tmp/lickren-proxy-helper`. Runtime запускает его
    shell supervisor через `/bin/sh`; helper слушает `127.0.0.1:3128`,
    принимает HTTP API requests (CONNECT запрещён) и туннелирует их в host
    CID 2, port 1027. Образы без `/bin/sh` не поддерживаются.

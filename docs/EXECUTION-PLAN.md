@@ -1,13 +1,17 @@
-# Единый план исполнения: полный функциональный клон Docker Sandboxes
+# Единый план исполнения: доделать клон Docker Sandboxes
 
-Дата: 2026-11-01. Baseline: Docker `sbx v0.50.1` (`ddb0268d…`), macOS 27 ARM64.
-Команда Klorq — `qsbx`. Документ заменяет прежние `PARITY-REMAINING-PLAN.md` и
-`D6-GPT-MULTILAYER-FIX.md`; выполненные в них этапы повторно не реализовывать.
+Дата обновления: **2026-11-03** (полный рескан репозиториев, тегов, PR и кода).
+Baseline: Docker `sbx v0.50.1` (`ddb0268d…`), macOS 27 ARM64. Продукт — Lickren,
+canonical CLI — **`lsbx`**, организация `lickren`, Go namespace `github.com/lickren/*`.
 
-Это задание для агента-исполнителя, а не заявление о готовности. Источники фактов:
-`PARITY.md`, `docs/REVERSE-ENGINEERING.md`, `docs/PARITY-BATCH-2026-11-01.md`,
-`docs/SECURITY-REVIEW-2026-11-01.md`. При расхождении с более старыми разделами
-`PLAN.md` приоритет у свежих released-фактов и этого плана.
+Документ остаётся единым заданием для агента-исполнителя и заменяет прежние
+`PARITY-REMAINING-PLAN.md` и `D6-GPT-MULTILAYER-FIX.md`; выполненные этапы повторно
+не реализовывать. При расхождении со старыми снапшотами статусов в `PLAN.md`
+(§2, §5, §16, шапка) приоритет у проверенных released-фактов и этого плана.
+Источники фактов: `PARITY.md`, `docs/REVERSE-ENGINEERING.md`,
+`docs/PARITY-BATCH-2026-11-01.md`, `docs/SECURITY-REVIEW-2026-11-01.md`,
+`docs/HANDOFF-2026-11-02.md`, `docs/ADR-0001-http-policy-proxy.md`,
+`docs/ADR-0002-vsock-proxy-channel.md`.
 
 ## 1. Цель и критерий завершения
 
@@ -18,8 +22,9 @@ Sandboxes без копирования проприетарного кода и
 
 Продукт считается полным клоном только когда:
 
-1. Все строки P-01…P-39 имеют `implementation=implemented` и `validation=pass`,
-   либо явно одобренное владельцем исключение с security-обоснованием.
+1. Все строки P-01…P-39 и ID L/C/GOV/AUD/CLD/API/AG/KIT/X имеют
+   `implementation=implemented` и `validation=pass`, либо явно одобренное
+   владельцем исключение с security-обоснованием.
 2. Local command matrix и сценарии из RE §3–11 проходят side-by-side на macOS;
    Linux и Windows имеют собственные platform evidence.
 3. Cloud/governance проверены в отдельном выделенном tenant; local evidence их
@@ -29,28 +34,93 @@ Sandboxes без копирования проприетарного кода и
 5. Пройдены M7: воспроизводимые и подписанные релизы, SBOM/NOTICE, upgrade/
    rollback, полный fault matrix и независимый security review.
 
-Kimi и DeepSeek Harness (`dsh`) — расширения Klorq сверх sbx. Они не заменяют
-11 обязательных встроенных агентов baseline.
+Kimi и DeepSeek Harness (`dsh`) — расширения Lickren сверх sbx. Они не заменяют
+11 обязательных встроенных агентов baseline: claude, codex, copilot, cursor,
+devin, docker-agent, droid, gemini, kiro, opencode, shell.
 
-## 2. Что уже сделано — не дублировать
+## 2. Проверенное состояние на 2026-11-03
 
-Released baseline последнего batch: API v0.0.9, core v0.0.8, gateway v0.0.6,
-runtime v0.0.13, SDK v0.0.10, daemon v0.0.23, CLI v0.0.30.
+Всё ниже проверено напрямую (теги, `go.mod` на тегах, слитые PR, код CLI/daemon),
+не по устаревшим заметкам.
 
-- Lifecycle, exec/PTY basics, cp, workspaces и RO-файл, run reuse, env persistence.
-- Loopback TCP/UDP ports, IPv4/IPv6 host-side schema, publish/unpublish.
-- Host-derived resources, nested Docker Engine с ext4/overlayfs, без host socket.
-- Профили network policy, global/sandbox domain rules, DNS-bound egress, rich
-  policy output, workspace `--deny-write`, settings.
-- Host-keychain service/registry secrets, import/list/rm и exec-time
-  `${secret:service}`. Это не завершённый proxy broker.
-- `kimi`/`codex` available; остальные официальные agent images — preview;
-  `dsh` UI на loopback; local kits и host-side git seed.
-- `attach`, `settings`, `kit`, `daemon status`, `template ls/inspect`, `reset`.
-- Nerdbox threshold patch 8→128: 9/13/19 слоёв прошли. Для 27+ слоёв решения
-  нет: raw virtio letters исчерпываются; GPT path всё ещё не исправлен.
-- Unit/race/vet/lint/govulncheck, SBOM и внутренний review выполнены. Внутренний
-  review не является независимым security sign-off.
+Инфраструктура и релизы:
+
+- Организация `lickren`, все 8 репозиториев public, namespace
+  `github.com/lickren/*` в module paths (проверено на тегах). CLI binary `lsbx`.
+- **Открытых PR нет**: релизный поезд 2026-11-03 слит до конца, включая
+  device-login API (API #9), P-04 service proxy (runtime #18–#20, #22; daemon
+  #27, #29; CLI #34), security-фиксы IPv6 special ranges (daemon #32) и Docker
+  volume link validation (daemon #33), Windows host-слой (gateway #12/#14,
+  SDK #9/#11, daemon #31, CLI #37), rename в `lsbx` (CLI #38), WHPX transport
+  scaffold (runtime #22).
+- Последние теги: API `v0.0.13`, core `v0.0.10`, gateway `v0.0.12`, runtime
+  `v0.0.21`, SDK `v0.0.13`, daemon `v0.0.30`, CLI `v0.0.33`, guest `v0.0.4`.
+- CI каждого модуля: gofmt/vet/race/strict lint/govulncheck/fuzz/SBOM
+  (CycloneDX); branch protection активна.
+
+Что уже работает (released + live-evidence, не дублировать):
+
+- Lifecycle `create/ls/get/start/stop/rm/wait/prune/reset`, `run` (reuse/prompt,
+  `--new`, `--detach`, `--rm`, sizing), `attach`, `exec` (env/env-file/user/
+  workdir/PTY/resize/signals/125/126/127), `cp` (files/dirs/`-L`, sanitize
+  contract), workspaces (RW/RO/RO-файл/mountless, persistence).
+- Ports: loopback IPv4/IPv6, tcp/udp и 4/6-варианты, ephemeral, publish/
+  unpublish, stop/start persistence. Public bind — fail-closed (ждёт решения).
+- Policy v2: global+sandbox, домены/wildcards/globs, IPv4 CIDR/port, deny-wins,
+  revision reload, `policy init/profile/check` через gateway-consistent RPC,
+  workspace `--deny-write` (RO submounts), rich JSON/YAML, IP-literal → /32.
+- Egress enforcement: DNS-bound (строгий upstream, TTL, CNAME-цепочки, rebind),
+  SNI-bound TLS authorization, DoT/853 и UDP/443 denied, malformed ClientHello
+  fail-closed, audit с rule ID. Guest — IPv4-only; IPv6-правила отклоняются
+  схемой; ECH отклоняется (live-теста не было).
+- Ресурсы: host-derived defaults (CPU=logical, memory=50%, clamp) + overrides.
+- **Guest Docker Engine (D6, opt-in)**: `--docker` privileged profile
+  (CAP_SYS_ADMIN/NET_ADMIN/NET_RAW), ext4 `/var/lib/docker` volume (10 GiB
+  default, label auto-detect, dockerd restart на start, volume delete), overlayfs;
+  historical released-tag E2E: `docker info`, `docker run hello-world`,
+  stop/start. Broad rootfs cgroup-patch удалён и не возвращается без ADR.
+- **Service secrets broker (P-04)**: per-VM vsock channel (ADR-0002), guest
+  helper, host broker с keychain credential, `${secret:service}` env и
+  `${proxy:service}` placeholder-режим, scopes (host-only/all-sandboxes/named),
+  revoke, restart recovery; macOS live acceptance 2026-11-03 (CLI lifecycle).
+  Ограничения: один service на sandbox, helper требует `/bin/sh`, production
+  DNS/TLS egress не проверялся (test-only dial override).
+- Docker account: `login` (device OAuth + one-time-code handoff + браузер,
+  `--username/--password-stdin` PAT), `logout` (revoke + scoped cleanup),
+  `login --status`. Registry credentials — отдельная surface.
+- TUI: read-only dashboard (tcell v3, брендинг), `template ls/inspect`,
+  `kit ls/inspect` + `--kit FILE` (локальные kits, host-side git seeds),
+  `daemon status/start/stop/restart/log-level`, `settings ls/get/set/
+  unset` (малая матрица ключей), `secret set/ls/rm/import`, `agents`,
+  `diagnose` (4 секции), `completion`, `version` (client/server).
+- Docs: билингвальный MkDocs `docs/site/` (не в git), повторяемая сборка
+  gvproxy/shim (same-host byte-identical), preflight pinned-source verifier.
+
+Явные `unsupported`-заглушки (exit ≠ 0 — это правильно, не парити-заглушки):
+`volume`, `env`, `mcp`, `move`, `ttl`, `setup`, `skills`; `template save/load/rm`;
+`kit` — только `ls/inspect` локальных FILE-kits. Settings валидирует единицы
+ключей против ~40 у sbx; `diagnose` — 4 секции против 17 проверок sbx.
+
+Windows: host-слой слит и fail-closed (named-pipe DACL gRPC, state locking,
+gateway Windows host, SDK pipe transport, CLI), WHPX/QEMU process owner +
+защищённый virtio-serial pipe — scaffold. **Windows ещё не поддерживается**:
+нет production `runtime.Backend`, guest-агента/control channel, workspace
+transport, disk/image lifecycle, daemon wiring, аутентификации пакетного канала
+QEMU; native Windows CI есть только у gateway; физический host acceptance не
+проводился.
+
+Linux: UTM Debian ARM64 VM создана, установка гостя не завершена; KVM-адаптер
+и platform evidence отсутствуют.
+
+Локальные незакоммиченные изменения (нужно закрыть в этапе 0): brand-polish во
+всех 8 модулях на `chore/lickren-brand` (LICENSE/NOTICE/README/settings); в
+план-репозитории — обновления `PLAN.md`/`PARITY.md`/docs, удаление `klorq/`,
+новые `docs/site/` и legacy-модуль `lickren/`.
+
+M7 не закрыт: independent security review, подписи/notarization/provenance для
+текущих артефактов (workflows готовы, пакеты не перепубликованы), clean-room
+kernel/rootfs, installer upgrade/rollback, платформенные suite, финальный
+side-by-side parity suite.
 
 ## 3. Обязательный протокол исполнителя
 
@@ -63,7 +133,7 @@ runtime v0.0.13, SDK v0.0.10, daemon v0.0.23, CLI v0.0.30.
    reproduction. Если baseline неизвестен — сначала research, не угадывать.
 3. Изменения контракта делать в порядке API → core/gateway/runtime → SDK →
    daemon → CLI. Не добавлять `replace`, `@latest`, циклы зависимостей.
-4. Сначала focused test, затем реализацию; deny-test обязан иметь positive
+4. Сначала focused test, затем реализацию; deny-тест обязан иметь positive
    control. Parser получает fuzz-target и regression seeds.
 5. Live VM только после явного разрешения пользователя. Использовать uniquely
    named owned resources, isolated state/workspace, synthetic credentials;
@@ -90,173 +160,143 @@ check. Для релизного E2E использовать только tagge
 
 ## 4. Остаток работ и порядок
 
-| Этап | Содержание | Закрывает | Блокер |
-|---|---|---|---|
-| 1 | Network policy и bypass matrix | P-02/P-03/P-21 | security design |
-| 2 | Service/registry proxy, OAuth, agent auth | P-04/P-38 | host identity + transport |
-| 3 | Registry pull/push в guest | P-04/P-06 | этапы 1–2 |
-| 4 | Агенты, models, skills, SSH/integrations | P-05/P-39 | этап 2 |
-| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | signatures/security |
-| 6 | MCP | P-39 | этапы 1–2 |
-| 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | API предыдущих этапов |
-| 8 | Runtime depth, 27+ layers, faults | P-06/M7 | новый GPT/merge design |
-| 9 | Cloud SDK/control plane | P-39/M8 | tenant/budget |
-| 10 | Governance/audit | M9 | org policy contract |
-| 11 | Platforms, installer, M7 | release | independent review |
+| Этап | Содержание | Закрывает | Статус | Блокер |
+|---|---|---|---|---|
+| 0 | Brand-polish, теги, актуализация ledger/документов | процесс | локальные правки не закоммичены | нет |
+| 1 | Network policy: MITM HTTP, IPv6, ECH/DoH, global FS rules, policy-команды | P-02/P-03/P-21 | partial | ADR-0001 implementation gate |
+| 2 | Секреты/OAuth: провайдер-адаптеры, `--ref/--command`, scopes/audit, fault matrix | P-04/P-38 | broker выпущен; остаток открыт | синтетические аккаунты, review |
+| 3 | Registry pull/push в guest через broker | P-04/P-06 | primitives готовы, интеграции нет | этап 2 |
+| 4 | Агенты (9 preview→available), models, skills, SSH | P-05/P-39 | 3 available, 9 preview | этап 2 (auth), лицензии |
+| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | частично (kit ls, template ls/inspect) | signatures/security |
+| 6 | MCP gateway | P-39 | absent | этапы 1–2 |
+| 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (7 заглушек, малые settings) | API предыдущих этапов |
+| 8 | Runtime depth: 27+ слоёв, fault matrix, durable journal | P-06/M7 | threshold=128 workaround | новый GPT/merge design |
+| 9 | Cloud control plane + TS SDK | P-39/M8 | absent | tenant/budget |
+| 10 | Governance/audit | M9 | absent | org policy contract |
+| 11 | Платформы (Linux KVM, Windows WHP), installer, M7 | release | Windows host-слой слит; остальное открыто | independent review, железо |
 
 После каждого этапа повторять side-by-side smoke и не переходить к cosmetic UX,
 пока предыдущий security-зависимый путь не закрыт.
 
----
+## Этап 0. Housekeeping: завершить brand-проход и привести документы к фактам
 
-## Этап 1. Network policy: полный enforcement
+Оценка: 1–2 дня. Это разблокирует честный подсчёт parity и чистые ветки.
 
-Статус 2026-11-02: SNI/DNS/TTL/rebind/DoT/QUIC и audit rule IDs выпущены и
-проверены live; CNAME-цепочка и malformed-ClientHello — live. HTTP
-method/path/Host требуют MITM-прокси: решение владельца — проектировать
-отдельно (ADR-0001), в текущем релизе fail-closed/unsupported. IPv6 в guest
-отсутствует, отклоняется на уровне схемы. «Закрытие» этапа = реализация
-фаз ADR-0001; без неё parity-пункт P-03/P-21 остаётся частичным.
+1. Во всех 8 модулях: закоммитить локальный brand-polish (LICENSE/NOTICE/
+   README/settings на `chore/lickren-brand`), прогнать `make test check lint
+   vuln` + `GOWORK=off go mod tidy -diff`, PR → merge → patch-теги в порядке
+   зависимостей (API → core/gateway/runtime/guest → SDK → daemon → CLI).
+2. План-репозиторий: закоммитить накопленные обновления `PLAN.md`, `PARITY.md`,
+   `docs/*`, удаление `klorq/`; добавить `docs/site/` в git; решить судьбу
+   legacy-модуля `lickren/` (удалить только после проверки отсутствия ссылок).
+3. Актуализировать `PARITY.md` под факты 2026-11-03: P-04 broker выпущен
+   (строки «released daemon remains fail-closed» устарели), rename в `lsbx`,
+   обновить статусы P-01…P-39.
+4. Исправить устаревшие снапшоты: шапка `PLAN.md` (строки 5–7 — теги `lickren`
+   опубликованы, PR слиты), строка «Docker Engine blocked» в §2 (opt-in профиль
+   выпущен; broad rootfs patch удалён — это разные вещи), статус ADR-0002
+   (transport + broker выпущены; review открыт).
+
+Acceptance: все модули на свежих тегах, рабочие деревья чистые, `PARITY.md`
+согласован с released-фактами, `docs/site` в git и `./docs/site/dev.sh check`
+проходит.
+
+## Этап 1. Network policy: полный enforcement (P-02/P-03/P-21)
+
+Статус: SNI/DNS/TTL/rebind/DoT/QUIC и audit rule IDs выпущены и проверены live;
+`policy check` gateway-consistent. Осталось: HTTP method/path/query/Host, IPv6,
+ECH live-control, DoH-детекция, global filesystem rules, policy-подкоманды.
 
 ### 1.1 Пробелы
 
-Сейчас domain allow разрешает возвращённый IP, но direct-IP соединение с другим
-TLS SNI/HTTP Host не привязано к имени. Нет HTTP method/path/query, IPv6 CIDR,
-полной DNS TTL/CNAME/rebinding матрицы, DoH/DoT/QUIC решения и global filesystem
-rules. Gateway check и CLI simulation не должны расходиться.
+- HTTP Host/method/path/query не enforced: plaintext HTTP на domain-правиле
+  отклоняется (`tls-hello-invalid`), HTTPS в туннеле непрозрачен. Требуется MITM
+  по ADR-0001 (статус: design approved, implementation gated).
+- Guest IPv4-only; IPv6 CIDR-правила отклоняются схемой.
+- ECH отклоняется, но live negative control не проводился; DoH блокируется
+  flow-deny (UDP/443), а не детекцией протокола.
+- Global filesystem rules отсутствуют (есть только per-workspace `--deny-write`);
+  `deny-read` не имеет guest enforcement.
+- Нет `policy approval/log/refresh/reset/inspect` и фильтров
+  `--source/--type/--decision`.
 
-### 1.2 Модель и функции
+### 1.2 Шаги (по фазам ADR-0001, каждая — отдельный PR + evidence)
 
-Расширить существующий additive API, не создавать параллельную Policy v3 без
-миграции. Пример целевого доменного типа:
+1. **Policy model** (additive): `HTTPMatch{Host, Methods, PathPrefixes, Query}`
+   в API → core/gateway → SDK → daemon → CLI; единый compiled snapshot для
+   enforcement и `policy check`.
+2. **Plaintext HTTP proxy**: per-sandbox, loopback-in-guest или vsock (ADR-0002),
+   решение по нормализованным host/method/path/query, deny-wins, fail-closed.
+3. **TLS termination (MITM)**: per-daemon CA (host keychain/файл 0600,
+   owner-check), короткоживущие leaf ≤24h SAN=host, upstream TLS с системным
+   trust store и hostname verification, redirect возвращается клиенту как есть,
+   guest `Authorization` удаляется для brokered-доменов, hop-by-hop удаляются,
+   WebSocket/Upgrade только по явным правилам, HTTP/2 по ALPN, QUIC/UDP-443
+   deny при включённом MITM. Trust injection adapters: ca-certificates,
+   `SSL_CERT_FILE/_DIR`, `NODE_EXTRA_CA_CERTS`, `REQUESTS_CA_BUNDLE`,
+   `CURL_CA_BUNDLE`, `keytool`; образы без канала — `unsupported`. MITM
+   по умолчанию **выключен**; домены с HTTP-правилами без MITM —
+   fail-closed `unsupported`.
+4. **IPv6 datapath**: отдельный ADR (guest IPv6 + правила + матрица
+   v4/v6/dual-stack) либо явный capability `IPv6=false` в ответе API.
+5. **ECH/DoH**: live negative controls; DoH — детекция или документированный
+   flow-deny.
+6. **Global FS rules + deny-read guest enforcement**; вынести mount-plan
+   compiler в core (`CompileMounts`).
+7. **Policy-команды**: `approval/log/refresh/reset/inspect`, фильтры.
 
-```go
-type HTTPMatch struct {
-    Host         string   // exact/wildcard по существующей грамматике
-    Methods      []string // пусто = любой, нормализовать upper-case
-    PathPrefixes []string
-    Query        map[string][]string
-}
+### 1.3 Acceptance
 
-type Decision struct {
-    Allowed bool
-    RuleID  string
-    Reason  string // stable machine code, без URL query/secrets
-}
+- Unit/table: precedence, wildcard boundaries, CNAME, TTL=0, path normalization,
+  encoded query, duplicate/conflicting rules; fuzz на DNS-имена/paths/mount plans.
+- Controlled live: allow/deny по method/path; direct allowed IP + wrong SNI/Host
+  denied; rebinding denied; DoH/DoT/UDP443 enforced либо явно blocked; global FS
+  rules реально действуют в guest.
+- CA private key не в guest/snapshot/SQLite/log/argv; guest cert-pinning
+  получает ошибку, не подмену.
+- Positive control для каждого deny; gateway restart/reload revision ACK; audit
+  с decision/rule ID, без query/body/tokens.
+- `policy ls/check` side-by-side JSON fixture совпадает по полям sbx.
 
-type Enforcer interface {
-    CheckConnect(ctx context.Context, flow Flow) (Decision, error)
-    CheckHTTP(ctx context.Context, req HTTPRequest) (Decision, error)
-    Reload(ctx context.Context, revision uint64, rules []Rule) error
-}
-```
+## Этап 2. Секреты, OAuth и authenticated proxy — остаток (P-04/P-38)
 
-Реализовать отдельные чистые функции `CompileRules`, `MatchDNS`, `MatchFlow`,
-`MatchHTTP`; единый compiled snapshot используют gateway и gateway-backed
-`policy check`. Все A/AAAA, CNAME chain и TTL учитываются; кеш bounded. Deny wins
-across scopes, org deny сильнее local allow. На ошибке resolver/compiler —
-deny, не direct fallback.
+Статус: транспорт (ADR-0002), broker, helper, daemon lifecycle и CLI env
+контракт **выпущены** (daemon v0.0.30, runtime v0.0.19+, CLI v0.0.33); macOS
+live acceptance пройдено; security-фиксы #32/#33 слиты. Остаток:
 
-Для TLS применять явно выбранную архитектуру: SNI-aware CONNECT/TLS proxy с
-проверкой hostname либо fail-closed unsupported. Нельзя утверждать Host policy
-на основе одного IP. HTTP path/query требует контролируемого HTTP proxy; HTTPS
-расшифровка — отдельный security approval и trust design.
+1. **OAuth service secrets**: `secret set <service> --oauth` для baseline
+   сервисов sbx (anthropic, copilot, cursor, devin, droid, github, google,
+   groq, mistral, nebius, openai, openrouter, xai): PKCE loopback и/или device
+   grant по документации провайдера, refresh/revoke, issuer/endpoint binding.
+   Сначала synthetic provider, реальный аккаунт — только выделенный тестовый.
+2. **`--ref` (1Password/AWS) и `--command`**: только с явным approval —
+   allowlisted env/cwd, timeout, bounded stdout, process-group cleanup, значение
+   не попадает в log.
+3. **Scopes и audit**: per-service method/path/query scopes (сейчас фиксированный
+   upstream host); request-level audit (request ID, host, method,
+   нормализованный path без query, decision, rule ID). Response total size cap —
+   свежее тестовое evidence (лимит в коде есть, теста нет).
+4. **Генеризация**: несколько services на sandbox (сейчас один); helper без
+   зависимости от `/bin/sh`.
+5. **Fault matrix**: kill daemon/broker/helper во время streaming/refresh;
+   OS/power crash cleanup; production DNS/TLS egress (acceptance шёл через
+   test-only dial override); cross-VM deny в production-конфигурации.
+6. **OAuth account-flow интеграция**: refresh wiring, crash-safe rotation
+   (процесс-краш во время ротации refresh-token).
+7. **Independent security review** брокера (M7 gate) — после пунктов 1–6.
 
-Filesystem: вынести mount-plan compiler в core:
-
-```go
-func CompileMounts(workspace string, rules []FSRule) ([]Mount, error)
-// deny-write => RO submount; deny-read требует реального guest enforcement,
-// а не только результата CLI check. Parent/symlink traversal fail-closed.
-```
-
-### 1.3 Тесты и acceptance
-
-- Unit/table: precedence, wildcard boundaries, CNAME, TTL=0, IPv4/IPv6, port
-  ranges, path normalization, encoded query, duplicate/conflicting rules.
-- Fuzz: DNS names, HTTP target/path/query, filesystem mount plans.
-- Controlled live: allow/deny HTTP methods и paths; direct allowed IP + wrong
-  SNI/Host denied; DNS rebinding denied; DoH/DoT/UDP443 либо enforced, либо
-  явно blocked/unsupported; global FS rules реально действуют в guest.
-- Positive control для каждого deny; gateway restart/reload revision ACK;
-  audit содержит decision/rule ID, но не query/tokens.
-- `policy ls/check` side-by-side JSON fixture совпадает по sbx-полям.
-
-## Этап 2. Секреты, OAuth и authenticated proxy
-
-Статус 2026-11-02: транспорт per-VM vsock выбран (ADR-0002); shim channel
-выпущен в runtime v0.0.18 и обновлён до v0.0.19. На feature branches
-реализованы broker, guest helper, daemon Create/Start lifecycle и CLI env
-contract; PR runtime #20, daemon #29 и CLI #34 имеют зелёный CI и SBOM
-artifacts. Эти ветки ещё не прошли обязательный review, live owned-VM
-acceptance и independent security review, поэтому released daemon v0.0.29
-по-прежнему fail-closed и P-04 остаётся `implementation=partial`,
-`validation=blocked`.
-
-### 2.1 Пробелы
-
-Прямой `${secret:service}` по контракту передаёт credential guest process;
-proxy mode отделяет credential от guest. В feature implementation остаются
-один service на sandbox, shell-dependent helper (`/bin/sh`), отсутствие
-method/path/query scopes и отдельного request audit. В локальном daemon добавлен
-предел ответа proxy 64 MiB: известный превышающий `Content-Length` отклоняется
-до передачи заголовков, потоковый ответ с неизвестной длиной обрывается при
-превышении. Изменение пока не имеет свежего тестового evidence.
-Provider OAuth refresh, approval-based `--ref`/`--command` и live revocation/
-cross-VM acceptance требуют дальнейшей реализации или проверки.
-
-### 2.2 Transport и broker
-
-Выбрать per-VM authenticated channel (vsock/guest RPC предпочтительно). Обычный
-host loopback listener недостаточен: он не доказывает sandbox identity.
-
-```go
-type ProxyBroker interface {
-    RoundTrip(ctx context.Context, identity SandboxIdentity,
-        req *http.Request, service string) (*http.Response, error)
-}
-
-type SecretProvider interface {
-    Resolve(ctx context.Context, ref SecretRef) (SecretMaterial, error)
-    Revoke(ctx context.Context, ref SecretRef) error
-}
-```
-
-`SandboxIdentity` создаёт daemon при create/start и связывает с channel lifetime;
-guest name, source IP, bearer sentinel сами по себе identity не образуют. Broker
-разрешает только configured service host/method/scopes, добавляет Authorization
-на host, удаляет guest credentials, проверяет TLS/DNS/redirect и применяет network
-policy повторно. Ответы streaming с limits/backpressure/deadlines.
-
-Поддержать providers через маленькие adapters; OAuth access/refresh tokens только
-в keychain. Refresh single-flight, atomic rotation, restart recovery и logout/
-revoke. `--ref` (1Password/AWS) и `--command` запускаются только с approval,
-allowlisted env/cwd, timeout, bounded stdout и process-group cleanup.
-
-CLI целевой поверхности:
-
-```sh
-qsbx secret set openai --oauth                 # provider flow, не Docker account
-qsbx secret set custom --ref 'op://vault/item' # после approval
-qsbx secret set custom --command '...'         # значение не попадает в log
-qsbx secret refresh openai
-qsbx run -d codex -e OPENAI_API_KEY='${proxy:openai}' ...
-```
-
-Примеры не разрешают выполнять реальный login: сначала synthetic provider.
-
-### 2.3 Acceptance
-
-Две owned VM: A получает authenticated response, B получает placeholder/deny;
-неправильный host/SNI, redirect, cross-scope, revoked token и expired refresh
-fail-closed. Значение отсутствует в guest env/rootfs/snapshot/logs/SQLite при
-proxy mode. Kill daemon/gateway во время refresh и streaming; restart не дублирует
-запрос и не оставляет процессы. Audit по request ID без secret/query/body.
+Acceptance: synthetic provider на каждый адаптер; две owned VM (A —
+authenticated response, B — placeholder/deny); секрет отсутствует в guest
+env/rootfs/snapshot/log/SQLite; wrong host/SNI/redirect/cross-scope/revoked/
+expired fail-closed; restart не дублирует запросы; audit без секретов; review
+записан и учтён.
 
 ## Этап 3. Registry pull/push внутри guest Docker
 
-Соединить существующие `registryauth` primitives с per-VM proxy. Не монтировать
-`~/.docker/config.json`, не передавать PAT/tokens в guest env/argv.
+Статус: primitives готовы и покрыты тестами (parser Bearer challenge, token
+exchange с pinned realm/IP, pull-only handler 32 MiB buffered, push-scope
+parser, restricted transport), per-VM broker выпущен; **интеграции нет**.
+Не монтировать `~/.docker/config.json`, не передавать PAT/tokens в guest env/argv.
 
 ```go
 type RegistryProxy struct {
@@ -269,25 +309,34 @@ type RegistryProxy struct {
 // method+URL, игнорирует guest Authorization и использует host-scoped grant.
 ```
 
-Поддержать manifest/blob GET/HEAD, chunked/large streaming, upload sessions,
-POST/PUT/PATCH, Location с query и разрешённые object-storage redirects. Каждый
-redirect и новый host проходит отдельный policy/auth decision; не пересылать
-Authorization на другой origin. Range/resume, digest integrity и cancellation
-обязательны.
+Шаги:
+
+1. `RegistryProxy` на базе per-VM broker/vsock: `/v2/`-only, scope из
+   validated method+URL, host-only/all-sandboxes/named grants.
+2. Streaming: заменить buffered 32 MiB на bounded streaming с backpressure/
+   deadlines/digest integrity, range/resume, concurrency limits; upload sessions
+   (OCI Distribution 1.1.1: `Location`, query, потенциально отдельный host);
+   каждый redirect и новый host — отдельный policy/auth decision, Authorization
+   не пересылать на другой origin.
+3. Guest Docker config: направить guest `dockerd` на broker endpoint; Docker
+   Hub account grant (PAT из `lsbx login`) для host template/kit pulls.
+4. large/chunked/interrupted/concurrent transfers; logout/revoke/restart.
 
 Acceptance: controlled Registry v2 + auth/token fixtures; public/private pull и
-push; Docker Hub account grant; host-only/all-sandboxes/named scopes; cross-VM,
-wrong realm/service/scope, write denied; large/chunked/interrupted/concurrent
-transfers; logout/revoke и restart; реальные `docker pull/push/run/build` в guest
-без секретов в inspect/log. Семантику добавления global grant после create
-сверить с версионированным sbx baseline.
+push в двух owned VM; cross-VM/wrong realm/service/scope/write-deny; реальные
+`docker pull/push/run/build` в guest без секретов в inspect/log; семантика
+добавления global grant после create сверена с версионированным sbx baseline.
 
-## Этап 4. Агенты, модели, SSH и интеграции
+## Этап 4. Агенты, модели, skills, SSH (P-05/P-39)
 
-### 4.1 Довести 11 агентов из preview до available
+Статус: available — shell, kimi (extension), codex; preview — claude, copilot,
+devin, docker-agent, droid, gemini, kiro, opencode (+ dsh extension);
+unsupported — cline, cursor. Agent auth отсутствует (нужен этап 2). Порядок:
+после этапа 2.
 
-Обязательные: claude, codex, copilot, cursor, devin, docker-agent, droid, gemini,
-kiro, opencode, shell. Для каждого создать версионированный adapter:
+### 4.1 Довести обязательных агентов до available
+
+Для каждого — версионированный adapter:
 
 ```go
 type Adapter interface {
@@ -298,37 +347,47 @@ type Adapter interface {
 }
 ```
 
-Registry содержит entrypoint, работающий UID/workdir, required Docker profile,
-proxy/env contract, default policy, supported models, UI port и license/NOTICE.
-Не включать `available`, пока не пройден pinned-image E2E: version, noninteractive
-prompt fixture, auth через этап 2, args после `--`, stop/start, cleanup. Cursor
-требует найти допустимый официальный image/build recipe, а не оставлять заглушку.
-
-`kimi` и `dsh` поддерживать как Klorq extensions; dsh UI остаётся loopback-only.
-Third-party компоненты перераздаются под их лицензиями; image SBOM/NOTICE обязателен.
-Отсутствие декларированной лицензии — release/legal risk, не повод присвоить MIT/
-Apache-2.0 чужому пакету.
+1. Registry-метаданные: entrypoint, UID/workdir, required Docker profile,
+   proxy/env contract, default policy, supported models, UI port,
+   license/NOTICE, image SBOM.
+2. Перевод 9 preview→available (claude, copilot, devin, docker-agent, droid,
+   gemini, kiro, opencode + cursor): pinned digest, noninteractive prompt
+   fixture, auth через этап 2, args после `--`, stop/start, cleanup, E2E на
+   owned VM. Cursor — найти официальный image/recipe, не оставлять заглушку.
+   Образы `docker/sandbox-templates:*` — проверить лицензии/права
+   распространения и pin по digest.
+3. `kimi`/`dsh` — поддерживать как Lickren extensions (dsh UI loopback-only);
+   absence декларированной лицензии у third-party компонентов — release/legal
+   risk, не присваивать чужую лицензию.
 
 ### 4.2 Models, skills, SSH
 
-Реализовать provider/model config без записи secrets в settings, custom endpoint
-allowlist, local/hosted providers и явный unsupported для GPU до наличия Linux
-NVIDIA runner. Skills: modes, project-vs-user source, pinned content, approval.
-Host user config не импортировать молча.
+- Models: provider/model config без записи секретов в settings, custom endpoint
+  allowlist, local/hosted providers; GPU — явный `unsupported` до Linux NVIDIA
+  runner.
+- Skills: modes off/readonly/readwrite/import/list/rm/update, project-vs-user
+  source, pinned content, approval; host user config не импортировать молча.
+- SSH: терминация на daemon (guest sshd не обязателен), host keys, managed
+  `ProxyCommand`, forwarding по exact allowlist, cleanup; agent forwarding
+  default как у sbx — отдельный security approval; editor integrations только
+  через стабильный SDK.
 
-SSH завершается на daemon, guest sshd не обязателен. Agent forwarding default
-как у sbx требует отдельного security approval; socket path exact allowlist,
-никакого произвольного host socket. Добавить managed `ProxyCommand`, host keys,
-local-only forwarding, cleanup и editor integrations только через stable SDK.
+Acceptance: агент становится `available` только после pinned-image E2E (version,
+prompt fixture, auth, args, stop/start, cleanup); negative: unknown agent,
+unpinned/unsigned image, auth missing; лицензии/NOTICE/SBOM на каждый образ.
 
-## Этап 5. Kits, templates, environments, volumes и clone
+## Этап 5. Kits, templates, environments, volumes, clone (P-13/P-39)
+
+Статус: `kit ls/inspect` + `--kit FILE` (локальные kits, host-side git seed —
+частично); `template` ls/inspect (save/load/rm — заглушки); `env`/`volume`/
+`--clone` — отсутствуют.
 
 ### 5.1 Kits и templates
 
-Поддержать v1/v2/v3, workload/mixin/set composition, OCI descriptor annotation,
-capabilities/min-version, source allowlist, signature/provenance и persistent
-volumes. Build/install выполняется в guest с declared permissions; host commands
-только approval. Неподписанный/unknown source fail-closed согласно settings.
+- Kits v1/v2/v3, workload/mixin/set composition, OCI descriptor annotations,
+  capabilities/min-version, source allowlist, signature/provenance, persistent
+  kit volumes; build/install в guest с declared permissions; host commands —
+  только approval; unsigned/unknown source fail-closed по settings.
 
 ```go
 type KitResolver interface {
@@ -337,44 +396,32 @@ type KitResolver interface {
 func ComposeKit(base ResolvedKit, layers []KitLayer) (CreateSpec, error)
 ```
 
-Template save/rm/export/load: snapshot container FS без mounts и `/var/lib/docker`;
-показать предупреждение о guest-resident secrets; recreate agent config по contract;
-non-TTY/force semantics воспроизвести controlled test, не копировать hang.
+- `template save/rm/export/load`: snapshot container FS без mounts и
+  `/var/lib/docker`, предупреждение о guest-resident secrets, recreate agent
+  config по contract, non-TTY/force semantics — controlled test, не копировать
+  hang.
 
 ### 5.2 `sbxenv.yaml`, volumes, clone
 
-Реализовать schemaVersion 1 parser, deterministic plan, merge precedence, stale-
-plan hash, plan/apply/update/exec/rm. Lifecycle/credential host commands требуют
-approval и audit; секреты в plan не разрешать.
-
-```yaml
-schemaVersion: 1
-sandbox:
-  agent: codex
-  workspaces: [.]
-  env:
-    API_URL: https://api.example.test
-  services:
-    - name: api
-      command: [go, run, ./cmd/api]
-```
-
-Volumes: create/ls/inspect/rm, persistent kit volumes, ownership и GC, attach
-semantics, grow только если baseline это делает; не путать ephemeral Docker
-volume с persistent kit volume. `run --clone`: RO source, private guest clone,
-git daemon, `sandbox-<name>` remote; worktree `.git`-file и host hooks по baseline,
-безопасные отклонения фиксировать. Dirty/untracked behavior проверить.
+- `sbxenv.yaml` schemaVersion 1: deterministic plan, merge precedence,
+  stale-plan hash, `plan/apply/update/exec/rm`; lifecycle/credential host
+  commands — approval и audit; секреты в plan запрещены.
+- Volumes: `create/ls/inspect/rm`, persistent kit volumes, ownership/GC,
+  attach semantics; не путать ephemeral Docker volume с persistent kit volume.
+- `run --clone`: RO source, private guest clone, git daemon,
+  `sandbox-<name>` remote, worktree `.git`-file, host config/hooks safety;
+  dirty/untracked behavior проверить по baseline.
 
 Acceptance: OCI kit fixture signed/unsigned/tampered; composition и cache;
 template exclude matrix; stale env plan denied; volumes survive ожидаемый rm;
-clone remote/ref/update и no host hook; fault/cleanup на каждом checkpoint.
+clone remote/refs/update и no host hook; fault/cleanup на каждом checkpoint.
 
-## Этап 6. MCP gateway
+## Этап 6. MCP gateway (P-39)
 
-Поддержать remote HTTP, local stdio и OCI, static/dynamic registration, initialize,
-tools/resources/prompts list/call, OAuth/DCR/custom headers и unload. Local stdio
-работает на host с privileges — только явный approval, isolated cwd/env, process
-group, timeout и cleanup.
+Статус: absent. Remote HTTP, local stdio и OCI, static/dynamic registration,
+initialize, tools/resources/prompts list/call, OAuth/DCR/custom headers,
+unload. Local stdio работает на host с privileges — только явный approval,
+isolated cwd/env, process group, timeout и cleanup.
 
 ```go
 type Server interface {
@@ -384,119 +431,152 @@ type Server interface {
 }
 ```
 
-Policy отдельно для registration/server/tool/resource/prompt; secrets через
-`mcp:<server>:<placeholder>` broker. Запретить SSRF на private/link-local/metadata
-по effective org/local policy, проверять redirect/DNS/IPv6. Не давать guest выбирать
-host command или credential ref.
+Policy отдельно для registration/server/tool/resource/prompt; секреты через
+`mcp:<server>:<placeholder>` broker. Запретить SSRF на private/link-local/
+metadata по effective org/local policy; проверять redirect/DNS/IPv6. Guest не
+выбирает host command или credential ref.
 
 Acceptance: fake stdio и HTTP servers, positive call + denied tool + positive
 control, OAuth refresh, revoke/unload активного вызова, crash cleanup, no token
 leak, CLI `mcp` surface и audit.
 
-## Этап 7. Полный local CLI, TUI и diagnostics
+## Этап 7. Полный local CLI, TUI и diagnostics (P-14/P-22/P-39)
 
-Сначала построить generated command matrix из `sbx --help` и fixtures; каждая
-команда имеет implemented/unsupported/researched статус. Успешный exit для
-заглушки запрещён.
+Статус: 7 семейств — явные заглушки (`volume`, `env`, `mcp`, `move`, `ttl`,
+`setup`, `skills`); `template save/load/rm` — заглушки; `kit` — только `ls`;
+settings — единицы ключей против ~40 у sbx; `diagnose` — 4 секции против 17
+проверок; TUI — read-only list/detail (sbx TUI начинается с create-flow);
+UUID IDs — решение открыто.
 
-Обязательные остатки:
+Шаги:
 
-- Functional `env`, `template save/rm/export/load`, `volume`, `daemon` lifecycle/
-  logs/restart, `mcp`, `setup`, `skills`, `ttl`/`move` в их local/cloud semantics.
-- `template` не считать закрытым по `ls/inspect`; `daemon` — по `status`.
-- UUID IDs и точные JSON/table contracts: решение «оставить sb_<hex>/superset»
-  является открытым parity gap, пока владелец явно не примет исключение.
-- Полная settings matrix (~40 ключей), strict unknown-key behavior, effective
-  values/source и безопасный reload/restart.
-- `policy approval/log/refresh/reset/inspect`, filters `--source/--type/--decision`.
-- Полный diagnose checks, events/logs/stats, exit codes и machine formats.
+1. Сгенерировать command matrix из `sbx --help` и fixtures; каждая команда —
+   implemented/unsupported/researched; успешный exit для заглушки запрещён.
+2. Функциональные: `env` (sbxenv), `volume`, `mcp`, `setup`, `skills`,
+   `template save/rm/export/load`, доведение `kit` до полной поверхности
+   `sbx kit` v0.50.1 (сейчас только локальные FILE-kits), `move`/`ttl` в их
+   local/cloud semantics (cloud-команды fail-closed до tenant).
+3. Settings: полная матрица (~40 ключей: proxy/no_proxy, kit sources/
+   signatures, MCP, SSH, images, logs, diagnostics, model providers, …),
+   strict unknown-key, effective values/source, безопасный reload/restart.
+4. `policy approval/log/refresh/reset/inspect` + фильтры `--source/--type/
+   --decision`; полный `diagnose` (installation/platform/storage/connection/
+   policy, 17 checks), events/logs/stats, exit codes и machine formats.
+5. TUI: интерактивный parity — create-flow landing как у sbx, attach/actions,
+   resize/keys/disconnect-reconnect/backpressure, accessibility,
+   macOS/Linux/Windows VT matrix; тонкий view над SDK, без daemon imports.
+6. Решение владельца по UUID sandbox IDs vs `sb_<hex>` (P-14) — до заявления
+   JSON parity.
 
-TUI использовать `github.com/gdamore/tcell/v3` стабильного pinned release, тонкий
-view над SDK. Пример разбиения:
+Acceptance: command matrix пройдена side-by-side; ни одной заглушки с exit 0;
+TUI-тесты на fake SDK; терминал restore при сигнале/ошибке.
 
-```go
-type DashboardModel struct {
-    Sandboxes func(context.Context) ([]sandboxes.Sandbox, error)
-    Events    func(context.Context) (sandboxes.Watch[sandboxes.Event], error)
-}
-func (m *DashboardModel) Refresh(ctx context.Context) error
-func (m *DashboardModel) HandleKey(ctx context.Context, key tcell.Key) error
-```
+## Этап 8. Runtime depth, слои и fault matrix (P-06/M7)
 
-Никаких daemon imports в TUI. Tests: fake SDK, resize, keys, disconnect/reconnect,
-backpressure, no blocking UI на VM IO; terminal smoke macOS/Linux/Windows.
+Статус: threshold=128 — проверенный workaround (9/19 слоёв boot); 27+ не
+решено (raw virtio letters исчерпываются, GPT path не исправлен); create
+cleanup после сбоя есть; durable crash-safe journal и stale-socket
+ownership-safe recovery отсутствуют; gateway-loss → sandbox `stopped` с
+последующим `start` (осознанный fail-closed; network-restore семантику
+задокументировать и протестировать).
 
-## Этап 8. Runtime depth, слои и fault matrix
+Шаги:
 
-Threshold=128 — проверенный workaround только до practical raw-disk limit. Для
-27+ нужен полноценный design: исправить GPT VMDK layout/libkrun interaction либо
-делать deterministic EROFS layer merge/flatten в snapshotter. Не повышать число
-снова как «решение» без доказанного device limit.
+1. 27+ слоёв: исправить GPT VMDK layout/libkrun interaction либо
+   deterministic EROFS merge/flatten в snapshotter. Воспроизвести 27/128/129,
+   minimal GPT fixture, сравнить partition alignment/extent parser nerdbox и
+   libkrun. Для merge: whiteouts, opaque dirs, hardlinks, xattrs, digest/
+   provenance, cache atomicity. Не поднимать threshold как «решение».
+2. Durable crash-safe create/journal на каждом checkpoint (сейчас runtime
+   create предшествует persisted operation — abrupt loss между ними не
+   восстановлен автоматически).
+3. Stale socket/PID: ownership-safe recovery (не удалять unowned файлы).
+4. Fault matrix: kill daemon/shim/guest, disk full, power-loss checkpoints,
+   concurrent create/stop/rm, interrupted template/migration, resource limits,
+   cleanup orphans.
 
-Исследование: воспроизвести 27/128/129 layers, собрать minimal GPT fixture,
-сравнить partition alignment/extent parser nerdbox и libkrun 1.19.6. Для merge
-проверить whiteouts, opaque dirs, hardlinks, xattrs, digest/provenance и cache
-atomicity. Не смешивать это с D6 privileged profile.
-
-Также закрыть durable crash-safe create/journal, stale socket ownership, daemon/
-gateway/shim/guest kill, power-loss checkpoints, concurrent create/stop/rm,
-disk full, interrupted template/migration, resource limits и cleanup orphans.
-
-Acceptance: произвольные поддерживаемые OCI images без ручного flatten; stop/
-start и rm; fault injection на каждом durable checkpoint; state `unknown` только
+Acceptance: произвольные поддерживаемые OCI images без ручного flatten;
+stop/start/rm; fault injection на каждом durable checkpoint; `unknown` только
 когда восстановление действительно невозможно; никакого удаления unowned files.
 
-## Этап 9. Cloud control plane и SDK
+## Этап 9. Cloud control plane и SDK (M8)
 
-Это отдельный модуль/репозиторий по ADR, не ветки в local daemon. До tenant/budget
+Отдельный модуль/репозиторий по ADR, не ветки в local daemon. До tenant/budget
 все cloud-команды fail-closed; local fake не закрывает cloud parity.
 
-Реализовать OpenAPI source of truth, async 202 operations, idempotency/ETag,
+Реализовать: OpenAPI source of truth, async 202 operations, idempotency/ETag,
 pagination/limits, control-vs-sandbox bearer split, TTL/onTimeout/autoResume,
-volumes/snapshots/fork, move, public HTTPS ports, SSH certs, files/exec streams
-и reconnect. Cloud TypeScript SDK появляется при реальном потребителе; второй
-официальный SDK требует общего conformance suite.
+volumes/snapshots/fork/move, public HTTPS ports, SSH certs, files/exec streams
+и reconnect. Cloud TypeScript SDK — при реальном потребителе; второй
+официальный SDK требует общего conformance suite (`sandboxes-conformance`).
 
 Acceptance в budgeted tenant: auth/RBAC, cross-tenant deny + positive control,
-quota/billing limits, lifecycle/faults, streams/files, ports/SSH, snapshot/fork/
-move и cleanup. Не воспроизводить documented Docker exec filesystem defect как
-feature; добавить canary contract.
+quota/billing limits, lifecycle/faults, streams/files, ports/SSH, snapshot/
+fork/move и cleanup. Не воспроизводить documented Docker exec filesystem
+defect как feature; добавить canary contract.
 
-## Этап 10. Governance и audit
+## Этап 10. Governance и audit (M9)
 
-Отдельный governance contract: org distribution, sign-in enforcement, Cedar/
-effective policy, local deny сужает org allow и никогда его не расширяет. Approval
-flow связывает user/org/sandbox/rule/action/expiry; local settings не могут
-ослабить managed deny.
+Org distribution, sign-in enforcement, Cedar/effective policy, local deny
+сужает org allow и никогда не расширяет. Approval flow связывает
+user/org/sandbox/rule/action/expiry; local settings не ослабляют managed deny.
 
 Audit versioned JSONL: timestamp, actor, org, sandbox, operation/request ID,
-resource/action/rule/decision/result. Не писать secrets, query/body или чужие
-имена. Добавить search/export/SIEM с redaction, retention и backpressure.
+resource/action/rule/decision/result. Без секретов, query/body и чужих имён.
+Search/export/SIEM с redaction, retention, backpressure.
 
 Acceptance: org allow + local deny, org deny + local allow, approval expiry,
-offline/fail-closed behavior, sign-in required, schema compatibility, audit
-search/export и tamper/error handling; независимый policy review.
+offline/fail-closed, sign-in required, schema compatibility, tamper/error
+handling; независимый policy review.
 
-## Этап 11. Platforms, packaging и M7
+## Этап 11. Платформы, packaging и M7
 
-1. Linux KVM и Windows WHP adapters: отдельные capability matrices; не переносить
-   macOS evidence. VM networking, keychain, browser, paths и process cleanup
-   проверяются на каждой ОС.
-2. Installer/release bundle раскладывает patched shim раньше stock на PATH
-   собственного containerd; не менять существующую установку пользователя.
-3. Clean-room rebuild kernel/rootfs/shim/gvproxy из pinned recipes; два build
-   digest совпадают; build image digest pinned.
-4. SBOM/NOTICE для Go modules и каждого agent image; scan licenses/vulns;
-   неизвестные лицензии разрешать документированно, не выдумывать лицензию.
-5. Signed tags/artifacts, macOS codesign/notarization, Windows signing, update/
-   rollback/migrations с backup и interrupted-upgrade tests.
-6. Полный side-by-side parity suite против sbx v0.50.1, evidence manifest,
-   independent security review D4/D6/gateway/MCP/cloud/governance.
+1. **Linux KVM**: завершить установку подготовленной UTM Debian ARM64 VM или
+   взять Linux runner; runtime-адаптер и capability matrix (libkrun/KVM),
+   netns, keychain (Secret Service), paths, process cleanup — platform
+   evidence на Linux; не переносить macOS evidence.
+2. **Windows WHP**: production `runtime.Backend` на WHPX/QEMU (scaffold слит),
+   guest-агент RPC по защищённому virtio-serial pipe, workspace transport,
+   disk/image lifecycle, аутентификация пакетного канала QEMU (сейчас
+   unauthenticated TCP — bearer защищает только services API), daemon wiring,
+   native Windows CI для daemon/SDK/CLI (у gateway есть), физический host
+   acceptance (решение владельца: реализация сейчас, тесты позже на железе;
+   Apple Silicon VMs не заменяют WHP evidence).
+3. **Installer**: bundle раскладывает patched shim раньше stock на PATH
+   собственного containerd; не менять существующую установку пользователя;
+   upgrade/rollback/migrations с backup и interrupted-upgrade tests.
+4. **Clean-room rebuild** kernel/rootfs/shim/gvproxy из pinned recipes: два
+   build digest совпадают, build image digest pin (same-host
+   byte-reproducibility для gvproxy/shim уже есть).
+5. **SBOM/NOTICE** для Go modules и каждого agent image; license/vuln scan;
+   неизвестные лицензии разрешать документированно.
+6. **Signing/provenance**: signed tags/artifacts, macOS codesign/notarization,
+   Windows signing; rebuild+republish текущих GHCR пакетов с attestations
+   (workflows готовы, существующие теги не аттестованы).
+7. **Финальный side-by-side parity suite** против `sbx v0.50.1` (macOS;
+   Linux/Windows отдельно) + evidence manifest.
+8. **Independent security review**: этап 2 broker, D6 privileged profile,
+   gateway/MITM, MCP, cloud, governance.
 
 Релиз блокируется любым red test, отсутствующим selected-test count, незакрытым
-cleanup, secrets в artifacts или непроверенным security deny.
+cleanup, секретами в artifacts или непроверенным security deny.
 
-## 5. Сквозной набор тестов перед заявлением parity
+## 5. Открытые решения владельца (блокирующие)
+
+| ID | Вопрос | Что блокирует |
+|---|---|---|
+| V-1 | UUID sandbox IDs vs стабильный `sb_<hex>` (P-14) | полная JSON/table parity |
+| V-2 | Public port bindings: оставить запрет / explicit allowlist (D7b) | host-IP publish |
+| V-3 | SSH agent forwarding default как у sbx | SSH в этапе 4 |
+| V-4 | MITM HTTP policy: подтвердить default-off + opt-in (ADR-0001) | фаза 2–3 этапа 1 |
+| V-5 | Cloud test tenant + budget | этап 9 |
+| V-6 | Физический Windows host для WHP acceptance | этап 11 |
+| V-7 | Права/лицензии на digest-pinned `docker/sandbox-templates:*` | этап 4 |
+| V-8 | Linux runner и (опционально) NVIDIA GPU runner | этапы 11, 4 (models) |
+| V-9 | Synthetic тестовые аккаунты провайдеров для OAuth-адаптеров | этап 2 |
+| V-10 | Статус kimi/dsh/cline как Lickren extensions сверх baseline | этап 4 |
+
+## 6. Сквозной набор тестов перед заявлением parity
 
 ```sh
 # В каждом модуле — released tags и независимый CI
@@ -505,23 +585,23 @@ GOWORK=off go vet ./...
 GOWORK=off golangci-lint run ./...
 GOWORK=off govulncheck ./...
 
-# Side-by-side: одинаковые owned fixture и normalization только ID/port/time
-qsbx run -d --name parity-<uniq> --policy-profile sbx-compat shell .
-qsbx exec parity-<uniq> -- docker info
-qsbx exec parity-<uniq> -- docker run --rm hello-world
-qsbx ports add parity-<uniq> 127.0.0.1:0:8080/tcp4
-qsbx policy ls --json
-qsbx stop parity-<uniq>
-qsbx rm parity-<uniq>
+# Side-by-side: одинаковые owned fixture, нормализация только ID/port/time
+lsbx run -d --name parity-<uniq> --policy-profile sbx-compat shell .
+lsbx exec parity-<uniq> -- docker info
+lsbx exec parity-<uniq> -- docker run --rm hello-world
+lsbx ports add parity-<uniq> 127.0.0.1:0:8080/tcp4
+lsbx policy ls --json
+lsbx stop parity-<uniq>
+lsbx rm parity-<uniq>
 ```
 
 Дополнительно прогнать матрицу: agents/auth, registry private pull/push, proxy
-secret non-exposure, network bypass, kits/templates/env, MCP/SSH, all CLI help/
-errors/JSON, daemon/gateway faults, upgrade/rollback. Каждый сценарий завершается
-проверкой отсутствия owned sandbox/process/socket/volume; чужие ресурсы не
-используются для cleanup.
+secret non-exposure, network bypass (direct-IP/SNI/DoH/DoT/QUIC/IPv6),
+kits/templates/env, MCP/SSH, все CLI help/errors/JSON, daemon/gateway faults,
+upgrade/rollback. Каждый сценарий завершается проверкой отсутствия owned
+sandbox/process/socket/volume; чужие ресурсы не используются.
 
-## 6. Правила отчётности исполнителя
+## 7. Правила отчётности исполнителя
 
 После одного вертикального slice сообщить: ID, изменённые модули/PR, точное
 поведение до/после, команды и selected-test counts, evidence hashes, live или
