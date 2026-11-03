@@ -1,7 +1,7 @@
 # Единый план исполнения: полный функциональный клон Docker Sandboxes
 
 Дата: 2026-11-01. Baseline: Docker `sbx v0.50.1` (`ddb0268d…`), macOS 27 ARM64.
-Команда Klorq — `ksbx`. Документ заменяет прежние `PARITY-REMAINING-PLAN.md` и
+Команда Klorq — `qsbx`. Документ заменяет прежние `PARITY-REMAINING-PLAN.md` и
 `D6-GPT-MULTILAYER-FIX.md`; выполненные в них этапы повторно не реализовывать.
 
 Это задание для агента-исполнителя, а не заявление о готовности. Источники фактов:
@@ -198,7 +198,10 @@ acceptance и independent security review, поэтому released daemon v0.0.2
 Прямой `${secret:service}` по контракту передаёт credential guest process;
 proxy mode отделяет credential от guest. В feature implementation остаются
 один service на sandbox, shell-dependent helper (`/bin/sh`), отсутствие
-method/path/query scopes, response-body total cap и отдельного request audit.
+method/path/query scopes и отдельного request audit. В локальном daemon добавлен
+предел ответа proxy 64 MiB: известный превышающий `Content-Length` отклоняется
+до передачи заголовков, потоковый ответ с неизвестной длиной обрывается при
+превышении. Изменение пока не имеет свежего тестового evidence.
 Provider OAuth refresh, approval-based `--ref`/`--command` и live revocation/
 cross-VM acceptance требуют дальнейшей реализации или проверки.
 
@@ -233,11 +236,11 @@ allowlisted env/cwd, timeout, bounded stdout и process-group cleanup.
 CLI целевой поверхности:
 
 ```sh
-ksbx secret set openai --oauth                 # provider flow, не Docker account
-ksbx secret set custom --ref 'op://vault/item' # после approval
-ksbx secret set custom --command '...'         # значение не попадает в log
-ksbx secret refresh openai
-ksbx run -d codex -e OPENAI_API_KEY='${proxy:openai}' ...
+qsbx secret set openai --oauth                 # provider flow, не Docker account
+qsbx secret set custom --ref 'op://vault/item' # после approval
+qsbx secret set custom --command '...'         # значение не попадает в log
+qsbx secret refresh openai
+qsbx run -d codex -e OPENAI_API_KEY='${proxy:openai}' ...
 ```
 
 Примеры не разрешают выполнять реальный login: сначала synthetic provider.
@@ -503,13 +506,13 @@ GOWORK=off golangci-lint run ./...
 GOWORK=off govulncheck ./...
 
 # Side-by-side: одинаковые owned fixture и normalization только ID/port/time
-ksbx run -d --name parity-<uniq> --policy-profile sbx-compat shell .
-ksbx exec parity-<uniq> -- docker info
-ksbx exec parity-<uniq> -- docker run --rm hello-world
-ksbx ports add parity-<uniq> 127.0.0.1:0:8080/tcp4
-ksbx policy ls --json
-ksbx stop parity-<uniq>
-ksbx rm parity-<uniq>
+qsbx run -d --name parity-<uniq> --policy-profile sbx-compat shell .
+qsbx exec parity-<uniq> -- docker info
+qsbx exec parity-<uniq> -- docker run --rm hello-world
+qsbx ports add parity-<uniq> 127.0.0.1:0:8080/tcp4
+qsbx policy ls --json
+qsbx stop parity-<uniq>
+qsbx rm parity-<uniq>
 ```
 
 Дополнительно прогнать матрицу: agents/auth, registry private pull/push, proxy

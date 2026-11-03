@@ -110,3 +110,49 @@ manually in the daemon NOTICE (daemon v0.0.21).
 
 Not closed: signed/notarized release artifacts, clean-room rootfs rebuild,
 reproducible-build digest comparison, upgrade/rollback, and independent review.
+
+## Follow-up findings, 2026-11-03
+
+This remains an internal review. Two concrete fail-closed gaps now have
+reproducers and need owner decisions before a code-contract change:
+
+- **P-04 IPv6 destination filtering.** The broker's `isPublicUnicast` accepts
+  `3fff::1`, `5f00::1`, and `4000::1`; the first two are special-purpose or
+  non-globally-reachable ranges, while the third lies outside the currently
+  allocated `2000::/3` global-unicast range. The repro also confirms rejection
+  of `2001:db8::1` and acceptance of a public IPv6 positive control. This can
+  widen service-proxy egress. Reproducer:
+  `/private/tmp/quoiner-m7-ipv6-review-repro-20261103.log`, SHA-256
+  `ca25221cb9c7de882d3da783182e0b22b27990b94d97c80f06b39013dd2a7b4e`.
+- **D6 Docker volume path validation.** `ensureDockerVolume` accepts an
+  existing symlink or hard link at the sandbox-derived `.ext4` path and
+  returns the unrelated synthetic host file as a writable VM disk. Reproducer:
+  `/private/tmp/quoiner-m7-d6-volume-review-repro-20261103.log`, SHA-256
+  `c6a985530ac7bea23f5d34656b09fd01c93d3278961feb6772c885deaeed46d6`.
+
+Both findings have been disclosed to the owner for a fix-versus-contract
+decision. Until then, do not describe P-04 or D6 as security-reviewed or M7
+complete. No security-contract change has been made for either finding.
+
+The new Windows daemon/SDK/CLI branches received a limited source inspection of
+named-pipe ACLs, private state-directory checks, reparse-point rejection, and
+exclusive lock handling. No additional finding was identified in that read;
+this is not Windows runtime evidence or independent review. The latest local
+Windows-target build/vet/test-compile/lint/vulnerability results and their
+limitations are recorded in `PLAN.md`.
+
+The native runtime source verifier had additional supply-chain bypasses: index
+`skip-worktree`/`assume-unchanged` flags, Git worktree redirection, inherited
+Git environment, configured filters, and ignored submodules could make `git
+status` report clean while the build copied different source. Runtime PR #20
+now binds checks to the copied worktree, sanitizes Git environment/config,
+rejects hidden index flags and local filters, and rejects undeclared submodules.
+Five synthetic old/new replays show the previous verifier accepted each case
+and the updated one rejects each; a separate regression covers the filter
+configuration. The two exact manifest-pinned upstream trees pass the updated
+verifier. Commits `aaa3117` and `b7e2c7c` are pushed to PR #20; the latest
+head `b7e2c7c` passed hosted CI run
+[41539377723](https://github.com/quoiner/sandboxes-runtime/actions/runs/41539377723).
+Raw replay, exact-source validation, and local gate evidence are in `PLAN.md`.
+This closes only the identified source-verification paths; clean-room builds,
+artifact signatures/provenance, and independent review remain open.

@@ -1,5 +1,7 @@
 # Docker Sandboxes: консолидированные результаты реверс-инжиниринга
 
+> Текущее имя проекта — Lickren, canonical CLI — `lsbx`. Далее сохранены исторические наблюдения с исходными именами Klorq/ksbx; это не текущие команды или бренд.
+
 Дата: 2026-10-29. Объект: Docker Sandboxes upstream CLI `sbx v0.50.1 ddb0268d7124b9cf98955d0b08ffd71a0dfcebe4` на macOS 27.0 build 26A428, arm64. В этом документе `sbx` всегда означает оригинальный Docker CLI; команды Klorq пишутся с префиксом `ksbx`. Документ объединяет ранее собранные evidence; raw-артефакты и промежуточные отчёты удалены из репозитория. Это не юридическое заключение и не доказательство полной совместимости.
 
 ## 1. Разрешение и границы
@@ -108,6 +110,27 @@
 - `sbxenv.yaml` schemaVersion 1: args, merge precedence, plan/apply/update/exec/rm, host lifecycle/credential commands require approval, stale plan; cloud subset.
 - Dynamic: template save non-TTY requires terminal/`--force`; `--force` not in help; PTY attempt hung >150 s; template not created, sandbox removed. Kits v3 upstream unit tests passed, not Klorq TCK.
 - Klorq: absent.
+
+## Windows compatibility scope — 2026-11-03
+
+- Docker's current install documentation specifies Windows 11, x64 Intel/AMD,
+  and the Windows Hypervisor Platform for local sandboxes. Its public
+  architecture documentation describes per-sandbox Linux microVMs, direct
+  filesystem passthrough for workspaces, isolated Docker Engine state, and
+  host-side outbound TCP policy/credential proxying. These are documented
+  user-visible behaviors; the pages do not identify Docker's Windows VMM or
+  guest-control transport.
+- The inspected `sbx v0.50.1` artifact is the macOS arm64 build. Static source
+  analysis records a Windows `win-sshproxy` path using host `net.Dialer`, while
+  the observed macOS/Linux gateway uses the virtual network stack. This does
+  not reveal the Windows guest IPC, workspace, or QEMU implementation. No
+  Windows `sbx` binary or Windows host execution evidence is available in this
+  RE set.
+- Therefore the Windows implementation follows the documented platform and
+  behavior contract but does not claim internal transport parity. QEMU WHPX
+  and the private virtio-serial pipe are Klorq implementation choices. They
+  must retain the same workspace isolation, per-sandbox persistence, private
+  Docker Engine, and host-enforced network policy before any parity claim.
 
 ## 11. Агенты, модели, TUI, интеграции
 

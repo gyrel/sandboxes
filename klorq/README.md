@@ -139,7 +139,7 @@ klorq CLI
 
 - **Docker Engine в госте — partial.** После патча nerdbox vminitd (cgroup2 bind mount) `dockerd --iptables=false --bridge=none --storage-driver=vfs` запускается и `docker info` работает. Nested `docker load/run/build/compose` пока блокируются `unshare: operation not permitted`, capabilities не поднимаются (`CapEff` default), registry DNS в policy mode недоступен. См. [`PLAN.md`](../PLAN.md) и [`docs/REVERSE-ENGINEERING.md`](../docs/REVERSE-ENGINEERING.md).
 - **Нет clone mode.** `--clone` не реализован; direct mount и mountless есть.
-- **Credential path частичный.** В Go CLI `ksbx login/logout` сохраняет registry credentials в host OS keychain, но пока не проверяет их и не включает pulls из microVM. OAuth/MCP/cloud/templates/snapshots/TUI и `ksbx mcp`/`ksbx env` не реализованы.
+- **Credential path частичный.** В Go CLI `qsbx login/logout` сохраняет registry credentials в host OS keychain, но пока не проверяет их и не включает pulls из microVM. OAuth/MCP/cloud/templates/snapshots/TUI и `qsbx mcp`/`qsbx env` не реализованы.
 - **Политика только IPv4 и только CIDR/port.** Нет доменов, DNS rebinding/TTL, HTTP method/path, CONNECT, TLS inspection, DoH/QUIC.
 - **Порты только TCP и только при создании.** Динамический `ports publish/unpublish` не реализован.
 - **Один пользователь и один containerd.** Нет multi-tenant identity/RBAC.
@@ -166,4 +166,4 @@ E2E требует те же env-переменные и запускает ре
 - libkrun (Apache-2.0)
 - gvisor-tap-vsock (Apache-2.0, commit из исследования)
 
-Docker Sandboxes (upstream CLI `sbx`) не является зависимостью Klorq. В примерах Klorq используется только префикс `ksbx`; `sbx` обозначает оригинальную команду Docker. Бинарники, код и внутренние протоколы Docker Sandboxes не копировались и не поставляются.
+Docker Sandboxes (upstream CLI `sbx`) не является зависимостью Klorq. В примерах Klorq используется только префикс `qsbx`; `sbx` обозначает оригинальную команду Docker. Бинарники, код и внутренние протоколы Docker Sandboxes не копировались и не поставляются.

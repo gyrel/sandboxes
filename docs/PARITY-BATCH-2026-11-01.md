@@ -77,7 +77,7 @@ request-level proxy audit are missing.
   `kiro` are preview entries using official Docker template images. Auth
   provisioning is still absent. `cursor` has no matching official template tag
   and remains unsupported.
-- `dsh` (`ghcr.io/klorq/sandbox-dsh-preview@sha256:f37c7065…`) is public,
+- At the time of this historical test, `dsh` (`ghcr.io/klorq/sandbox-dsh-preview@sha256:f37c7065…`) was public,
   MIT-licensed upstream, anonymous, and serves the DeepSeek Harness UI on guest
   port 8080. `ksbx run -d dsh` publishes an ephemeral loopback port and starts
   the entrypoint in the background.
@@ -89,6 +89,12 @@ Live evidence: source build `run -d dsh` -> loopback port 59926 -> token UI
 returned HTTP 200 and 37,971 bytes; released-tag E2E pulled the public digest,
 served the UI on loopback port 60911 and returned HTTP 200/37,971 bytes;
 sandbox removed.
+
+Current registry state (2026-11-03): the old `ghcr.io/klorq` DSH path returns
+`not found`; the same digest is public at
+`ghcr.io/quoiner/sandbox-dsh-preview@sha256:f37c7065aca89c14b0b45418c68cda74b451047688a34df6364694381d97d772`.
+CLI PR #35 updates the registry entry and publication workflow; released CLI
+still requires a follow-up version to consume it.
 
 ### D6 multi-layer runtime
 

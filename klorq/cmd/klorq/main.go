@@ -12,7 +12,7 @@ import (
 	"text/tabwriter"
 	"time"
 
-	klorq "github.com/klorq/klorq/internal/klorq"
+	klorq "github.com/quoiner/klorq/internal/klorq"
 )
 
 func main() {
