@@ -128,7 +128,7 @@
   RE set.
 - Therefore the Windows implementation follows the documented platform and
   behavior contract but does not claim internal transport parity. QEMU WHPX
-  and the private virtio-serial pipe are Klorq implementation choices. They
+  and the private virtio-serial pipe are Lickren implementation choices. They
   must retain the same workspace isolation, per-sandbox persistence, private
   Docker Engine, and host-enforced network policy before any parity claim.
 - QEMU 11.1's invocation reference documents a single duplex Windows named
