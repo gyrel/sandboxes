@@ -3,7 +3,7 @@
 # their SHA-256 digests. This is a local reproducibility check, not a signature.
 set -eu
 ROOT=$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)
-WORK=$(mktemp -d "${TMPDIR:-/tmp}/klorq-repro.XXXXXX")
+WORK=$(mktemp -d "${TMPDIR:-/tmp}/lickren-repro.XXXXXX")
 trap 'rm -rf "$WORK"' EXIT INT TERM
 export CGO_ENABLED=0
 build() {
