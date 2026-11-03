@@ -131,6 +131,13 @@
   and the private virtio-serial pipe are Klorq implementation choices. They
   must retain the same workspace isolation, per-sandbox persistence, private
   Docker Engine, and host-enforced network policy before any parity claim.
+- QEMU 11.1's invocation reference documents a single duplex Windows named
+  pipe for `-chardev pipe`. Its `-netdev stream` transports are TCP, Unix-domain
+  sockets, or an already-open socket handle; the documented interface does
+  not offer a Windows named-pipe transport for Ethernet frames. The private
+  virtio-serial ACL therefore protects guest control only. Windows gateway
+  startup remains fail-closed until the packet transport has an authenticated
+  and access-controlled design. Source: [QEMU system invocation reference](https://www.qemu.org/docs/master/system/qemu-manpage.html), sections `-chardev pipe` and `-netdev stream`.
 
 ## 11. Агенты, модели, TUI, интеграции
 
