@@ -12,7 +12,7 @@ import (
 	"text/tabwriter"
 	"time"
 
-	lickren "github.com/lickren/lickren/internal/lickren"
+	rheic "github.com/rheic/rheic/internal/rheic"
 )
 
 func main() {
@@ -24,20 +24,20 @@ func run(args []string) int {
 		usage()
 		return 1
 	}
-	app, err := lickren.New()
+	app, err := rheic.New()
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "lickren:", err)
+		fmt.Fprintln(os.Stderr, "rheic:", err)
 		return 1
 	}
 	ctx := context.Background()
 	cmd, rest := args[0], args[1:]
 	switch cmd {
 	case "version", "--version", "-v":
-		fmt.Println(lickren.Version)
+		fmt.Println(rheic.Version)
 		return 0
 	case "doctor":
 		if err := app.Doctor(ctx); err != nil {
-			fmt.Fprintln(os.Stderr, "lickren doctor:", err)
+			fmt.Fprintln(os.Stderr, "rheic doctor:", err)
 			return 1
 		}
 		return 0
@@ -72,32 +72,32 @@ func run(args []string) int {
 }
 
 func usage() {
-	fmt.Print(`lickren - local microVM sandboxes for coding agents
+	fmt.Print(`rheic - local microVM sandboxes for coding agents
 
 Usage:
-  lickren create [flags] [WORKSPACE...]
-  lickren run    [flags] [WORKSPACE...]
-  lickren ls     [--json]
-  lickren start  NAME
-  lickren stop   NAME
-  lickren rm     [-f] NAME...
-  lickren exec   [-it] [-w DIR] [-e K=V] NAME CMD [ARG...]
-  lickren cp     SRC DST        (one side is NAME:/absolute/path)
-  lickren policy ls NAME
-  lickren policy allow|deny NAME CIDR[:PORT]
-  lickren policy clear NAME
-  lickren ports  NAME
-  lickren doctor
-  lickren version
+  rheic create [flags] [WORKSPACE...]
+  rheic run    [flags] [WORKSPACE...]
+  rheic ls     [--json]
+  rheic start  NAME
+  rheic stop   NAME
+  rheic rm     [-f] NAME...
+  rheic exec   [-it] [-w DIR] [-e K=V] NAME CMD [ARG...]
+  rheic cp     SRC DST        (one side is NAME:/absolute/path)
+  rheic policy ls NAME
+  rheic policy allow|deny NAME CIDR[:PORT]
+  rheic policy clear NAME
+  rheic ports  NAME
+  rheic doctor
+  rheic version
 
 Environment:
-  LICKREN_HOME          state directory (default ~/.lickren)
-  LICKREN_RUN_DIR       short runtime directory for sockets
-  LICKREN_NERDBOX_DIR   directory with the nerdbox shim, kernel, and EROFS rootfs
-  LICKREN_LIBKRUN_PATH  directory containing libkrun
-  LICKREN_GVPROXY       Lickren policy gateway binary
-  LICKREN_IMAGE         default image (alpine:3.22)
-  LICKREN_CONTAINERD    use an existing containerd socket instead of starting one
+  RHEIC_HOME          state directory (default ~/.rheic)
+  RHEIC_RUN_DIR       short runtime directory for sockets
+  RHEIC_NERDBOX_DIR   directory with the nerdbox shim, kernel, and EROFS rootfs
+  RHEIC_LIBKRUN_PATH  directory containing libkrun
+  RHEIC_GVPROXY       Rheic policy gateway binary
+  RHEIC_IMAGE         default image (alpine:3.22)
+  RHEIC_CONTAINERD    use an existing containerd socket instead of starting one
 `)
 }
 
@@ -122,27 +122,27 @@ func commonFlags(fs *flag.FlagSet, name, agent, image *string, cpus *uint, memor
 	fs.BoolVar(privileged, "privileged", false, "run the guest workload with full VM capabilities (needed for in-guest dockerd)")
 }
 
-func buildOptions(name, agent, image string, cpus, memory uint, envs, allows, publishes stringList, workspaces []string, privileged bool) (lickren.CreateOptions, error) {
+func buildOptions(name, agent, image string, cpus, memory uint, envs, allows, publishes stringList, workspaces []string, privileged bool) (rheic.CreateOptions, error) {
 	if cpus > 255 {
-		return lickren.CreateOptions{}, fmt.Errorf("cpus must be <= 255")
+		return rheic.CreateOptions{}, fmt.Errorf("cpus must be <= 255")
 	}
 	if memory > uint(^uint32(0)) {
-		return lickren.CreateOptions{}, fmt.Errorf("memory MiB exceeds uint32")
+		return rheic.CreateOptions{}, fmt.Errorf("memory MiB exceeds uint32")
 	}
-	opts := lickren.CreateOptions{
+	opts := rheic.CreateOptions{
 		Name: name, Agent: agent, Image: image,
 		Workspaces: workspaces, Env: envs,
 		CPU: uint8(cpus), MemoryMiB: uint32(memory), Privileged: privileged,
 	}
 	for _, a := range allows {
-		r, err := lickren.ParseRule(a)
+		r, err := rheic.ParseRule(a)
 		if err != nil {
 			return opts, err
 		}
 		opts.Allow = append(opts.Allow, r)
 	}
 	for _, p := range publishes {
-		port, err := lickren.ParsePublish(p)
+		port, err := rheic.ParsePublish(p)
 		if err != nil {
 			return opts, err
 		}
@@ -164,7 +164,7 @@ func autoName(agent string) string {
 	return strings.Trim(s, "-") + "-" + fmt.Sprintf("%d", time.Now().Unix()%100000)
 }
 
-func cmdCreate(ctx context.Context, app *lickren.App, args []string) int {
+func cmdCreate(ctx context.Context, app *rheic.App, args []string) int {
 	fs := flag.NewFlagSet("create", flag.ContinueOnError)
 	var name, agent, image string
 	var cpus, memory uint
@@ -184,14 +184,14 @@ func cmdCreate(ctx context.Context, app *lickren.App, args []string) int {
 	}
 	sb, err := app.Create(ctx, opts)
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "lickren create:", err)
+		fmt.Fprintln(os.Stderr, "rheic create:", err)
 		return 1
 	}
 	fmt.Println(sb.Name)
 	return 0
 }
 
-func cmdRun(ctx context.Context, app *lickren.App, args []string) int {
+func cmdRun(ctx context.Context, app *rheic.App, args []string) int {
 	fs := flag.NewFlagSet("run", flag.ContinueOnError)
 	var name, agent, image string
 	var cpus, memory uint
@@ -239,37 +239,37 @@ func cmdRun(ctx context.Context, app *lickren.App, args []string) int {
 			return 1
 		}
 		if _, err := app.Create(ctx, opts); err != nil {
-			fmt.Fprintln(os.Stderr, "lickren run:", err)
+			fmt.Fprintln(os.Stderr, "rheic run:", err)
 			return 1
 		}
 	}
 	if detach {
 		if err := app.Start(ctx, name); err != nil {
-			fmt.Fprintln(os.Stderr, "lickren run:", err)
+			fmt.Fprintln(os.Stderr, "rheic run:", err)
 			return 1
 		}
 		fmt.Println(name)
 		return 0
 	}
 	if rm && exists {
-		fmt.Fprintln(os.Stderr, "lickren run: --rm is only valid when this invocation creates the sandbox")
+		fmt.Fprintln(os.Stderr, "rheic run: --rm is only valid when this invocation creates the sandbox")
 		return 1
 	}
 	tty := isTerminal()
 	code, err := app.Exec(ctx, name, []string{"/bin/sh"}, "", envs, tty, "")
 	if err != nil {
-		fmt.Fprintln(os.Stderr, "lickren run:", err)
+		fmt.Fprintln(os.Stderr, "rheic run:", err)
 		return 1
 	}
 	if rm {
 		if err := app.Remove(ctx, []string{name}, true); err != nil {
-			fmt.Fprintln(os.Stderr, "lickren rm:", err)
+			fmt.Fprintln(os.Stderr, "rheic rm:", err)
 		}
 	}
 	return code
 }
 
-func cmdList(ctx context.Context, app *lickren.App, args []string) int {
+func cmdList(ctx context.Context, app *rheic.App, args []string) int {
 	fs := flag.NewFlagSet("ls", flag.ContinueOnError)
 	var asJSON bool
 	fs.BoolVar(&asJSON, "json", false, "JSON output")
@@ -299,9 +299,9 @@ func cmdList(ctx context.Context, app *lickren.App, args []string) int {
 	return 0
 }
 
-func cmdStart(ctx context.Context, app *lickren.App, args []string) int {
+func cmdStart(ctx context.Context, app *rheic.App, args []string) int {
 	if len(args) != 1 {
-		fmt.Fprintln(os.Stderr, "usage: lickren start NAME")
+		fmt.Fprintln(os.Stderr, "usage: rheic start NAME")
 		return 1
 	}
 	if err := app.Start(ctx, args[0]); err != nil {
@@ -312,9 +312,9 @@ func cmdStart(ctx context.Context, app *lickren.App, args []string) int {
 	return 0
 }
 
-func cmdStop(ctx context.Context, app *lickren.App, args []string) int {
+func cmdStop(ctx context.Context, app *rheic.App, args []string) int {
 	if len(args) != 1 {
-		fmt.Fprintln(os.Stderr, "usage: lickren stop NAME")
+		fmt.Fprintln(os.Stderr, "usage: rheic stop NAME")
 		return 1
 	}
 	if err := app.Stop(ctx, args[0]); err != nil {
@@ -325,7 +325,7 @@ func cmdStop(ctx context.Context, app *lickren.App, args []string) int {
 	return 0
 }
 
-func cmdRemove(ctx context.Context, app *lickren.App, args []string) int {
+func cmdRemove(ctx context.Context, app *rheic.App, args []string) int {
 	fs := flag.NewFlagSet("rm", flag.ContinueOnError)
 	var force bool
 	fs.BoolVar(&force, "force", false, "do not prompt")
@@ -335,7 +335,7 @@ func cmdRemove(ctx context.Context, app *lickren.App, args []string) int {
 	}
 	names := fs.Args()
 	if len(names) == 0 {
-		fmt.Fprintln(os.Stderr, "usage: lickren rm [-f] NAME...")
+		fmt.Fprintln(os.Stderr, "usage: rheic rm [-f] NAME...")
 		return 1
 	}
 	if !force && !isTerminal() {
@@ -357,7 +357,7 @@ func cmdRemove(ctx context.Context, app *lickren.App, args []string) int {
 	return 0
 }
 
-func cmdExec(ctx context.Context, app *lickren.App, args []string) int {
+func cmdExec(ctx context.Context, app *rheic.App, args []string) int {
 	fs := flag.NewFlagSet("exec", flag.ContinueOnError)
 	var cwd, user string
 	var tty bool
@@ -374,7 +374,7 @@ func cmdExec(ctx context.Context, app *lickren.App, args []string) int {
 	}
 	rest := fs.Args()
 	if len(rest) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: lickren exec [flags] NAME CMD [ARG...]")
+		fmt.Fprintln(os.Stderr, "usage: rheic exec [flags] NAME CMD [ARG...]")
 		return 1
 	}
 	for _, e := range envs {
@@ -391,9 +391,9 @@ func cmdExec(ctx context.Context, app *lickren.App, args []string) int {
 	return code
 }
 
-func cmdCopy(ctx context.Context, app *lickren.App, args []string) int {
+func cmdCopy(ctx context.Context, app *rheic.App, args []string) int {
 	if len(args) != 2 {
-		fmt.Fprintln(os.Stderr, "usage: lickren cp SRC DST")
+		fmt.Fprintln(os.Stderr, "usage: rheic cp SRC DST")
 		return 1
 	}
 	if err := app.Copy(ctx, args[0], args[1]); err != nil {
@@ -403,9 +403,9 @@ func cmdCopy(ctx context.Context, app *lickren.App, args []string) int {
 	return 0
 }
 
-func cmdPolicy(ctx context.Context, app *lickren.App, args []string) int {
+func cmdPolicy(ctx context.Context, app *rheic.App, args []string) int {
 	if len(args) < 2 {
-		fmt.Fprintln(os.Stderr, "usage: lickren policy ls|allow|deny NAME [CIDR[:PORT]]")
+		fmt.Fprintln(os.Stderr, "usage: rheic policy ls|allow|deny NAME [CIDR[:PORT]]")
 		return 1
 	}
 	switch args[0] {
@@ -425,7 +425,7 @@ func cmdPolicy(ctx context.Context, app *lickren.App, args []string) int {
 		return 0
 	case "allow", "deny":
 		if len(args) < 3 {
-			fmt.Fprintln(os.Stderr, "usage: lickren policy allow|deny NAME CIDR[:PORT]")
+			fmt.Fprintln(os.Stderr, "usage: rheic policy allow|deny NAME CIDR[:PORT]")
 			return 1
 		}
 		if err := app.Allow(ctx, args[1], args[2], args[0] == "deny"); err != nil {
@@ -440,14 +440,14 @@ func cmdPolicy(ctx context.Context, app *lickren.App, args []string) int {
 		}
 		return 0
 	default:
-		fmt.Fprintln(os.Stderr, "usage: lickren policy ls|allow|deny")
+		fmt.Fprintln(os.Stderr, "usage: rheic policy ls|allow|deny")
 		return 1
 	}
 }
 
-func cmdPorts(ctx context.Context, app *lickren.App, args []string) int {
+func cmdPorts(ctx context.Context, app *rheic.App, args []string) int {
 	if len(args) != 1 {
-		fmt.Fprintln(os.Stderr, "usage: lickren ports NAME")
+		fmt.Fprintln(os.Stderr, "usage: rheic ports NAME")
 		return 1
 	}
 	sb, err := app.Get(args[0])
@@ -461,7 +461,7 @@ func cmdPorts(ctx context.Context, app *lickren.App, args []string) int {
 	return 0
 }
 
-func mustList(ctx context.Context, app *lickren.App) []*lickren.Sandbox {
+func mustList(ctx context.Context, app *rheic.App) []*rheic.Sandbox {
 	list, _ := app.List(ctx)
 	return list
 }
@@ -482,11 +482,11 @@ func isTerminal() bool {
 }
 
 func init() {
-	// Keep paths tidy for tests that set a relative LICKREN_HOME.
-	if home := os.Getenv("LICKREN_HOME"); home != "" && !filepath.IsAbs(home) {
+	// Keep paths tidy for tests that set a relative RHEIC_HOME.
+	if home := os.Getenv("RHEIC_HOME"); home != "" && !filepath.IsAbs(home) {
 		abs, err := filepath.Abs(home)
 		if err == nil {
-			_ = os.Setenv("LICKREN_HOME", abs)
+			_ = os.Setenv("RHEIC_HOME", abs)
 		}
 	}
 }

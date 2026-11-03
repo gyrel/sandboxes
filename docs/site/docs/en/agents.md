@@ -21,35 +21,35 @@ The current embedded registry includes:
 | `claude`, `copilot`, `devin`, `docker-agent`, `droid`, `kiro` | Preview | Image entries exist; agent authentication and full lifecycle validation are incomplete |
 | `cline`, `cursor` | Unsupported | The CLI rejects these entries |
 
-The registry changes with the CLI module. Inspect `lsbx run --help` and the embedded `internal/agent/registry.yaml` from the version you use.
+The registry changes with the CLI module. Inspect `rsbx run --help` and the embedded `internal/agent/registry.yaml` from the version you use.
 
 ## CLI command shape
 
 The documented command shape for an interactive shell is:
 
 ```sh
-lsbx run shell .
+rsbx run shell .
 ```
 
 The CLI also accepts a detached invocation:
 
 ```sh
-lsbx run --detach --name review kimi .
-lsbx ls
-lsbx exec -it review /bin/sh
+rsbx run --detach --name review kimi .
+rsbx ls
+rsbx exec -it review /bin/sh
 ```
 
 Agent arguments follow `--`:
 
 ```sh
-lsbx run shell . -- -c 'printf "ready\n"'
+rsbx run shell . -- -c 'printf "ready\n"'
 ```
 
 `run`'s CLI grammar defines create-or-reuse, start, and attach; the current runtime backend lacks exec/PTY, so that lifecycle is not available end to end. The current directory is the default workspace. `--detach` returns after startup, while `create` creates without attaching. The CLI README describes only the shell adapter as implemented; other entries are preview or unsupported. `--image` selects a custom image. These examples do not establish a working guest session.
 
 ## Authentication
 
-Provider sign-in is separate from Lickren's Docker account sign-in. Some preview agents do not have a validated provider credential path. Do not assume that `lsbx login` authenticates an AI agent; that command signs in to Docker. See [credentials and sign-in](credentials.md) for current credential scopes.
+Provider sign-in is separate from Rheic's Docker account sign-in. Some preview agents do not have a validated provider credential path. Do not assume that `rsbx login` authenticates an AI agent; that command signs in to Docker. See [credentials and sign-in](credentials.md) for current credential scopes.
 
 ## Current limits
 

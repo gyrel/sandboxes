@@ -1,5 +1,5 @@
 ---
-title: Lickren — изолированные среды для coding-агентов
+title: Rheic — изолированные среды для coding-агентов
 hide:
   - navigation
   - toc
@@ -15,7 +15,7 @@ hide:
 
 <h1 id="home-title">Локальные sandbox для агентов.</h1>
 
-Изучите локальную control plane Lickren, архитектуру runtime и текущие границы безопасности. Интерактивный VM workflow ещё в разработке.
+Изучите локальную control plane Rheic, архитектуру runtime и текущие границы безопасности. Интерактивный VM workflow ещё в разработке.
 
 <div class="home-actions">
 <a href="quickstart/">Открыть быстрый старт</a>
@@ -27,7 +27,7 @@ hide:
 
 <div class="home-hero-command" aria-label="Команда для просмотра CLI">
 <p>НАЧНИТЕ С ЛОКАЛЬНОГО CLI</p>
-<pre><code>lsbx --help</code></pre>
+<pre><code>rsbx --help</code></pre>
 <small>Проверьте команды своей сборки. Runtime и поддержка платформ зависят от версии.</small>
 </div>
 </section>
@@ -38,7 +38,7 @@ hide:
 <p>Соберите локальные инструменты, изучите control plane и проверьте поддержку runtime.</p>
 </div>
 <div class="doc-grid">
-<article class="doc-card"><span class="card-type">Перед началом</span><h3>Системные требования</h3><p>Проверьте поддерживаемую host-систему, Go и компоненты VM-runtime. Общего установщика Lickren пока нет.</p><a class="card-link" href="requirements/">Проверить требования <span aria-hidden="true">→</span></a></article>
+<article class="doc-card"><span class="card-type">Перед началом</span><h3>Системные требования</h3><p>Проверьте поддерживаемую host-систему, Go и компоненты VM-runtime. Общего установщика Rheic пока нет.</p><a class="card-link" href="requirements/">Проверить требования <span aria-hidden="true">→</span></a></article>
 <article class="doc-card"><span class="card-type">Первые шаги</span><h3>Быстрый старт</h3><p>Соберите инструменты и проверьте локальную control plane с описанием ограничений runtime.</p><a class="card-link" href="quickstart/">Открыть руководство <span aria-hidden="true">→</span></a></article>
 <article class="doc-card"><span class="card-type">Справочник CLI</span><h3>Команды и ограничения</h3><p>Изучите команды control plane и границы реализации runtime.</p><a class="card-link" href="cli/">Посмотреть команды <span aria-hidden="true">→</span></a></article>
 </div>

@@ -1,4 +1,4 @@
-package lickren
+package rheic
 
 import (
 	"context"
@@ -13,7 +13,7 @@ import (
 // Every sandbox has a private host directory mounted at guestExchange. Copy
 // operations stage data there, so they work in mountless sandboxes without
 // relying on ctr's stdin EOF behaviour.
-const guestExchange = "/tmp/lickren-exchange"
+const guestExchange = "/tmp/rheic-exchange"
 
 func (a *App) Copy(ctx context.Context, src, dst string) error {
 	srcSandbox, srcPath, srcIsGuest := splitSandboxPath(src)

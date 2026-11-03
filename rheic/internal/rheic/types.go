@@ -1,4 +1,4 @@
-package lickren
+package rheic
 
 import "time"
 

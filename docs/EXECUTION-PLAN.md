@@ -1,8 +1,8 @@
 # Единый план исполнения: доделать клон Docker Sandboxes
 
 Дата обновления: **2026-11-03** (полный рескан репозиториев, тегов, PR и кода).
-Baseline: Docker `sbx v0.50.1` (`ddb0268d…`), macOS 27 ARM64. Продукт — Lickren,
-canonical CLI — **`lsbx`**, организация `lickren`, Go namespace `github.com/lickren/*`.
+Baseline: Docker `sbx v0.50.1` (`ddb0268d…`), macOS 27 ARM64. Продукт — Rheic,
+canonical CLI — **`rsbx`**, организация `rheic`, Go namespace `github.com/rheic/*`.
 
 Документ остаётся единым заданием для агента-исполнителя и заменяет прежние
 `PARITY-REMAINING-PLAN.md` и `D6-GPT-MULTILAYER-FIX.md`; выполненные этапы повторно
@@ -34,7 +34,7 @@ Sandboxes без копирования проприетарного кода и
 5. Пройдены M7: воспроизводимые и подписанные релизы, SBOM/NOTICE, upgrade/
    rollback, полный fault matrix и независимый security review.
 
-Kimi и DeepSeek Harness (`dsh`) — расширения Lickren сверх sbx. Они не заменяют
+Kimi и DeepSeek Harness (`dsh`) — расширения Rheic сверх sbx. Они не заменяют
 11 обязательных встроенных агентов baseline: claude, codex, copilot, cursor,
 devin, docker-agent, droid, gemini, kiro, opencode, shell.
 
@@ -45,13 +45,13 @@ devin, docker-agent, droid, gemini, kiro, opencode, shell.
 
 Инфраструктура и релизы:
 
-- Организация `lickren`, все 8 репозиториев public, namespace
-  `github.com/lickren/*` в module paths (проверено на тегах). CLI binary `lsbx`.
+- Организация `rheic`, все 8 репозиториев public, namespace
+  `github.com/rheic/*` в module paths (проверено на тегах). CLI binary `rsbx`.
 - **Открытых PR нет**: релизный поезд 2026-11-03 слит до конца, включая
   device-login API (API #9), P-04 service proxy (runtime #18–#20, #22; daemon
   #27, #29; CLI #34), security-фиксы IPv6 special ranges (daemon #32) и Docker
   volume link validation (daemon #33), Windows host-слой (gateway #12/#14,
-  SDK #9/#11, daemon #31, CLI #37), rename в `lsbx` (CLI #38), WHPX transport
+  SDK #9/#11, daemon #31, CLI #37), rename в `rsbx` (CLI #38), WHPX transport
   scaffold (runtime #22).
 - Последние теги: API `v0.0.13`, core `v0.0.10`, gateway `v0.0.12`, runtime
   `v0.0.21`, SDK `v0.0.13`, daemon `v0.0.30`, CLI `v0.0.33`, guest `v0.0.4`.
@@ -113,9 +113,9 @@ Linux: UTM Debian ARM64 VM создана, установка гостя не з
 и platform evidence отсутствуют.
 
 Локальные незакоммиченные изменения (нужно закрыть в этапе 0): brand-polish во
-всех 8 модулях на `chore/lickren-brand` (LICENSE/NOTICE/README/settings); в
+всех 8 модулях на `chore/rheic-brand` (LICENSE/NOTICE/README/settings); в
 план-репозитории — обновления `PLAN.md`/`PARITY.md`/docs, удаление `klorq/`,
-новые `docs/site/` и legacy-модуль `lickren/`.
+новые `docs/site/` и legacy-модуль `rheic/`.
 
 M7 не закрыт: independent security review, подписи/notarization/provenance для
 текущих артефактов (workflows готовы, пакеты не перепубликованы), clean-room
@@ -183,16 +183,16 @@ check. Для релизного E2E использовать только tagge
 Оценка: 1–2 дня. Это разблокирует честный подсчёт parity и чистые ветки.
 
 1. Во всех 8 модулях: закоммитить локальный brand-polish (LICENSE/NOTICE/
-   README/settings на `chore/lickren-brand`), прогнать `make test check lint
+   README/settings на `chore/rheic-brand`), прогнать `make test check lint
    vuln` + `GOWORK=off go mod tidy -diff`, PR → merge → patch-теги в порядке
    зависимостей (API → core/gateway/runtime/guest → SDK → daemon → CLI).
 2. План-репозиторий: закоммитить накопленные обновления `PLAN.md`, `PARITY.md`,
    `docs/*`, удаление `klorq/`; добавить `docs/site/` в git; решить судьбу
-   legacy-модуля `lickren/` (удалить только после проверки отсутствия ссылок).
+   legacy-модуля `rheic/` (удалить только после проверки отсутствия ссылок).
 3. Актуализировать `PARITY.md` под факты 2026-11-03: P-04 broker выпущен
-   (строки «released daemon remains fail-closed» устарели), rename в `lsbx`,
+   (строки «released daemon remains fail-closed» устарели), rename в `rsbx`,
    обновить статусы P-01…P-39.
-4. Исправить устаревшие снапшоты: шапка `PLAN.md` (строки 5–7 — теги `lickren`
+4. Исправить устаревшие снапшоты: шапка `PLAN.md` (строки 5–7 — теги `rheic`
    опубликованы, PR слиты), строка «Docker Engine blocked» в §2 (opt-in профиль
    выпущен; broad rootfs patch удалён — это разные вещи), статус ADR-0002
    (transport + broker выпущены; review открыт).
@@ -319,7 +319,7 @@ type RegistryProxy struct {
    каждый redirect и новый host — отдельный policy/auth decision, Authorization
    не пересылать на другой origin.
 3. Guest Docker config: направить guest `dockerd` на broker endpoint; Docker
-   Hub account grant (PAT из `lsbx login`) для host template/kit pulls.
+   Hub account grant (PAT из `rsbx login`) для host template/kit pulls.
 4. large/chunked/interrupted/concurrent transfers; logout/revoke/restart.
 
 Acceptance: controlled Registry v2 + auth/token fixtures; public/private pull и
@@ -356,7 +356,7 @@ type Adapter interface {
    owned VM. Cursor — найти официальный image/recipe, не оставлять заглушку.
    Образы `docker/sandbox-templates:*` — проверить лицензии/права
    распространения и pin по digest.
-3. `kimi`/`dsh` — поддерживать как Lickren extensions (dsh UI loopback-only);
+3. `kimi`/`dsh` — поддерживать как Rheic extensions (dsh UI loopback-only);
    absence декларированной лицензии у third-party компонентов — release/legal
    risk, не присваивать чужую лицензию.
 
@@ -574,7 +574,7 @@ cleanup, секретами в artifacts или непроверенным secur
 | V-7 | Права/лицензии на digest-pinned `docker/sandbox-templates:*` | этап 4 |
 | V-8 | Linux runner и (опционально) NVIDIA GPU runner | этапы 11, 4 (models) |
 | V-9 | Synthetic тестовые аккаунты провайдеров для OAuth-адаптеров | этап 2 |
-| V-10 | Статус kimi/dsh/cline как Lickren extensions сверх baseline | этап 4 |
+| V-10 | Статус kimi/dsh/cline как Rheic extensions сверх baseline | этап 4 |
 
 ## 6. Сквозной набор тестов перед заявлением parity
 
@@ -586,13 +586,13 @@ GOWORK=off golangci-lint run ./...
 GOWORK=off govulncheck ./...
 
 # Side-by-side: одинаковые owned fixture, нормализация только ID/port/time
-lsbx run -d --name parity-<uniq> --policy-profile sbx-compat shell .
-lsbx exec parity-<uniq> -- docker info
-lsbx exec parity-<uniq> -- docker run --rm hello-world
-lsbx ports add parity-<uniq> 127.0.0.1:0:8080/tcp4
-lsbx policy ls --json
-lsbx stop parity-<uniq>
-lsbx rm parity-<uniq>
+rsbx run -d --name parity-<uniq> --policy-profile sbx-compat shell .
+rsbx exec parity-<uniq> -- docker info
+rsbx exec parity-<uniq> -- docker run --rm hello-world
+rsbx ports add parity-<uniq> 127.0.0.1:0:8080/tcp4
+rsbx policy ls --json
+rsbx stop parity-<uniq>
+rsbx rm parity-<uniq>
 ```
 
 Дополнительно прогнать матрицу: agents/auth, registry private pull/push, proxy

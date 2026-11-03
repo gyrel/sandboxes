@@ -38,7 +38,7 @@ while port < 65536:
     try:
         with urlopen(f"http://127.0.0.1:{port}/", timeout=1) as response:
             html = response.read().decode("utf-8", errors="replace")
-        if 'id="home-title"' in html and "lickren.css" in html:
+        if 'id="home-title"' in html and "rheic.css" in html:
             print("reuse", port)
             raise SystemExit(0)
     except OSError:
@@ -59,7 +59,7 @@ raise SystemExit("no available documentation preview port found")
 PY
   )
   if [[ "$serve_mode" == "reuse" ]]; then
-    printf 'Lickren docs preview is already responding at http://127.0.0.1:%s/\n' "$serve_port"
+    printf 'Rheic docs preview is already responding at http://127.0.0.1:%s/\n' "$serve_port"
     exit 0
   fi
   exec "$venv_dir/bin/mkdocs" serve \
@@ -67,7 +67,7 @@ PY
     --dev-addr "${DOCS_HOST:-127.0.0.1}:${serve_port}"
 fi
 
-tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/lickren-docs-check.XXXXXX")"
+tmp_dir="$(mktemp -d "${TMPDIR:-/tmp}/rheic-docs-check.XXXXXX")"
 trap 'rm -rf "$tmp_dir"' EXIT
 "$venv_dir/bin/mkdocs" build \
   --strict \

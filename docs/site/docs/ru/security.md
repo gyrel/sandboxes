@@ -1,6 +1,6 @@
 # Модель безопасности
 
-Lickren создаётся для запуска задач агента в изолированных microVM-песочницах и хранения host credentials под контролем host-системы. Это направление реализации, а не общее заключение о безопасности. Lickren пока находится в стадии pre-alpha.
+Rheic создаётся для запуска задач агента в изолированных microVM-песочницах и хранения host credentials под контролем host-системы. Это направление реализации, а не общее заключение о безопасности. Rheic пока находится в стадии pre-alpha.
 
 ## Границы доверия
 
@@ -20,10 +20,10 @@ Lickren создаётся для запуска задач агента в из
 
 ## Текущие ограничения
 
-Lickren пока не заявляет полную совместимость с Docker Sandboxes или завершённую production-границу безопасности. Вложенный Docker Engine заблокирован в текущем runtime; наличие флага в CLI не меняет этот статус. Поддержка платформ неполная; Windows WHP не проверялся на физическом Windows-оборудовании. Не закрыты жизненный цикл OAuth-токенов, очистка после сбоя host/питания, независимый security review и полная проверка сетевых обходов. Некоторые сценарии registry, агентов и service proxy не завершены или fail-closed.
+Rheic пока не заявляет полную совместимость с Docker Sandboxes или завершённую production-границу безопасности. Вложенный Docker Engine заблокирован в текущем runtime; наличие флага в CLI не меняет этот статус. Поддержка платформ неполная; Windows WHP не проверялся на физическом Windows-оборудовании. Не закрыты жизненный цикл OAuth-токенов, очистка после сбоя host/питания, независимый security review и полная проверка сетевых обходов. Некоторые сценарии registry, агентов и service proxy не завершены или fail-closed.
 
 Runtime backend daemon также пока не поддерживает exec/PTY, поэтому проект не считает сквозной интерактивный guest-сценарий проверенным. Подробности по компонентам: [архитектура](architecture.md), [workspace](workspaces.md), [сеть](networking.md) и [credentials](credentials.md).
 
 В [руководстве Docker](docker.md) объяснена разница между входом в Docker account на host, доступом к registry и Docker Engine внутри песочницы.
 
-Смотрите [план проекта](https://github.com/lickren/sandboxes/blob/main/PLAN.md) и [security review](https://github.com/lickren/sandboxes/blob/main/docs/SECURITY-REVIEW-2026-11-01.md). Отсутствие результата проверки означает unknown или unverified, а не безопасность по умолчанию.
+Смотрите [план проекта](https://github.com/rheic/sandboxes/blob/main/PLAN.md) и [security review](https://github.com/rheic/sandboxes/blob/main/docs/SECURITY-REVIEW-2026-11-01.md). Отсутствие результата проверки означает unknown или unverified, а не безопасность по умолчанию.

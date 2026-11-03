@@ -1,10 +1,10 @@
-site_name: Lickren
+site_name: Rheic
 site_description: Local sandbox control plane for coding agent workflows. Pre-alpha.
 site_dir: site
 
 docs_dir: docs
 
-copyright: Copyright © 2026 Lickren contributors
+copyright: Copyright © 2026 Rheic contributors
 
 nav:
   - Overview: en/index.md
@@ -38,12 +38,12 @@ plugins:
           name: English
           default: true
           build: true
-          site_name: Lickren
+          site_name: Rheic
           site_description: Local sandbox control plane for coding agent workflows. Pre-alpha.
         - locale: ru
           name: Русский
           build: true
-          site_name: Lickren
+          site_name: Rheic
           site_description: Локальная control plane для sandbox-сценариев coding-агентов. Pre-alpha.
           nav:
             - Обзор: ru/index.md
@@ -67,8 +67,8 @@ plugins:
 
 theme:
   name: material
-  logo: assets/lickren-mark.svg
-  favicon: assets/lickren-mark.svg
+  logo: assets/rheic-mark.svg
+  favicon: assets/rheic-mark.svg
   language: en
   font: false
   palette:
@@ -100,7 +100,7 @@ theme:
     - content.code.annotate
 
 extra_css:
-  - stylesheets/lickren.css
+  - stylesheets/rheic.css
 
 markdown_extensions:
   - admonition

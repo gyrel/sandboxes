@@ -2,12 +2,12 @@
 set -euo pipefail
 
 ROOT=$(cd "$(dirname "$0")/.." && pwd)
-BIN=${LICKREN_BIN:-$ROOT/bin/lickren}
+BIN=${RHEIC_BIN:-$ROOT/bin/rheic}
 NAME="e2e-$$"
-WS=$(mktemp -d "${TMPDIR:-/tmp}/lickren-e2e-XXXXXX")
+WS=$(mktemp -d "${TMPDIR:-/tmp}/rheic-e2e-XXXXXX")
 HOST_FILE="$WS/host.txt"
 GUEST_FILE="$WS/guest.txt"
-OUT_FILE=$(mktemp "${TMPDIR:-/tmp}/lickren-e2e-out-XXXXXX")
+OUT_FILE=$(mktemp "${TMPDIR:-/tmp}/rheic-e2e-out-XXXXXX")
 
 cleanup() {
   "$BIN" rm -f "$NAME" >/dev/null 2>&1 || true

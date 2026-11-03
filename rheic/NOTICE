@@ -1,5 +1,5 @@
-Lickren Sandboxes
-Copyright 2026 Lickren contributors
+Rheic Sandboxes
+Copyright 2026 Rheic contributors
 
 This product includes software developed by third parties:
 
@@ -9,7 +9,7 @@ This product includes software developed by third parties:
 - gvisor-tap-vsock (https://github.com/containers/gvisor-tap-vsock), Apache License 2.0.
 - gVisor (https://github.com/google/gvisor), Apache License 2.0.
 
-The Lickren policy gateway is built from a pinned gvisor-tap-vsock checkout
+The Rheic policy gateway is built from a pinned gvisor-tap-vsock checkout
 with the policy patch described in ../PLAN.md and ../docs/REVERSE-ENGINEERING.md.
 
 Docker Sandboxes (`sbx`) is not a dependency and its proprietary binaries,

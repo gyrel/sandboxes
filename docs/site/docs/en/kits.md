@@ -5,17 +5,17 @@ A kit is a local YAML file that groups an agent or image with a small amount of 
 ## Inspect and apply
 
 ```sh
-lsbx kit inspect ./kit.yaml
-lsbx kit ls
-lsbx run --kit ./kit.yaml .
+rsbx kit inspect ./kit.yaml
+rsbx kit ls
+rsbx run --kit ./kit.yaml .
 ```
 
-The available commands and fields depend on the CLI version. The CLI registry and `lsbx --help` are authoritative for an installed build.
+The available commands and fields depend on the CLI version. The CLI registry and `rsbx --help` are authoritative for an installed build.
 
 ## Minimal example
 
 ```yaml
-apiVersion: lickren.dev/v1alpha1
+apiVersion: rheic.dev/v1alpha1
 kind: Kit
 metadata:
   name: review

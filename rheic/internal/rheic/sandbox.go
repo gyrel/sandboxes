@@ -1,4 +1,4 @@
-package lickren
+package rheic
 
 import (
 	"context"
@@ -40,7 +40,7 @@ type CreateOptions struct {
 	Privileged bool
 }
 
-func containerID(name string) string { return "lickren-" + name }
+func containerID(name string) string { return "rheic-" + name }
 
 func guestIP() string { return "192.168.127.3" }
 
@@ -186,7 +186,7 @@ func (a *App) Create(ctx context.Context, opts CreateOptions) (*Sandbox, error) 
 		"--fifo-dir", a.Config.FifoDir(sb.Name),
 		"--snapshotter", a.Config.Snapshotter,
 		"--runtime", a.Config.Runtime,
-		"--label", "io.lickren.sandbox=" + sb.Name,
+		"--label", "io.rheic.sandbox=" + sb.Name,
 		"--annotation", fmt.Sprintf("io.containerd.nerdbox.network.0=socket=%s,mode=unixgram,mac=%s,addr=192.168.127.2/24", sb.GatewaySocket, sb.MAC),
 		"--annotation", fmt.Sprintf("io.containerd.nerdbox.ctr.network.0=vmmac=%s,addr=%s/24,gw=192.168.127.1", sb.MAC, guestIP()),
 		"--cpus", strconv.Itoa(int(sb.CPU)),
@@ -204,7 +204,7 @@ func (a *App) Create(ctx context.Context, opts CreateOptions) (*Sandbox, error) 
 			"--privileged",
 			"--cap-add", "SYS_ADMIN",
 			"--cap-add", "NET_ADMIN",
-			"--annotation", "io.lickren.privileged=true",
+			"--annotation", "io.rheic.privileged=true",
 		)
 	}
 	for _, e := range sb.Env {
@@ -400,7 +400,7 @@ func (a *App) Exec(ctx context.Context, name string, argv []string, cwd string, 
 }
 
 func (a *App) execRaw(ctx context.Context, sb *Sandbox, argv []string, cwd string, env []string, tty bool, user string) (int, error) {
-	id := fmt.Sprintf("lickren-exec-%d-%s", atomic.AddUint64(&execSeq, 1), randomHex(4))
+	id := fmt.Sprintf("rheic-exec-%d-%s", atomic.AddUint64(&execSeq, 1), randomHex(4))
 	args := []string{"tasks", "exec", "--fifo-dir", a.Config.FifoDir(sb.Name), "--exec-id", id, "--cwd", cwd}
 	if tty {
 		args = append(args, "--tty")

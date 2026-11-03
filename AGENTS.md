@@ -1,4 +1,4 @@
-# AGENTS.md — правила проекта Lickren
+# AGENTS.md — правила проекта Rheic
 
 Это обязательные правила для людей и coding-агентов. Перед изменением кода прочитать [PLAN.md](PLAN.md) и [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md). При конфликте: безопасность и evidence важнее скорости; PLAN важнее локальных предпочтений.
 
@@ -15,7 +15,7 @@
 - Язык: **Go 1.27**; toolchain pin в CI (`GOTOOLCHAIN=local`), версия и digest build image фиксируются.
 - **Один модуль = один отдельный git-репозиторий.** В продукте нет `replace`; локальные checkout-ы лежат в `modules/<repo>`, а `modules/go.work` связывает их для разработки. Каталог `modules/` исключён через `.git/info/exclude` и не коммитится в план-репозиторий.
 - Каждый модуль имеет собственный `go.mod`, `go.sum`, semver-теги и CI. Зависимости только на tagged versions; `@latest` запрещён в воспроизводимой сборке.
-- `github.com/lickren/sandboxes-api` — единственный публичный контракт API/protobuf/OpenAPI. Доменные модули не импортируют `internal` друг друга.
+- `github.com/rheic/sandboxes-api` — единственный публичный контракт API/protobuf/OpenAPI. Доменные модули не импортируют `internal` друг друга.
 - Направление зависимостей: `cli/tui → sandboxes-go-sdk → sandboxes-api`; `daemon → api/core/runtime/gateway`; `api` не зависит от core/daemon/runtime; `guest` не зависит от host keychain/cloud. Циклы запрещены.
 - `modules/go.work` использовать только для локальной разработки; CI собирает модули по тегам без workspace-подмен. Каждый `modules/<repo>` остаётся отдельным git-репозиторием со своим remote.
 - Ломающее изменение публичного API = major tag + migration note + contract test. Generated protobuf/OpenAPI коммитится с source hash/version.
@@ -34,12 +34,12 @@
 
 ### 2.2 CLI naming and grammar
 
-- Canonical user-facing binary — `lsbx` (Lickren SandBoxes). Репозиторий/модуль остаётся `sandboxes-cli`; binary `sandboxes` не выпускается.
+- Canonical user-facing binary — `rsbx` (Rheic SandBoxes). Репозиторий/модуль остаётся `sandboxes-cli`; binary `sandboxes` не выпускается.
 - `sbx` — сокращение Docker Sandboxes. Мы **не занимаем** это имя: `sbx` допускается только как opt-in compatibility alias, если `command -v sbx` пуст и пользователь явно согласился.
-- Не перезаписывать существующий Docker `sbx`, не менять PATH и не править shell rc без согласия. Для Docker-интеграции использовать отдельный plugin `docker lickren`, не `docker sbx`.
-- Грамматика CLI: `lsbx <verb>`. Основная команда — `lsbx run [agent] [path]`; остальные — `lsbx ls`, `lsbx get`, `lsbx start`, `lsbx stop`, `lsbx rm`, `lsbx exec`.
-- `lsbx run` = create + start + attach; `--detach` завершает после start; workspace по умолчанию — текущий каталог; `--name`, `--template`, `--kit` и аргументы агента после `--`.
-- В документации и примерах использовать `lsbx`; `sbx` показывать только в разделе compatibility alias.
+- Не перезаписывать существующий Docker `sbx`, не менять PATH и не править shell rc без согласия. Для Docker-интеграции использовать отдельный plugin `docker rheic`, не `docker sbx`.
+- Грамматика CLI: `rsbx <verb>`. Основная команда — `rsbx run [agent] [path]`; остальные — `rsbx ls`, `rsbx get`, `rsbx start`, `rsbx stop`, `rsbx rm`, `rsbx exec`.
+- `rsbx run` = create + start + attach; `--detach` завершает после start; workspace по умолчанию — текущий каталог; `--name`, `--template`, `--kit` и аргументы агента после `--`.
+- В документации и примерах использовать `rsbx`; `sbx` показывать только в разделе compatibility alias.
 
 ## 3. Ветки и PR
 
@@ -97,7 +97,7 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - Unit/table tests для policy, parsers, path/merge, state machine.
 - Fuzz для config/kit/tar/API framing; сохранять regression seeds.
 - Integration: real VM на выделенном runner или на локальном Mac по явному разрешению пользователя; использовать изолированные временные каталоги и только собственные uniquely named ресурсы с проверяемой очисткой. Fake services — по умолчанию.
-- Contract: одинаковый fixture для Docker baseline и Lickren; нормализовать только random IDs/ports/time.
+- Contract: одинаковый fixture для Docker baseline и Rheic; нормализовать только random IDs/ports/time.
 - Fault: daemon/gateway/shim/guest kill, disk full, stale PID/socket, interrupted migration, concurrent create/stop/rm, power-loss simulation.
 - Security: positive + negative controls; DNS rebind/TTL, redirect, TLS hostname, wrong-host injection, IPv6/QUIC/DoH bypass, hardlink/symlink races.
 - Cleanup в `finally`/t.Cleanup; проверять, что удалён только owned resource; при cleanup failure — отдельный fail.
@@ -109,7 +109,7 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - Raw evidence хранить в артефактах/CI, не в корне; в PLAN/RE — identity, method, limits.
 - При обновлении версии/платформы пересмотреть зависимые выводы; не переносить результаты на другую ОС/cloud.
 - Секреты и персональные данные не попадают даже в raw evidence.
-- RE-выводы отделять от проектных решений Lickren; не копировать проприетарный код/брендинг.
+- RE-выводы отделять от проектных решений Rheic; не копировать проприетарный код/брендинг.
 
 ## 8. Безопасность и approvals
 

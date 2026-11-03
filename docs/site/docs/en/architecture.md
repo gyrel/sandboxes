@@ -1,9 +1,9 @@
 # Architecture
 
-Lickren is a local control plane for sandboxed agent sessions. Its components have separate responsibilities and must be built from compatible module versions.
+Rheic is a local control plane for sandboxed agent sessions. Its components have separate responsibilities and must be built from compatible module versions.
 
 ```text
-lsbx CLI / terminal dashboard
+rsbx CLI / terminal dashboard
           │ local API through sandboxes-go-sdk
           ▼
       sandboxesd ───── host credential vault
@@ -30,4 +30,4 @@ Secrets are stored in the host OS credential vault. The daemon resolves only sup
 
 ## State of validation
 
-Lickren is pre-alpha. Do not treat a successful CLI response or a state-only daemon as evidence of VM isolation. Windows support, independent security review, signing, and upgrade/rollback validation remain open gates. See [Security](security.md) for the current limits.
+Rheic is pre-alpha. Do not treat a successful CLI response or a state-only daemon as evidence of VM isolation. Windows support, independent security review, signing, and upgrade/rollback validation remain open gates. See [Security](security.md) for the current limits.

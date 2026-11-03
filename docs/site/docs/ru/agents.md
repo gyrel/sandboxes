@@ -21,35 +21,35 @@
 | `claude`, `copilot`, `devin`, `docker-agent`, `droid`, `kiro` | Preview | Образы зарегистрированы; вход агента и полный lifecycle не проверены |
 | `cline`, `cursor` | Unsupported | CLI отклоняет эти варианты |
 
-Состав реестра меняется вместе с модулем CLI. Проверьте `lsbx run --help` и `internal/agent/registry.yaml` в используемой версии.
+Состав реестра меняется вместе с модулем CLI. Проверьте `rsbx run --help` и `internal/agent/registry.yaml` в используемой версии.
 
 ## Формат команд CLI
 
 Формат команды для интерактивной оболочки:
 
 ```sh
-lsbx run shell .
+rsbx run shell .
 ```
 
 CLI также принимает команду запуска без подключения терминала:
 
 ```sh
-lsbx run --detach --name review kimi .
-lsbx ls
-lsbx exec -it review /bin/sh
+rsbx run --detach --name review kimi .
+rsbx ls
+rsbx exec -it review /bin/sh
 ```
 
 Аргументы агента передаются после `--`:
 
 ```sh
-lsbx run shell . -- -c 'printf "ready\n"'
+rsbx run shell . -- -c 'printf "ready\n"'
 ```
 
 По грамматике CLI `run` создаёт или повторно использует sandbox, запускает её и подключает оболочку. Runtime backend пока не поддерживает exec/PTY, поэтому этот жизненный цикл недоступен сквозным образом. Текущий каталог — workspace по умолчанию. `--detach` завершает команду после старта; `create` создаёт sandbox без подключения. README CLI называет реализованным только адаптер shell; остальные записи имеют статус preview или unsupported. `--image` задаёт пользовательский образ; эти примеры не подтверждают рабочую guest-сессию.
 
 ## Авторизация
 
-Вход к AI-провайдеру отделён от входа в Docker account. Для некоторых preview-агентов проверенный путь передачи credentials отсутствует. Не считайте, что `lsbx login` авторизует AI-агента: команда выполняет вход в Docker. Текущие credential-сценарии описаны в разделе [Credentials и вход](credentials.md).
+Вход к AI-провайдеру отделён от входа в Docker account. Для некоторых preview-агентов проверенный путь передачи credentials отсутствует. Не считайте, что `rsbx login` авторизует AI-агента: команда выполняет вход в Docker. Текущие credential-сценарии описаны в разделе [Credentials и вход](credentials.md).
 
 ## Текущие ограничения
 

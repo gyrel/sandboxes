@@ -1,4 +1,4 @@
-package lickren
+package rheic
 
 import (
 	"context"
@@ -125,7 +125,7 @@ func (a *App) ClearPolicy(ctx context.Context, name string) error {
 
 func (a *App) Doctor(ctx context.Context) error {
 	c := a.Config
-	fmt.Printf("lickren %s\n", Version)
+	fmt.Printf("rheic %s\n", Version)
 	fmt.Printf("home:            %s\n", c.Home)
 	fmt.Printf("run dir:         %s\n", c.RunDir)
 	fmt.Printf("containerd:      %s\n", c.ContainerdSock)
@@ -143,12 +143,12 @@ func (a *App) Doctor(ctx context.Context) error {
 		fmt.Printf("ctr path:        %s\n", p)
 	}
 	if p, err := exec.LookPath(c.GVProxy); err != nil {
-		problems = append(problems, "gvproxy policy binary not found (set LICKREN_GVPROXY)")
+		problems = append(problems, "gvproxy policy binary not found (set RHEIC_GVPROXY)")
 	} else {
 		fmt.Printf("gateway path:    %s\n", p)
 		out, _ := exec.CommandContext(ctx, p, "--help").CombinedOutput() // #nosec G204 -- doctor probes the operator-configured gateway binary
 		if !strings.Contains(string(out), "require-egress-policy") {
-			problems = append(problems, "gateway does not support -require-egress-policy; build the Lickren gap patch")
+			problems = append(problems, "gateway does not support -require-egress-policy; build the Rheic gap patch")
 		}
 	}
 	if c.NerdboxDir != "" {
@@ -156,7 +156,7 @@ func (a *App) Doctor(ctx context.Context) error {
 		required := []string{"containerd-shim-nerdbox-v1", "nerdbox-kernel-arm64"}
 		for _, f := range required {
 			if _, err := os.Stat(filepath.Join(c.NerdboxDir, f)); err != nil {
-				problems = append(problems, "missing "+f+" in LICKREN_NERDBOX_DIR")
+				problems = append(problems, "missing "+f+" in RHEIC_NERDBOX_DIR")
 			}
 		}
 		rootfsFound := false
@@ -166,10 +166,10 @@ func (a *App) Doctor(ctx context.Context) error {
 			}
 		}
 		if !rootfsFound {
-			problems = append(problems, "missing nerdbox-rootfs*.erofs in LICKREN_NERDBOX_DIR")
+			problems = append(problems, "missing nerdbox-rootfs*.erofs in RHEIC_NERDBOX_DIR")
 		}
 	} else if p, err := exec.LookPath("containerd-shim-nerdbox-v1"); err != nil {
-		problems = append(problems, "containerd-shim-nerdbox-v1 not found (set LICKREN_NERDBOX_DIR)")
+		problems = append(problems, "containerd-shim-nerdbox-v1 not found (set RHEIC_NERDBOX_DIR)")
 	} else {
 		fmt.Printf("nerdbox shim:    %s\n", p)
 	}

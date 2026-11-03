@@ -1,9 +1,9 @@
-BIN ?= bin/lickren
+BIN ?= bin/rheic
 
 .PHONY: build test check fmt clean doctor e2e lint sec vuln
 
 build:
-	go build -trimpath -o $(BIN) ./cmd/lickren
+	go build -trimpath -o $(BIN) ./cmd/rheic
 
 test:
 	go test -count=1 ./...

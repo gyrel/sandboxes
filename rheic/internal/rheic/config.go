@@ -1,4 +1,4 @@
-package lickren
+package rheic
 
 import (
 	"fmt"
@@ -26,25 +26,25 @@ type Config struct {
 }
 
 func DefaultConfig() (*Config, error) {
-	home := os.Getenv("LICKREN_HOME")
+	home := os.Getenv("RHEIC_HOME")
 	if home == "" {
 		u, err := user.Current()
 		if err != nil {
 			return nil, err
 		}
-		home = filepath.Join(u.HomeDir, ".lickren")
+		home = filepath.Join(u.HomeDir, ".rheic")
 	}
 	home, err := filepath.Abs(home)
 	if err != nil {
 		return nil, err
 	}
 	uid := os.Getuid()
-	runDir := os.Getenv("LICKREN_RUN_DIR")
+	runDir := os.Getenv("RHEIC_RUN_DIR")
 	if runDir == "" {
 		if os.Getenv("XDG_RUNTIME_DIR") != "" {
-			runDir = filepath.Join(os.Getenv("XDG_RUNTIME_DIR"), "lickren")
+			runDir = filepath.Join(os.Getenv("XDG_RUNTIME_DIR"), "rheic")
 		} else {
-			runDir = filepath.Join(os.TempDir(), fmt.Sprintf("lickren-%d", uid))
+			runDir = filepath.Join(os.TempDir(), fmt.Sprintf("rheic-%d", uid))
 		}
 	}
 	runDir, err = filepath.Abs(runDir)
@@ -54,19 +54,19 @@ func DefaultConfig() (*Config, error) {
 	c := &Config{
 		Home:        home,
 		RunDir:      runDir,
-		Runtime:     envOr("LICKREN_RUNTIME", "io.containerd.nerdbox.v1"),
-		Snapshotter: envOr("LICKREN_SNAPSHOTTER", "erofs"),
-		Image:       envOr("LICKREN_IMAGE", DefaultImage),
-		CTR:         envOr("LICKREN_CTR", "ctr"),
-		GVProxy:     envOr("LICKREN_GVPROXY", "gvproxy-policy-v2"),
-		NerdboxDir:  os.Getenv("LICKREN_NERDBOX_DIR"),
-		LibkrunPath: os.Getenv("LICKREN_LIBKRUN_PATH"),
-		Namespace:   envOr("LICKREN_NAMESPACE", "lickren"),
-		DNSUpstream: os.Getenv("LICKREN_DNS_UPSTREAM"),
+		Runtime:     envOr("RHEIC_RUNTIME", "io.containerd.nerdbox.v1"),
+		Snapshotter: envOr("RHEIC_SNAPSHOTTER", "erofs"),
+		Image:       envOr("RHEIC_IMAGE", DefaultImage),
+		CTR:         envOr("RHEIC_CTR", "ctr"),
+		GVProxy:     envOr("RHEIC_GVPROXY", "gvproxy-policy-v2"),
+		NerdboxDir:  os.Getenv("RHEIC_NERDBOX_DIR"),
+		LibkrunPath: os.Getenv("RHEIC_LIBKRUN_PATH"),
+		Namespace:   envOr("RHEIC_NAMESPACE", "rheic"),
+		DNSUpstream: os.Getenv("RHEIC_DNS_UPSTREAM"),
 	}
 	c.Containerd = filepath.Join(home, "containerd", "containerd.sock")
 	c.ContainerdSock = c.Containerd
-	if external := os.Getenv("LICKREN_CONTAINERD"); external != "" {
+	if external := os.Getenv("RHEIC_CONTAINERD"); external != "" {
 		c.Containerd = external
 		c.ContainerdSock = external
 		c.ExternalContainer = true

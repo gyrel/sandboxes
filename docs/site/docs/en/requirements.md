@@ -1,6 +1,6 @@
 # System requirements
 
-Lickren is pre-alpha and does not have a general-purpose installer. The validated native VM path currently targets macOS on Apple silicon. Build and configure the modules and runtime artifacts before trying the VM workflow.
+Rheic is pre-alpha and does not have a general-purpose installer. The validated native VM path currently targets macOS on Apple silicon. Build and configure the modules and runtime artifacts before trying the VM workflow.
 
 ## Supported development host
 
@@ -14,14 +14,14 @@ Use the project plan for current validation evidence and platform blockers.
 
 ## Build tools
 
-A source build uses Go 1.27 and the tagged Lickren module repositories. The modules are separate Go modules; `modules/go.work` is for local development. Release builds must use tagged versions without workspace substitutions.
+A source build uses Go 1.27 and the tagged Rheic module repositories. The modules are separate Go modules; `modules/go.work` is for local development. Release builds must use tagged versions without workspace substitutions.
 
 Build the CLI and daemon from their module directories:
 
 ```sh
 cd modules/sandboxes-cli
 mkdir -p ./bin
-go build -o ./bin/lsbx ./cmd/lsbx
+go build -o ./bin/rsbx ./cmd/rsbx
 
 cd ../sandboxes-daemon
 mkdir -p ./bin

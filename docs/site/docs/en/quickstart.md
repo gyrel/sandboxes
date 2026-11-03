@@ -1,11 +1,11 @@
 # Quick start
 
-This guide builds the local CLI and daemon and starts the state-only control plane. Lickren is pre-alpha. Current source does not yet provide a verified end-to-end interactive VM session: the daemon runtime backend still lacks exec/PTY support. Do not interpret the commands below as a working agent session.
+This guide builds the local CLI and daemon and starts the state-only control plane. Rheic is pre-alpha. Current source does not yet provide a verified end-to-end interactive VM session: the daemon runtime backend still lacks exec/PTY support. Do not interpret the commands below as a working agent session.
 
 ## Requirements
 
 - macOS on Apple silicon for the validated native VM path.
-- Go 1.27 and the Lickren module checkouts for a source build.
+- Go 1.27 and the Rheic module checkouts for a source build.
 - `containerd`, `ctr`, `libkrun`, the patched nerdbox shim and guest image, `mkfs.erofs`, and the policy-enabled `gvproxy` build.
 - A local daemon binary and CLI binary built from compatible tagged module versions.
 
@@ -26,14 +26,14 @@ The daemon owns the state directory and local socket. It refuses to replace an e
 In another terminal, point the CLI at the same socket:
 
 ```sh
-lsbx --socket "$HOME/.sandboxes/sandboxesd.sock" ls
+rsbx --socket "$HOME/.sandboxes/sandboxesd.sock" ls
 ```
 
 ## Check the local control plane
 
 ```sh
-lsbx --socket "$HOME/.sandboxes/sandboxesd.sock" ls
-lsbx --socket "$HOME/.sandboxes/sandboxesd.sock" diagnose
+rsbx --socket "$HOME/.sandboxes/sandboxesd.sock" ls
+rsbx --socket "$HOME/.sandboxes/sandboxesd.sock" diagnose
 ```
 
 This confirms that the CLI can reach the local daemon and inspect its control-plane state. It does not boot a guest or validate VM isolation. The `run`, `exec`, and TTY workflow remains unavailable until runtime exec/PTY support and a live acceptance run are complete. Follow the [architecture](architecture.md) and [security](security.md) pages for the current boundary and open validation work.

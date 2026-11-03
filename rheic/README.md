@@ -1,6 +1,6 @@
-# Lickren Sandboxes (MVP)
+# Rheic Sandboxes (MVP)
 
-Lickren — локальные microVM-песочницы для coding-агентов. Это **работающий MVP**, а не полный функциональный аналог Docker Sandboxes: он реализует ядро локального сценария на открытых компонентах (containerd + nerdbox/libkrun + gvisor-tap-vsock) и не использует бинарники, код или внутренние протоколы Docker Sandboxes.
+Rheic — локальные microVM-песочницы для coding-агентов. Это **работающий MVP**, а не полный функциональный аналог Docker Sandboxes: он реализует ядро локального сценария на открытых компонентах (containerd + nerdbox/libkrun + gvisor-tap-vsock) и не использует бинарники, код или внутренние протоколы Docker Sandboxes.
 
 Проверено 2026-10-29 на macOS 27.0 ARM64: создание VM, `exec`, workspace bind mount, `cp` в обе стороны, stop/start, удаление, IPv4 egress policy с audit, публикация TCP-порта.
 
@@ -13,7 +13,7 @@ Lickren — локальные microVM-песочницы для coding-аген
 - `cp` host↔sandbox через приватный exchange-каталог
 - Host-enforced IPv4 egress policy: default deny, allow/deny по CIDR/protocol/port, revision, JSONL audit
 - TCP publish `HOST_PORT:GUEST_PORT` на `127.0.0.1`
-- Изолированный containerd namespace `lickren`, собственный root/state и gateway-сокет на sandbox
+- Изолированный containerd namespace `rheic`, собственный root/state и gateway-сокет на sandbox
 - `doctor` для проверки runtime/gateway/image
 
 ## Требования
@@ -22,20 +22,20 @@ Lickren — локальные microVM-песочницы для coding-аген
 - `libkrun` ≥ 1.18
 - `nerdbox` runtime bundle: `containerd-shim-nerdbox-v1`, `nerdbox-kernel-arm64`, `nerdbox-rootfs*.erofs`
 - `e2fsprogs` (`mkfs.ext4`) и `erofs-utils`
-- Lickren policy gateway: `gvproxy` с `-require-egress-policy` (patch из исследования)
+- Rheic policy gateway: `gvproxy` с `-require-egress-policy` (patch из исследования)
 - Go 1.27 для сборки
 
 Пример окружения:
 
 ```sh
-export LICKREN_HOME=$HOME/.lickren
-export LICKREN_RUN_DIR=/private/tmp/lickren-run
-export LICKREN_NERDBOX_DIR=/path/to/nerdbox/_output
-export LICKREN_LIBKRUN_PATH=/opt/homebrew/opt/libkrun/lib
-export LICKREN_GVPROXY=$HOME/.lickren/bin/gvproxy-policy-v2
+export RHEIC_HOME=$HOME/.rheic
+export RHEIC_RUN_DIR=/private/tmp/rheic-run
+export RHEIC_NERDBOX_DIR=/path/to/nerdbox/_output
+export RHEIC_LIBKRUN_PATH=/opt/homebrew/opt/libkrun/lib
+export RHEIC_GVPROXY=$HOME/.rheic/bin/gvproxy-policy-v2
 ```
 
-`LICKREN_NERDBOX_DIR` должен содержать shim, kernel и EROFS rootfs; `LICKREN_LIBKRUN_PATH` — каталог с `libkrun-*.dylib`.
+`RHEIC_NERDBOX_DIR` должен содержать shim, kernel и EROFS rootfs; `RHEIC_LIBKRUN_PATH` — каталог с `libkrun-*.dylib`.
 
 ### Сборка gateway
 
@@ -45,67 +45,67 @@ Gateway — не Docker-бинарник, а модифицированный о
 git clone https://github.com/containers/gvisor-tap-vsock
 cd gvisor-tap-vsock
 git checkout 1cd3f0426b07b3a683d47c671edff8ca261225db
-# Apply the Lickren policy patch described in ../PLAN.md and ../docs/REVERSE-ENGINEERING.md.
-go build -o "$HOME/.lickren/bin/gvproxy-policy-v2" ./cmd/gvproxy
+# Apply the Rheic policy patch described in ../PLAN.md and ../docs/REVERSE-ENGINEERING.md.
+go build -o "$HOME/.rheic/bin/gvproxy-policy-v2" ./cmd/gvproxy
 ```
 
-## Сборка Lickren
+## Сборка Rheic
 
 ```sh
-cd lickren
-make build          # bin/lickren
+cd rheic
+make build          # bin/rheic
 make check
-./bin/lickren doctor
+./bin/rheic doctor
 ```
 
 ## Быстрый старт
 
 ```sh
 # mountless, без сети
-./bin/lickren create --name scratch --agent shell
+./bin/rheic create --name scratch --agent shell
 
 # команда внутри VM
-./bin/lickren exec scratch uname -a
-./bin/lickren exec -e FOO=bar scratch /bin/sh -c 'echo $FOO; exit 37'
+./bin/rheic exec scratch uname -a
+./bin/rheic exec -e FOO=bar scratch /bin/sh -c 'echo $FOO; exit 37'
 
 # workspace: текущий каталог, RW
-./bin/lickren run --name project .
+./bin/rheic run --name project .
 
 # дополнительные RO mounts
-./bin/lickren create --name project --agent shell ~/src/app ~/docs:ro
+./bin/rheic create --name project --agent shell ~/src/app ~/docs:ro
 
 # копирование
-./bin/lickren cp ./local.txt project:/tmp/
-./bin/lickren cp project:/tmp/result.txt ./result.txt
+./bin/rheic cp ./local.txt project:/tmp/
+./bin/rheic cp project:/tmp/result.txt ./result.txt
 
 # разрешить TCP к конкретному IP:port (default deny)
-./bin/lickren create --name net --agent shell --allow 10.0.0.0/8:443
-./bin/lickren policy ls net
-./bin/lickren policy deny net 10.1.2.3/32:443
-./bin/lickren policy clear net
+./bin/rheic create --name net --agent shell --allow 10.0.0.0/8:443
+./bin/rheic policy ls net
+./bin/rheic policy deny net 10.1.2.3/32:443
+./bin/rheic policy clear net
 
 # порт
-./bin/lickren create --name web --agent shell --publish 8080:3000
+./bin/rheic create --name web --agent shell --publish 8080:3000
 # внутри web запустить сервер на :3000, затем:
 curl http://127.0.0.1:8080/
 
-./bin/lickren stop scratch
-./bin/lickren start scratch
-./bin/lickren rm -f scratch
+./bin/rheic stop scratch
+./bin/rheic start scratch
+./bin/rheic rm -f scratch
 ```
 
 Политика задаётся в формате `CIDR[:PORT]`, по умолчанию TCP; UDP — префикс `udp:`:
 
 ```sh
-./bin/lickren policy allow net udp:1.2.3.4/32:53
+./bin/rheic policy allow net udp:1.2.3.4/32:53
 ```
 
 ## Архитектура
 
 ```text
-lickren CLI
+rheic CLI
   ├─ state.json + flock
-  ├─ dedicated containerd (namespace lickren)
+  ├─ dedicated containerd (namespace rheic)
   │    └─ nerdbox shim → libkrun microVM
   │         ├─ virtio-fs: workspace + private exchange
   │         └─ virtio-net: unixgram → gvproxy-policy-v2
@@ -118,7 +118,7 @@ lickren CLI
 
 - Каждый sandbox — отдельный containerd task; nerdbox поднимает отдельную VM с собственным kernel.
 - Workspace монтируется в гостя по тому же абсолютному пути; host и guest видят одни файлы.
-- `cp` использует `/tmp/lickren-exchange`, приватный RW bind mount, а не stdin `ctr`.
+- `cp` использует `/tmp/rheic-exchange`, приватный RW bind mount, а не stdin `ctr`.
 - Gateway обязателен: `-require-egress-policy` не даёт запуститься без policy. Пустая policy = deny all.
 - Gateway проверяет destination **после NAT**; DNS-имя не является разрешением.
 - `stop` завершает task и gateway; snapshot и файлы sandbox сохраняются. `start` поднимает новую VM на том же snapshot.
@@ -159,11 +159,11 @@ E2E требует те же env-переменные и запускает ре
 
 ## Лицензия и происхождение
 
-Код Lickren — Apache-2.0. Используются открытые компоненты:
+Код Rheic — Apache-2.0. Используются открытые компоненты:
 
 - containerd (Apache-2.0)
 - nerdbox (Apache-2.0, commit из исследования)
 - libkrun (Apache-2.0)
 - gvisor-tap-vsock (Apache-2.0, commit из исследования)
 
-Docker Sandboxes (upstream CLI `sbx`) не является зависимостью Lickren. В примерах Lickren используется только префикс `qsbx`; `sbx` обозначает оригинальную команду Docker. Бинарники, код и внутренние протоколы Docker Sandboxes не копировались и не поставляются.
+Docker Sandboxes (upstream CLI `sbx`) не является зависимостью Rheic. В примерах Rheic используется только префикс `qsbx`; `sbx` обозначает оригинальную команду Docker. Бинарники, код и внутренние протоколы Docker Sandboxes не копировались и не поставляются.

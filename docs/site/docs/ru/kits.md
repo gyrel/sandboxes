@@ -5,17 +5,17 @@ Kit — локальный YAML-файл, который объединяет а
 ## Проверка и запуск
 
 ```sh
-lsbx kit inspect ./kit.yaml
-lsbx kit ls
-lsbx run --kit ./kit.yaml .
+rsbx kit inspect ./kit.yaml
+rsbx kit ls
+rsbx run --kit ./kit.yaml .
 ```
 
-Доступные команды и поля зависят от версии CLI. Для установленной сборки ориентируйтесь на registry CLI и `lsbx --help`.
+Доступные команды и поля зависят от версии CLI. Для установленной сборки ориентируйтесь на registry CLI и `rsbx --help`.
 
 ## Минимальный пример
 
 ```yaml
-apiVersion: lickren.dev/v1alpha1
+apiVersion: rheic.dev/v1alpha1
 kind: Kit
 metadata:
   name: review
