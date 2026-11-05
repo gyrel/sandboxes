@@ -1,4 +1,14 @@
-# ksbx v0.0.6 vs Docker sbx v0.50.1 — parity audit (2026-10-31)
+# Historical baseline: ksbx v0.0.6 vs Docker sbx v0.50.1 (2026-10-31)
+
+> This document is a dated audit of the 2026-10-31 artifacts. Its command name,
+> release versions, findings, and “current complete audit” wording describe that
+> snapshot only; they are not the current Rheic implementation or release
+> status. The canonical CLI is now `rsbx`, and later releases changed many
+> findings. For current implementation/validation status use [PLAN.md](PLAN.md)
+> and [docs/EXECUTION-PLAN.md](docs/EXECUTION-PLAN.md). In particular, the
+> state-only quickstart example does not boot a VM; limited macOS ARM64 VM-backed
+> CLI lifecycle acceptance exists, while Windows WHPX and Linux KVM remain
+> unqualified. Do not use this historical audit by itself to claim parity.
 
 ## Scope and method
 
