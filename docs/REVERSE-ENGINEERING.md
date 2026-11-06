@@ -158,6 +158,19 @@ resolution, policy, bounded validation and explicit approval are mandatory.
 This is an additive API contract, not evidence of a working MCP gateway or
 parity. Daemon, SDK, CLI and stdio runtime remain unimplemented.
 
+**Environment create implementation, 2026-11-06.** CLI PR #49 adds
+`rsbx env create` for the currently supported subset (agent/name/workspaces,
+ports, environment variables and CPU/memory). The CLI displays a redacted
+plan and requires terminal approval or invocation-scoped `--force` before
+connecting to the daemon. Values are retained only by a separate execution
+loader, sent through the existing local Create RPC, and cleared from the local
+map after the call. Unsupported schema fields fail closed. Standalone race,
+vet, strict lint, vulnerability scan, tidy, Windows/amd64 build and test-binary
+compile, and help smoke passed; raw log path/hash are in
+docs/EXECUTION-PLAN.md. No live VM or same-version runtime comparison was
+performed. `run/exec/rm`, applied-state
+reconciliation, and full Docker parity remain open.
+
 ## Fresh module vulnerability audit — 2026-11-06
 
 Standalone audit used detached worktrees at `origin/main`: runtime `b027665`

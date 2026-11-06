@@ -240,9 +240,9 @@ check. Для релизного E2E использовать только tagge
 | 2 | Секреты/OAuth: провайдер-адаптеры, `--ref/--command`, scopes/audit, fault matrix | P-04/P-38 | multi-service broker fixes merged; remaining work open | synthetic accounts, independent review |
 | 3 | Registry pull/push в guest через broker | P-04/P-06 | Docker Hub pull/push protocol merged; owned-VM acceptance и другие registries открыты | этап 2, nested Docker |
 | 4 | Агенты (11 Docker built-ins), models, skills, SSH | P-05/P-39 | CLI PR #42 and daemon PR #45 CI-green; both await review; shell/Gemini launch probes passed; Kimi is marked available in PR #42, other Docker built-ins remain preview | PR reviews, remaining provider runtime acceptance, licensing/SBOM, exact baseline comparison, security review |
-| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | partial (kit ls/inspect; template ls/inspect; CLI PR #43 adds explicit/default-path static env preview and `--name`; lifecycle and runtime parity absent) | PR review; signatures/security; same-version env runtime fixture |
+| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | partial (CLI PR #43 merged static preview; PR #49 adds approved `env create` for supported fields; run/exec/rm/reconciliation and runtime parity absent) | PR review/CI; lifecycle completion; same-version env runtime fixture |
 | 6 | MCP gateway | P-39 | partial: API `MCPCall` contract in PR #16, CI-green; SDK/daemon/stdio/approval/CLI absent | PR review/merge/tag, then dependency-ordered SDK and daemon work |
-| 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (6 command families unsupported; env has only static plan preview; small settings and 4-section diagnose) | APIs and prior security-dependent stages |
+| 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (6 command families unsupported; env plan plus approved create proposed in PR #49; run/exec/rm absent; small settings and 4-section diagnose) | APIs and prior security-dependent stages |
 | 8 | Runtime depth: 27+ слоёв, fault matrix, durable journal | P-06/M7 | gvproxy patch/dependency PR #29 CI-green; 27+ layer and durable journal gaps remain | PR review; новый GPT/merge design |
 | 9 | Cloud control plane + TS SDK | P-39/M8 | absent | tenant/budget |
 | 10 | Governance/audit | M9 | absent | org policy contract |
@@ -644,9 +644,10 @@ unpinned/unsigned image, auth missing; лицензии/NOTICE/SBOM на каж�
 
 Статус: `kit ls/inspect` + `--kit FILE` (локальные kits, host-side git seed —
 частично); `template` ls/inspect (save/load/rm — заглушки); `env plan` —
-ограниченный read-only preview явных файлов, без применения и чтения daemon
-state; `env create/run/exec/rm`, defaults, approval и stale-plan reconciliation
-отсутствуют; `volume`/`--clone` отсутствуют.
+ограниченный preview; CLI PR #49 adds approved `env create` for the supported
+subset (agent/name/workspace/ports/env/resources). `env run/exec/rm`, plan
+reconciliation, credentials, kits, lifecycle commands and complete runtime
+parity remain absent; `volume`/`--clone` отсутствуют.
 
 ### 5.1 Kits и templates
 
@@ -757,7 +758,8 @@ requires daemon-side registry resolution, policy checks, bounded validation,
 and user approval. Generated bindings, source fingerprint, changelog and a
 serialization/descriptor contract test are included. Standalone race tests,
 vet, strict lint, govulncheck, tidy and deterministic regeneration passed; all
-10 PR CI jobs passed in run `42277270871`. Review is pending. This is only the API boundary: no MCP server, stdio process,
+10 PR CI jobs passed in run `42277270871`. Review is pending. This is only the
+API boundary: no MCP server, stdio process,
 approval flow, SDK wrapper, daemon handler or CLI command is implemented.
 Next: land this contract after CI/review, then implement SDK and daemon behind
 fail-closed authorization and explicit per-call approval before CLI exposure.
@@ -766,6 +768,13 @@ Docker CLI check against installed `sbx v0.50.1` on macOS/arm64 confirms the
 environment command set is `plan/create/run/exec/rm`; there is no `env apply`
 or `env ls`. Continue to use Docker's `create` as the provisioning operation,
 and do not invent aliases unless the product plan deliberately changes.
+CLI PR [#49](https://github.com/rheic/sandboxes-cli/pull/49), head `cc1c2ad`,
+adds the first approved create slice. Standalone race/vet/lint/vuln, tidy,
+Windows/amd64 build and test-binary compilation, and help smoke passed; all 11
+PR CI jobs passed in run `42280434601`; review is pending. Raw log
+`/tmp/rheic-cli-env-lifecycle-final-checks-20261106.log`, SHA-256
+`dd36ff5cf49dd3561c738ae3cc8e92e532701f21ad70e5a8b161b5778e0efb1d`.
+No live VM was created; this is not full lifecycle parity.
 
 ## Этап 7. Полный local CLI, TUI и diagnostics (P-14/P-22/P-39)
 
