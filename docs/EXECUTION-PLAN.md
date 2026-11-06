@@ -963,3 +963,23 @@ Fuzz follow-up 2026-11-06: commit `aa9bfdd` exercises preview redaction-referenc
 
 
 P-05 internal review follow-up (2026-11-06): daemon PR #45 head `e893d89` received a bounded maintainer security pass across fixed upstreams, credential scope, per-sandbox route tokens, host header replacement, domain policy and resolved-address authorization. No confirmed defect was found. Local race/static/vulnerability checks, Windows/amd64 build/test-package compile and policy positive/negative controls passed; raw logs and hashes are recorded in `PLAN.md`. CI run `42188431974` is green. No provider endpoint or `sbx` runtime comparison was exercised; this is not independent review or M7 sign-off.
+
+
+Follow-up 2026-11-06 (P-13 kit v3 descriptors): CLI PR
+[#44](https://github.com/rheic/sandboxes-cli/pull/44) (`18422b3`, ветка
+`feature/P-13-kit-v3-descriptor`) добавляет распознавание Docker kit v3
+источников: dispatch по `schemaVersion: "3"` / `# syntax=docker/sandbox-kit:3`
+и layout `<kit>/<kit>.yaml` (v2 `spec.yaml` и Rheic kits сохраняют
+поведение). Strict decode и валидация публичного sandbox-kit-spec grammar:
+top-level fields, capability entries и одноуровневые groups (формат
+type, duplicate/singleton arity, network-policy@1/@2 exclusivity), args
+(mutexы, RE2), provides/requires/integrates/conflicts (грамматика имён,
+constraint operators, literal-only constraint fields), sets (published refs,
+sha256 digest), NUL, declared-arg checking для `${{ kit.args.X }}`. `rsbx kit
+inspect` печатает descriptor (table/json/yaml); `rsbx run --kit` fail-closed —
+v3 kits требуют kit builder и runtime capability support, не реализованы.
+30+ negative table tests, race/vet/strict lint (0 issues)/govulncheck/fuzz
+30s (234,803 execs)/Linux+Windows cross-builds прошли локально; smoke:
+inspect exit 0, run --kit exit 2 с явным сообщением. Это offline parser
+evidence: builder, arg expansion, OCI annotations, signatures и live `sbx`
+comparison открыты; runtime parity не заявляется. PR открыт без review.
