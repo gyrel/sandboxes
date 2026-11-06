@@ -588,7 +588,17 @@ home defaults and approval before apply. Implemented a deliberately limited
 `rsbx env plan [PATH...]`: explicit files/directories or no-argument current
 directory plus optional user defaults, ordered merge, strict YAML field
 validation, bounded input, path resolution and redacted environment key
-display; `--name` overrides the preview name. It performs no daemon calls,
+display; `--name` overrides the preview name. Follow-up evidence from the Docker
+v0.43.0 release notes confirms `${{ env.projectDir }}` and `${{ env.fileDir }}`
+are supported in the pinned v0.50.1 baseline. The preview now expands these
+references in primary and additional workspace paths, keeps `projectDir` tied
+to the first explicit input (or working directory for default loading), and
+resolves `fileDir` against each declaring file. Unknown references fail closed.
+The pre-release Docker docs revision `a698d3a0e6363403d3fd300ac2815215d88758f5`
+also confirms the port declaration fields and ordered list merging. Preview now
+validates and displays declared sandbox/host ports, protocol and host IP; it
+does not bind sockets and leaves omitted defaults explicit. Focused tests cover
+merge order, user defaults, per-file paths and ports. It performs no daemon calls,
 state reconciliation, approval, create/run/exec/rm, host commands, secret
 resolution or file writes. The synthetic Docker runtime probe was rejected before process start because
 the proposed cleanup command contained `rm -rf`; no fixture was created. Thus
@@ -602,7 +612,9 @@ open at head `87a1278`; default-path head `11d4bd4` passed CI run
 depth/node count. The bilingual docs check also passed. The preview
 remains partial and unpublished. Same-version behavior and the remaining
 environment lifecycle still require evidence. Raw help identities and probe
-limits are in `docs/REVERSE-ENGINEERING.md`.
+limits are in `docs/REVERSE-ENGINEERING.md`. The environment-reference
+follow-up is being validated on the same PR; it does not close P-13 or establish
+output/runtime parity.
 
 ## Этап 6. MCP gateway (P-39)
 
