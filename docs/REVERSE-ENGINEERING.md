@@ -237,6 +237,24 @@ probe before choosing Rheic's approval transport. This does not change the
 current rule that MCP calls are unavailable until daemon policy and approval
 enforcement exist.
 
+**Pinned binary approval-string probe, 2026-11-07.** The installed target is
+Mach-O arm64, SHA-256
+`a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`; `go
+version -m` reports Go 1.27.3, module `github.com/docker/sandboxes`
+`v0.50.1+dirty`, VCS revision `ddb0268d7124b9cf98955d0b08ffd71a0dfcebe4`,
+and `vcs.modified=true`. The binary includes static strings `host MCP approval
+pending`, `MCP approval also covers later gateway restart`, `requireApproval`,
+and `approval digest mismatch — request modified since ApprovalRequired was
+raised`. Captured output:
+`/tmp/rheic-sbx-mcp-static-20261107.txt`, SHA-256
+`fd951108d61f141cf3ace3e25067e2e8821043faa2e89e69dc68cb51c43b3bee`. This is
+static-string evidence only: the binary bundles MCP, agent, and policy code;
+the strings do not identify reachable call paths or prove approval behavior.
+`sbx --version` is unsupported on this build; version identity comes from Go
+build metadata plus the binary hash. A controlled same-version runtime probe
+is still needed to distinguish host registration approval from per-tool-call
+elicitation and determine whether the approval survives restart.
+
 **Environment lifecycle implementation, 2026-11-07.** CLI PR #49 head
 `a2ef8ef` adds `rsbx env create/run/exec/rm` for the supported subset
 (agent/name/workspaces, ports, environment variables and CPU/memory). Create
