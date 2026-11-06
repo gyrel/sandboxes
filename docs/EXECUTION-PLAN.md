@@ -1,6 +1,6 @@
 # Единый план исполнения: доделать клон Docker Sandboxes
 
-Дата обновления: **2026-11-05** (сверены статусы открытых PR и обновлены secret CLI surface gaps по pinned `sbx v0.50.1`; M7 и runtime parity остаются незакрыты).
+Дата обновления: **2026-11-06** (открытые PR и P-13 preview checkpoint сверены; M7 и runtime parity остаются незакрыты).
 Baseline: Docker `sbx v0.50.1` (`ddb0268d…`), macOS 27 ARM64. Продукт — Rheic,
 canonical CLI — **`rsbx`**, организация `rheic`, Go namespace `github.com/rheic/*`.
 
@@ -112,7 +112,7 @@ gates, Linux KVM и Windows WHP по-прежнему открыты.
   `daemon status/start/stop/restart/log-level`, `settings ls/get/set/
   unset` (малая матрица ключей), `secret set/ls/rm/import`, `agents`,
   `diagnose` (4 секции), `completion`, `version` (client/server).
-- Docs: билингвальный MkDocs `docs/site/` (не в git), повторяемая сборка
+- Docs: билингвальный MkDocs `docs/site/` (tracked), повторяемая сборка
   gvproxy/shim (same-host byte-identical), preflight pinned-source verifier.
 
 Явные `unsupported`-заглушки (exit ≠ 0 — это правильно, не парити-заглушки):
@@ -182,14 +182,14 @@ check. Для релизного E2E использовать только tagge
 
 | Этап | Содержание | Закрывает | Статус | Блокер |
 |---|---|---|---|---|
-| 0 | Brand-polish, теги, актуализация ledger/документов | процесс | docs/site committed locally at `494dfa1`, bilingual site check passes; module tag/release status still needs verification | plan repository has no Git remote configured |
+| 0 | Brand-polish, теги, актуализация ledger/документов | процесс | docs/site tracked; bilingual check passes; latest tags inventoried; fresh standalone module checks and publishable plan remote remain open | plan repository has no Git remote configured |
 | 1 | Network policy: MITM HTTP, IPv6, ECH/DoH, global FS rules, policy-команды | P-02/P-03/P-21 | partial | ADR-0001 implementation gate |
 | 2 | Секреты/OAuth: провайдер-адаптеры, `--ref/--command`, scopes/audit, fault matrix | P-04/P-38 | multi-service broker fixes merged; remaining work open | synthetic accounts, independent review |
 | 3 | Registry pull/push в guest через broker | P-04/P-06 | Docker Hub pull/push protocol merged; owned-VM acceptance и другие registries открыты | этап 2, nested Docker |
-| 4 | Агенты (11 Docker built-ins), models, skills, SSH | P-05/P-39 | CLI PR #42 CI-green; daemon provider proxy PR #45 CI-green; shell/Gemini launch probes passed; all built-ins remain preview | PR reviews, remaining provider runtime acceptance, licensing/SBOM, exact baseline comparison, security review |
-| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | частично (kit ls/inspect; template ls/inspect); env/volumes/clone absent; same-version env help captured | signatures/security; env runtime fixture probe |
+| 4 | Агенты (11 Docker built-ins), models, skills, SSH | P-05/P-39 | CLI PR #42 and daemon PR #45 CI-green; both await review; shell/Gemini launch probes passed; all built-ins remain preview | PR reviews, remaining provider runtime acceptance, licensing/SBOM, exact baseline comparison, security review |
+| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | partial (kit ls/inspect; template ls/inspect; CLI PR #43 adds explicit-file env static preview and is CI-green; lifecycle and runtime parity absent) | PR review; signatures/security; same-version env runtime fixture |
 | 6 | MCP gateway | P-39 | absent | этапы 1–2 |
-| 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (7 заглушек, малые settings) | API предыдущих этапов |
+| 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (6 command families unsupported; env has only static plan preview; small settings and 4-section diagnose) | APIs and prior security-dependent stages |
 | 8 | Runtime depth: 27+ слоёв, fault matrix, durable journal | P-06/M7 | gvproxy patch/dependency PR #29 CI-green; 27+ layer and durable journal gaps remain | PR review; новый GPT/merge design |
 | 9 | Cloud control plane + TS SDK | P-39/M8 | absent | tenant/budget |
 | 10 | Governance/audit | M9 | absent | org policy contract |
@@ -242,8 +242,9 @@ fresh standalone module checks and a publishable plan-repository remote are
 available.
 
 Site status sync 2026-11-06: EN/RU CLI and credentials guides now state that
-`rsbx env` is not implemented, distinguish `run --env` from declarative
-environment files, and distinguish multi-service support merged in daemon
+`rsbx env plan` is a static preview of explicitly supplied files only; apply
+and lifecycle subcommands remain unsupported. Guides distinguish `run --env`
+from declarative plan preview, and distinguish multi-service support merged in daemon
 PR #41 from published daemon tag v0.0.32. Provider route PR #45 is still under
 review. `./docs/site/dev.sh check` rendered both languages; raw output
 `/tmp/rheic-docs-site-status-sync-final2-20261106.log`, SHA-256
