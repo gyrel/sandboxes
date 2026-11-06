@@ -589,3 +589,6 @@ runtime semantics remain unknown.
 
 
 P-13 preview output redaction, 2026-11-06: CLI PR #43 commit `57a0dd0` addresses a static-preview leak where `${{ env.args.NAME }}` values used in visible metadata could otherwise be printed. The implementation tracks argument references per field and redacts name, agent, workspace, port and sandbox-option output while retaining interpolation. A regression test confirms synthetic values are absent from stdout. CI run `42235592810` passed all 11 jobs, including Windows Test/Build, lint, vulnerability and SBOM; PR review remains pending. No live runtime parity was established.
+
+
+P-13 reference-redaction fuzz, 2026-11-06: CLI PR #43 commit `aa9bfdd` adds `findArgumentReferenceUsage` to the parser fuzz path. A 30-second `FuzzDecodeDocument` run finished 532,071 executions without failure, with a throughput stall during part of the run (raw SHA-256 `8e4047adbc4850ef6bcc80d81aa510224e3a967c6b3b059a45820e4f5b2ea467`). CI run `42236268906` passed all 11 jobs. This is bounded-time fuzz evidence, not a performance bound; investigate the local stall.

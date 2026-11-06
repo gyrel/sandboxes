@@ -957,3 +957,6 @@ parity remain open.
 
 
 Follow-up 2026-11-06 (preview redaction): security review found that an `env.args` value interpolated into visible metadata could bypass output redaction. CLI commit `57a0dd0` tracks taint through name, agent, workspace, port and sandbox-option preview fields and masks affected fields; regression coverage asserts synthetic values are absent from stdout. Full local race/static/vulnerability checks, Windows cross-builds and CI run `42235592810` passed. PR #43 is still open awaiting review; this does not close runtime parity or lifecycle behavior.
+
+
+Fuzz follow-up 2026-11-06: commit `aa9bfdd` exercises preview redaction-reference scanning from `FuzzDecodeDocument`. The 30-second run completed 532,071 executions without failures, but throughput stalled for part of the run. Raw log `/tmp/rheic-p13-env-redaction-fuzz-20261106.log`, SHA-256 `8e4047adbc4850ef6bcc80d81aa510224e3a967c6b3b059a45820e4f5b2ea467`. CI run `42236268906` passed all 11 jobs. Investigate the local throughput stall before making performance claims.
