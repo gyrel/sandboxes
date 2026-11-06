@@ -764,3 +764,45 @@ P-13 reference-redaction fuzz, 2026-11-06: CLI PR #43 commit `aa9bfdd` adds `fin
 
 
 P-05 daemon PR #45 internal security review, 2026-11-06: bounded review of route binding, credential scope, host-side header replacement, and policy/address authorization found no confirmed defect. Local race, strict static/vulnerability, Windows compile and positive/negative policy checks passed; CI run `42188431974` is green. This is an internal maintainer pass only. Independent security review, provider runtime acceptance and same-version `sbx` comparison remain open. Evidence hashes are recorded in `PLAN.md`.
+
+
+**P-39 MCP implementation evidence, 2026-11-07.** Docker baseline remains the
+installed `sbx v0.50.1` binary at `/opt/homebrew/bin/sbx`, SHA-256
+`a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`. Its
+read-only help lists `mcp add/auth/inspect/load/ls/rm/unload`; it does not
+provide `mcp call`. No Docker server registration, auth, load, or tool-call
+runtime probe was run, so those semantics remain unknown.
+
+API PR #16 head `b12e910be20395a8582d3cc19af7916fc4e7b0a7` passes all 10 CI
+jobs in run `42312624488` and is still open without review. Approval RPCs
+accept only one-use challenge IDs; those IDs select pending operations and
+are not proof of consent. The contract requires a daemon-trusted host approval
+provider. SDK local changes add registration, removal, call, list and approval
+wrappers without a caller-supplied approval boolean. Daemon local changes
+implement a host-local stdio registry and process owner; its approval provider
+is injectable for tests, but no production OS-backed provider is configured,
+so approval fails closed and host MCP execution is unavailable. CLI local
+changes add `mcp ls/add/call/rm` to the existing parser; its terminal prompt is
+only a preflight and is not trusted consent evidence. Tests use synthetic MCP
+commands only. Local standalone checks for SDK/daemon/CLI cannot pass the real
+tagged dependency chain until API v0.0.18 is reviewed, merged and published;
+workspace test results are implementation evidence, not release CI.
+
+The current Rheic slice does not implement Docker's remote/OCI servers,
+`auth`, `inspect`, `load`, `unload`, gateway integration or signed-in identity
+display. The `call` command is a Rheic extension. Persisted command arguments
+are not a secret store; recognizable credential option names are rejected,
+but arbitrary positional secret values cannot be detected. Host stdio servers
+run with host permissions and are not VM-isolated. Treat the production
+OS-backed trusted approval provider, remote transports, gateway agent
+attachment, OAuth, identity display, arbitrary argument-secret handling,
+independent security review and same-version positive/negative runtime
+comparison as open blockers. No parity or M7 completion is claimed.
+
+Local MCP implementation commits as of 2026-11-07: SDK `7a340de`, daemon
+`839f10e`/`d6a56c3`/`e749d5d`, CLI `52c8a9a`. They are intentionally not
+pushed while their candidate API/SDK tags are unavailable. API PR #16 at
+`b12e910` is pushed and all 10 CI jobs passed in run `42312624488`; review
+remains absent. Standalone
+module validation, production OS-backed approval, independent review and live
+Docker runtime comparison are still required.
