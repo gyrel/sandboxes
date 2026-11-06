@@ -186,7 +186,7 @@ check. Для релизного E2E использовать только tagge
 | 1 | Network policy: MITM HTTP, IPv6, ECH/DoH, global FS rules, policy-команды | P-02/P-03/P-21 | partial | ADR-0001 implementation gate |
 | 2 | Секреты/OAuth: провайдер-адаптеры, `--ref/--command`, scopes/audit, fault matrix | P-04/P-38 | multi-service broker fixes merged; remaining work open | synthetic accounts, independent review |
 | 3 | Registry pull/push в guest через broker | P-04/P-06 | Docker Hub pull/push protocol merged; owned-VM acceptance и другие registries открыты | этап 2, nested Docker |
-| 4 | Агенты (11 Docker built-ins), models, skills, SSH | P-05/P-39 | CLI PR #42 and daemon PR #45 CI-green; both await review; shell/Gemini launch probes passed; all built-ins remain preview | PR reviews, remaining provider runtime acceptance, licensing/SBOM, exact baseline comparison, security review |
+| 4 | Агенты (11 Docker built-ins), models, skills, SSH | P-05/P-39 | CLI PR #42 and daemon PR #45 CI-green; both await review; shell/Gemini launch probes passed; Kimi is marked available in PR #42, other Docker built-ins remain preview | PR reviews, remaining provider runtime acceptance, licensing/SBOM, exact baseline comparison, security review |
 | 5 | Kits/templates/env/volumes/clone | P-13/P-39 | partial (kit ls/inspect; template ls/inspect; CLI PR #43 adds explicit/default-path static env preview and `--name`; lifecycle and runtime parity absent) | PR review; signatures/security; same-version env runtime fixture |
 | 6 | MCP gateway | P-39 | absent | этапы 1–2 |
 | 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (6 command families unsupported; env has only static plan preview; small settings and 4-section diagnose) | APIs and prior security-dependent stages |
