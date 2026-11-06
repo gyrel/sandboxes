@@ -577,3 +577,12 @@ syntax validation a linear scan over each scalar; a previous nested match loop
 could have performed quadratic work on a bounded but adversarial 1 MiB input.
 Focused tests and both local strict lint versions pass. The previous head passed
 CI run `42231986885`; current head passed all 11 jobs in CI run `42232424708`.
+
+P-13 argument-input bounds, 2026-11-06: CLI PR #43 commit `7e5d168` applies an
+8 MiB aggregate cap across argument files and CLI values and a 20,000-value
+limit. Regression tests cover both bounds. A 30-second argument parser fuzz
+run completed 12,929,649 executions (log SHA-256
+`a379a7dd800ce2130d2cfc4d5150d2856683feb4fd6bed2ccbf565e7113b8b95`). Full
+local race/static/vulnerability checks and the 11-job CI run `42233593858`
+passed, including Windows Test/Build and SBOM. The CLI PR still awaits review;
+runtime semantics remain unknown.

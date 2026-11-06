@@ -942,3 +942,15 @@ quadratic work on a near-limit scalar containing many `${{ ... }}` tokens.
 Focused tests, strict local lint and the pinned golangci-lint v2.14.0 pass. The
 preceding head `9004356` passed CI run `42231986885`; current head `8e066ea`
 passed all 11 jobs in CI run `42232424708`.
+
+Follow-up 2026-11-06 (argument input bounds): commit `7e5d168` caps the
+combined `--env-args-file` and `--env-arg` input at 8 MiB and the merged set at
+20,000 values. This prevents an arbitrary number of individually bounded
+argument files from accumulating without limit. Regression tests cover the
+combined-byte and value-count limits. Full race/vet/strict lint/govulncheck,
+tidy, Windows/amd64 build and test-package compile passed. A 30-second
+`FuzzParseArgumentValues` run completed 12,929,649 executions; raw log
+`/tmp/rheic-p13-env-args-bounds-fuzz-20261106.log`, SHA-256
+`a379a7dd800ce2130d2cfc4d5150d2856683feb4fd6bed2ccbf565e7113b8b95`.
+CI run `42233593858` passed all 11 jobs for `7e5d168`. PR review and runtime
+parity remain open.
