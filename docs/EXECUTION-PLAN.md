@@ -902,7 +902,14 @@ part of the run) pass. Raw logs: `/tmp/rheic-p13-env-args-fuzz-20261106.log`
 `/tmp/rheic-p13-env-args-interpolation-fuzz-20261106.log` (SHA-256
 `a6b6cdf53694e6d17a0fc459e5ce827b99ed7f1dc0ddbc567f5eecfeb94af639`), and
 `/tmp/rheic-p13-env-args-decode-fuzz-20261106.log` (SHA-256
-`f24f9dd87be3191f717fe119ce7bde1157e145b374c70eef7d422f1e39974fa8`). CI
-run `42211467479` is pending for head `f4e9e36`; PR review remains required.
+`f24f9dd87be3191f717fe119ce7bde1157e145b374c70eef7d422f1e39974fa8`). The parser now uses two bounded passes: it validates argument declarations,
+records SHA-256 identities, resolves values, then reopens each source and aborts
+if its contents changed. Combined input is capped at 32 MiB and declarations
+at 20,000; argument defaults and values are cleared from transient maps before
+return. Commit `6bcbc3e` passed CI run `42212554281` across all 11 jobs,
+including Windows Test/Build and vulnerability/SBOM jobs. Local race/vet/lint
+and cross-builds pass; local govulncheck could not reach `vuln.go.dev` due DNS,
+so the successful CI vulnerability scan is the available current evidence. PR
+review remains required.
 None of these checks validates apply/approval, stale-plan behavior, or runtime
 parity.
