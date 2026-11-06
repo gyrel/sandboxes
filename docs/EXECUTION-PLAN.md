@@ -913,3 +913,31 @@ so the successful CI vulnerability scan is the available current evidence. PR
 review remains required.
 None of these checks validates apply/approval, stale-plan behavior, or runtime
 parity.
+
+
+Follow-up 2026-11-06 (directory references): CLI PR #43 commit `9004356` now
+expands `${{ env.projectDir }}` and `${{ env.fileDir }}` in any supported YAML
+value, in the same pass as `${{ env.args.NAME }}`. This avoids re-expanding
+reference-shaped text that came from an argument value. Directory references in
+YAML keys and argument definitions are rejected; unknown and malformed
+`${{ env.* }}` expressions fail closed, while `$${{ ... }}` remains literal.
+Tests cover interpolation outside workspace fields, workspace arguments, escaped
+literals and invalid references. Full race/vet/lint, both cross-builds, tidy,
+bilingual docs build and the 30-second environment-reference fuzz run
+(14,090,174 executions) pass. Raw log `/tmp/rheic-p13-env-refs-fuzz-20261106.log`,
+SHA-256 `4a635f1396a7dc020e4f55dbab05c311dcab97f4fea08e38da0d4a0d21cc6517`. Official Docker `sbx-releases` tag `v0.42.0` (commit `bdfd32b`) documents
+environment args and `${{ env.args.NAME }}` before the pinned v0.50.1 baseline;
+the pinned v0.50.1 help capture confirms `--env-arg` and `--env-args-file`. The
+Docker v0.43.0 release notes document the directory references. CI run
+`42231986885` passed all 11 jobs for `9004356`; commit `8e066ea` changes syntax
+validation to a linear pass, and CI run `42232424708` is pending. PR review
+remains required. This is still a static subset, not runtime
+output parity.
+
+
+Follow-up 2026-11-06 (bounded interpolation): commit `8e066ea` changes reference
+syntax validation from nested matching to a single ordered scan, avoiding
+quadratic work on a near-limit scalar containing many `${{ ... }}` tokens.
+Focused tests, strict local lint and the pinned golangci-lint v2.14.0 pass. The
+preceding head `9004356` passed CI run `42231986885`; CI run `42232424708` is
+pending for `8e066ea`.
