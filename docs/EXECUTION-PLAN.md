@@ -595,8 +595,9 @@ this implementation is unit-tested parser/CLI behavior, not output/runtime
 parity. Standalone `GOWORK=off make check test` passed on the feature branch;
 strict lint and govulncheck passed; the existing kit fuzz target completed its
 30-second smoke. Linux/amd64 and Windows/amd64 builds passed. CLI PR #43 is
-open at head `24e9a34` with CI run `42197099243` green across all 11 jobs,
-including Windows tests; review is pending. The bilingual docs check also passed. The preview
+open at head `ec2ef8f` with CI run `42197745740` green across all 11 jobs,
+including Windows tests; review is pending. Its parser rejects YAML aliases
+and bounds tree depth/node count. The bilingual docs check also passed. The preview
 remains partial and unpublished. Same-version behavior and the remaining
 environment lifecycle still require evidence. Raw help identities and probe
 limits are in `docs/REVERSE-ENGINEERING.md`.
