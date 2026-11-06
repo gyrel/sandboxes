@@ -221,6 +221,20 @@ It does not establish descendant process-group/job-object cleanup. Rheic must
 wrap or replace that lifecycle before using `CommandTransport` for host MCP
 servers; the upstream SDK transport alone is insufficient evidence.
 
+**Current MCP approval documentation check, 2026-11-07 (not pinned to the
+baseline binary).** Current Docker documentation describes MCP tool-use policy
+as default-deny and `@requireApproval` as a per-request, in-session MCP
+elicitation; approval is denied if the originating client cannot present the
+prompt. The [policy reference](https://docs.docker.com/ai/governance/reference/mcp-policy/)
+and [MCP gateway guide](https://docs.docker.com/ai/sandboxes/mcp-gateway/) were
+retrieved 2026-11-07, but these pages are not versioned to the installed
+`sbx v0.50.1` baseline. Current release notes also mention newer-client approval
+compatibility, without establishing the first version that shipped this flow.
+Treat this as current-documentation evidence only; confirm behavior with the
+pinned binary and a controlled positive/negative runtime probe before choosing
+Rheic's approval transport. This does not change the current rule that MCP
+calls are unavailable until daemon policy and approval enforcement exist.
+
 **Environment lifecycle implementation, 2026-11-07.** CLI PR #49 head
 `a2ef8ef` adds `rsbx env create/run/exec/rm` for the supported subset
 (agent/name/workspaces, ports, environment variables and CPU/memory). Create
