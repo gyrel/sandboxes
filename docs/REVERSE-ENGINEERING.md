@@ -592,3 +592,6 @@ P-13 preview output redaction, 2026-11-06: CLI PR #43 commit `57a0dd0` addresses
 
 
 P-13 reference-redaction fuzz, 2026-11-06: CLI PR #43 commit `aa9bfdd` adds `findArgumentReferenceUsage` to the parser fuzz path. A 30-second `FuzzDecodeDocument` run finished 532,071 executions without failure, with a throughput stall during part of the run (raw SHA-256 `8e4047adbc4850ef6bcc80d81aa510224e3a967c6b3b059a45820e4f5b2ea467`). CI run `42236268906` passed all 11 jobs. This is bounded-time fuzz evidence, not a performance bound; investigate the local stall.
+
+
+P-05 daemon PR #45 internal security review, 2026-11-06: bounded review of route binding, credential scope, host-side header replacement, and policy/address authorization found no confirmed defect. Local race, strict static/vulnerability, Windows compile and positive/negative policy checks passed; CI run `42188431974` is green. This is an internal maintainer pass only. Independent security review, provider runtime acceptance and same-version `sbx` comparison remain open. Evidence hashes are recorded in `PLAN.md`.

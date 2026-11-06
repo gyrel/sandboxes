@@ -960,3 +960,6 @@ Follow-up 2026-11-06 (preview redaction): security review found that an `env.arg
 
 
 Fuzz follow-up 2026-11-06: commit `aa9bfdd` exercises preview redaction-reference scanning from `FuzzDecodeDocument`. The 30-second run completed 532,071 executions without failures, but throughput stalled for part of the run. Raw log `/tmp/rheic-p13-env-redaction-fuzz-20261106.log`, SHA-256 `8e4047adbc4850ef6bcc80d81aa510224e3a967c6b3b059a45820e4f5b2ea467`. CI run `42236268906` passed all 11 jobs. Investigate the local throughput stall before making performance claims.
+
+
+P-05 internal review follow-up (2026-11-06): daemon PR #45 head `e893d89` received a bounded maintainer security pass across fixed upstreams, credential scope, per-sandbox route tokens, host header replacement, domain policy and resolved-address authorization. No confirmed defect was found. Local race/static/vulnerability checks, Windows/amd64 build/test-package compile and policy positive/negative controls passed; raw logs and hashes are recorded in `PLAN.md`. CI run `42188431974` is green. No provider endpoint or `sbx` runtime comparison was exercised; this is not independent review or M7 sign-off.
