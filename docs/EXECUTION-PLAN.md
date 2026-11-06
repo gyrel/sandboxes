@@ -762,19 +762,19 @@ leak, CLI `mcp` surface и audit.
 
 Checkpoint 2026-11-07: API PR [#16](https://github.com/rheic/sandboxes-api/pull/16)
 now proposes `MCPCall` and redacted `ListMCPServers` at candidate API `v0.0.18`
-(`v0.0.17` was published from main while the PR was open). CI run `42289896695`
+(`v0.0.17` was published from main while the PR was open). CI run `42291440904`
 passed all 10 jobs; review is not recorded. The call request identifies sandbox,
 registered server and tool and carries JSON arguments; it grants no authority.
 Daemon-side registry resolution, policy checks, bounded validation and
 approval remain mandatory. Generated bindings and protobuf contract tests
 cover both RPCs. Standalone race, vet, lint, vulnerability, tidy and
 deterministic generation passed; raw log
-`/tmp/rheic-api-mcp-inventory-check-clean-20261107.log`, SHA-256
-`089271ebc97aca07d89799dd45758740703a8fa7febce5833ef55270efe082bd`. SDK
-commits `dbdf09d` and `39f6db3` add local `Call`/`List` wrappers; race/static/
-vuln and Windows cross-build pass only with temporary workspace replacement
-(raw `/tmp/rheic-sdk-mcp-inventory-check-20261107.log`, SHA-256
-`4a159c3c2591e314b4675cb8a2901e884df6b2a77e61abc094d3fdcdcb4400ee`). Docker
+`/tmp/rheic-api-mcp-final-20261107.log`, SHA-256
+`c1cc2f152126cbe7d54ff0063156309d5eed4f2bdaa7458c54ebdd0d6516fe98`. SDK
+commits `dbdf09d`, `39f6db3` and `533e1b2` add local `Call`/`List` wrappers;
+race/static/vuln and Windows cross-build pass only with temporary workspace
+replacement (raw `/tmp/rheic-sdk-mcp-final-20261107.log`, SHA-256
+`c25f3282e32c4edc48434acc64187c0d2e863e1478abc7657a332546b670ccbc`). Docker
 v0.50.1 has no `mcp call`, so that CLI is a Rheic extension. Daemon registry,
 stdio manager, approval/policy and CLI remain absent. No runtime parity is
 established. The proposed inventory omits the signed-in identity Docker help

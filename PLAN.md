@@ -675,11 +675,12 @@ Remote HTTP, local stdio, OCI host execution; static/dynamic; OAuth/DCR/custom h
 
 Checkpoint 2026-11-07: API PR [#16](https://github.com/rheic/sandboxes-api/pull/16)
 now proposes `SandboxService.MCPCall` and redacted `ListMCPServers` at head
-`a45cf23` (candidate `v0.0.18`; `v0.0.17` was published from main while the
+`c607e31` (candidate `v0.0.18`; `v0.0.17` was published from main while the
 PR was open). The expanded contract passes standalone race/static/vuln, tidy,
-and deterministic generation. CI run `42289896695` is green; no review is
-recorded. SDK commits `dbdf09d` and `39f6db3` add local `Call`/`List` wrappers;
-race/static/vuln and Windows cross-build pass against the API checkout using a
+and deterministic generation. CI run `42291440904` is green; no review is
+recorded. SDK commits `dbdf09d`, `39f6db3` and `533e1b2` add local `Call`/`List`
+wrappers and separate custom-header support from stored placeholder readiness.
+Race/static/vuln and Windows cross-build pass against the API checkout using a
 temporary workspace. Standalone SDK checks and publication wait for API
 review, merge and tag; `GOWORK=off go mod tidy -diff` confirms the expected
 `unknown revision v0.0.18` until that tag exists. Daemon registry, stdio
@@ -723,7 +724,7 @@ green final CI.
 inventory RPC needed by `mcp ls`, but daemon registry and registration remain
 absent. SDK wrapper commits `dbdf09d` and `39f6db3` are local and depend on
 unpublished API `v0.0.18`; checks passed only with a temporary workspace. API
-CI run `42289896695` is green and no review is recorded. Daemon stdio,
+CI run `42291440904` is green and no review is recorded. Daemon stdio,
 invocation approval/policy/audit, and CLI `mcp ls/call` remain unimplemented.
 Pinned v0.50.1 `mcp add/load/inspect/auth` help confirms registry and sandbox
 attachment are separate operations and host stdio commands run with full
