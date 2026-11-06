@@ -683,6 +683,16 @@ P-39 or establish MCP runtime parity. Docker `sbx v0.50.1` environment
 commands were separately checked: `plan/create/run/exec/rm` exist, while
 `apply` and `ls` do not.
 
+Docker `sbx v0.50.1` MCP help separately lists
+`add/auth/inspect/load/ls/rm/unload`; it has no `mcp call` command. The
+requested Rheic `mcp call` is therefore an explicit CLI extension backed by
+`MCPCall`, not a claimed command-line parity feature. Docker's `mcp ls` needs
+registry/status data that the current API contract does not expose. Before
+SDK/daemon/CLI implementation, extend the API for server inventory and decide
+how approval state is surfaced while keeping approval authority inside daemon
+policy. Same-version MCP tool invocation and stdio lifecycle have not been
+runtime-probed.
+
 **P-13 environment lifecycle checkpoint — 2026-11-07.** CLI PR
 [#49](https://github.com/rheic/sandboxes-cli/pull/49), head `a2ef8ef`, adds
 `env create/run/exec/rm` for the validated schema subset. The branch has

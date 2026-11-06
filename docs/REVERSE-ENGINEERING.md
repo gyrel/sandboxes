@@ -191,6 +191,22 @@ strict lint, vulnerability scan, tidy, Windows/amd64 build and test-package
 compile passed; raw log path/hash are in `docs/EXECUTION-PLAN.md`. CI run
 `42285475984` passed all 11 jobs; review is absent. No runtime parity is claimed.
 
+**Baseline version boundary, 2026-11-07.** Docker release notes date v0.51.0
+to 2026-11-03, after the pinned v0.50.1 baseline. The v0.51.0 notes explicitly
+add an interactive create offer to `env exec` and confirmation-based adoption
+when `env run` finds a matching sandbox whose environment records were lost.
+Those newer behaviors are not silently treated as v0.50.1 requirements.
+Likewise, the current MCP gateway page contains details newer than the pinned
+binary; it is supplemental architecture research, not same-version runtime
+evidence. Sources: [Docker v0.51.0 release notes](https://docs.docker.com/ai/sandboxes/release-notes/#0510),
+[current MCP gateway documentation](https://docs.docker.com/ai/sandboxes/mcp-gateway/),
+[official MCP Go SDK](https://github.com/modelcontextprotocol/go-sdk), and
+[MCP stdio transport specification](https://github.com/modelcontextprotocol/modelcontextprotocol/blob/main/docs/specification/2025-11-25/basic/transports.mdx).
+The SDK implements protocol client/server and stdio transport APIs; a future
+Rheic daemon integration must still add its own host-command approval,
+restricted execution context and process-tree cleanup. No package has been
+added yet.
+
 ## Fresh module vulnerability audit — 2026-11-06
 
 Standalone audit used detached worktrees at `origin/main`: runtime `b027665`
