@@ -237,18 +237,65 @@ gateway `41673169790`, runtime `42079747812`, SDK `42059229093`, daemon
 latest recorded runs are from 2026-11-03; no fresh run was triggered. The
 plan checkout has no configured Git remote, and `gh repo view rheic/sandboxes`
 cannot resolve a repository, so this local documentation commit cannot be
-published as a PR from the current checkout. Do not mark Stage 0 complete until
-fresh standalone module checks and a publishable plan-repository remote are
-available.
+published as a PR from the current checkout. Fresh standalone checks against
+current module `origin/main` were run on 2026-11-06; runtime and daemon exposed
+GO-2026-6865, and their v1.20.2 fixes are in green but unreviewed PRs #30/#46.
+Do not mark Stage 0 complete until those fixes are reviewed, merged and tagged,
+and a publishable plan-repository remote is available.
 
-Site status sync 2026-11-06: EN/RU CLI and credentials guides now state that
-`rsbx env plan` is a static preview of explicitly supplied files only; apply
-and lifecycle subcommands remain unsupported. Guides distinguish `run --env`
+Site status sync 2026-11-06: EN/RU CLI and credentials guides state that
+`rsbx env plan` is a static preview: no paths use the current directory and
+optional user defaults, while explicit files/directories skip user defaults;
+apply and lifecycle subcommands remain unsupported. Guides distinguish `run --env`
 from declarative plan preview, and distinguish multi-service support merged in daemon
 PR #41 from published daemon tag v0.0.32. Provider route PR #45 is still under
 review. `./docs/site/dev.sh check` rendered both languages; raw output
 `/tmp/rheic-docs-site-status-sync-final2-20261106.log`, SHA-256
 `989bda95a5e11b3a35ca93b2c31d991cb984e4f0044a58d5c5977240bd5236ad`.
+
+Fresh standalone audit, 2026-11-06: detached worktrees were made at current
+GitHub `origin/main` for all eight modules; original user checkout branches
+were not switched. `GOWORK=off make check test lint vuln` passed for API
+(`a660fcb`), core (`4155a6d`), gateway (`9269e91`), SDK (`80657dd`), CLI
+(`4c67cd4`) and guest (`b4e091e`). API `buf lint` and `buf generate` drift
+check passed. Runtime main `b027665` and daemon main `96ca84f` both failed
+govulncheck with reachable GO-2026-6865 in `klauspost/compress v1.20.0`.
+The exact raw pre-fix scans are `/tmp/rheic-runtime-precompress-govuln-20261106.log`
+(SHA-256 `0fd4411fa9f6e3a34ba02db2d47af447689dea0e2c92dfe8d99f604b6b3507d0`)
+and `/tmp/rheic-daemon-precompress-govuln-20261106.log` (SHA-256
+`849a751a8db0451199f2564402ecadef9fb358289fd4d8e76b669292fa644cd8`). Both
+modules now pin `v1.20.2` in PR branches; standalone race/vet/lint/vuln/tidy
+and Linux/amd64 + Windows/amd64 builds pass. Runtime PR #30 CI run
+`42206547926` and daemon PR #46 CI run `42206545452` are green across all jobs,
+including Windows tests, SBOM and fuzz smoke; review is pending. The fixes are
+not in `main` or released tags yet. Post-fix standalone logs are recorded under
+`/tmp/rheic-main-audit-{api,core,gateway,runtime,go-sdk,daemon,cli,guest}-20261106.log`.
+SHA-256 by module: API `043cf59f9c091911c015c2ec3f676cdbe5451a8ca26ed8d6ba320b79b53a8607`,
+core `69ffe55c6ebb71362f02c1864d8910e5d01626816ff6611c44866c459d7df729`,
+gateway `fcb8d608c4e8217425236e38d6baf84e9e4836299179402e139efe715653c178`,
+runtime `23b10b5163fccaf52291dca12655de3874bea6de9c1327910ad6f5055a9ee909`,
+SDK `d17a61bd316beba260fce64f0a87b6a3a885b04e39d72e203b1d459c2c80cefd`,
+daemon `fec6c71241e1f258e7b78a2bb9d59dfac22d041b1838892455cb2f8933970b43`,
+CLI `9398ead993e970b28ac4b4dd27f3ea523408dd73140b6da2b7aefcbd41474e1f`,
+guest `a63db42d5c3b84961238ca5491cb021886767eefcaa8c403000146a115590f9a`.
+Fuzz logs: gateway policy `/tmp/rheic-main-gateway-policy-fuzz-20261106.log`,
+gateway registry `/tmp/rheic-main-gateway-registry-fuzz-20261106.log`, runtime
+manifest `/tmp/rheic-main-runtime-manifest-fuzz-20261106.log`, daemon OAuth
+`/tmp/rheic-main-daemon-oauth-fuzz-20261106.log`, and CLI kit
+`/tmp/rheic-main-cli-kit-fuzz-20261106.log`; all targets passed for 30 seconds.
+SHA-256: gateway policy `767965923374111913a8120bee405a3e698dbf393cd0d698cf5606deb1ed16e1`,
+gateway registry `88ed231f5d0c29e6a28fda5573c2e53a12cd93e1958298bdfb74d01cd06a9fd7`,
+runtime manifest `179b123ccfc28442d7e44962929a9b3d8a61674894a52fffb3d72e63866b250b`,
+daemon OAuth `c599a8497e45b0ad60649f980f39dc4de9c917f6c062789eb06591c2bc6a8496`,
+and CLI kit `e9906c5d1558a529aafdd52e016e249f26937418f041216d1e7a620b4f94f0f5`.
+This is static/module validation, not independent security review or platform
+runtime acceptance.
+
+Site preview update, 2026-11-06: EN/RU CLI documentation now includes
+`env.projectDir`/`env.fileDir` workspace references and declared-port preview
+limits. `./docs/site/dev.sh check` passed for both languages after the update.
+Raw `/tmp/rheic-docs-site-plan-audit-20261106.log`, SHA-256
+`fbd3b1b2d9f6576166fa983a9b2dc871eaa3a77cfdd09867da11d15a49b875ae`.
 
 ## Этап 1. Network policy: полный enforcement (P-02/P-03/P-21)
 

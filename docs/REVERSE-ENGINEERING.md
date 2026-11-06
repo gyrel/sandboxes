@@ -141,6 +141,29 @@ bilingual docs build passed. Updated CLI PR #43 head `a80620f` passed all 11
 CI jobs in run `42205492288`; review is still pending. This schema slice is
 not Docker runtime parity.
 
+## Fresh module vulnerability audit — 2026-11-06
+
+Standalone audit used detached worktrees at `origin/main`: runtime `b027665`
+and daemon `96ca84f` both reported reachable GO-2026-6865 in
+`github.com/klauspost/compress v1.20.0`, fixed upstream in v1.20.2. Runtime
+traces reached `ctr.Backend.Exec`; daemon traces reached
+`registrycredentials.Store.ExchangeScopedToken`. Raw scans:
+`/tmp/rheic-runtime-precompress-govuln-20261106.log` (SHA-256
+`0fd4411fa9f6e3a34ba02db2d47af447689dea0e2c92dfe8d99f604b6b3507d0`) and
+`/tmp/rheic-daemon-precompress-govuln-20261106.log` (SHA-256
+`849a751a8db0451199f2564402ecadef9fb358289fd4d8e76b669292fa644cd8`). Both
+PR branches now pin v1.20.2. Standalone race/vet/lint/vuln/tidy, Linux/amd64
+and Windows/amd64 builds passed, and GitHub CI is green for runtime PR #30
+(`42206547926`) and daemon PR #46 (`42206545452`). Both await review and merge;
+the vulnerable dependency remains in the released main/tags until then. This
+does not replace independent security review or close M7.
+
+Fresh standalone checks for API, core, gateway, SDK, CLI and guest passed.
+The API generated-code drift check (`buf generate`) and `buf lint` passed.
+Post-fix full module logs and hashes are indexed in `docs/EXECUTION-PLAN.md`.
+Gateway policy/registryauth, runtime manifest, daemon OAuth and CLI kit fuzz
+targets each passed a 30-second run; this is not platform runtime acceptance.
+
 ## Windows compatibility scope — 2026-11-03
 
 - Docker's current install documentation specifies Windows 11, x64 Intel/AMD,
