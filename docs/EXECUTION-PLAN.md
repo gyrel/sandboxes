@@ -542,8 +542,10 @@ unpinned/unsigned image, auth missing; лицензии/NOTICE/SBOM на каж�
 ## Этап 5. Kits, templates, environments, volumes, clone (P-13/P-39)
 
 Статус: `kit ls/inspect` + `--kit FILE` (локальные kits, host-side git seed —
-частично); `template` ls/inspect (save/load/rm — заглушки); `env`/`volume`/
-`--clone` — отсутствуют.
+частично); `template` ls/inspect (save/load/rm — заглушки); `env plan` —
+ограниченный read-only preview явных файлов, без применения и чтения daemon
+state; `env create/run/exec/rm`, defaults, approval и stale-plan reconciliation
+отсутствуют; `volume`/`--clone` отсутствуют.
 
 ### 5.1 Kits и templates
 
@@ -580,12 +582,19 @@ template exclude matrix; stale env plan denied; volumes survive ожидаемы
 clone remote/refs/update и no host hook; fault/cleanup на каждом checkpoint.
 
 Checkpoint 2026-11-06: captured pinned `sbx v0.50.1` `env` and `env plan`
-help; it confirms plan/create/run/exec/rm and ordered environment-file inputs.
-The safe synthetic `env plan` probe was rejected by the execution tool before
-starting because the proposed cleanup command contained `rm -rf`. No fixture
-was created. Rheic still reports `env` unsupported; no implementation or
-parity claim is made. Raw help identities and the next safe validation step
-are in `docs/REVERSE-ENGINEERING.md`.
+help; it confirms plan/create/run/exec/rm, ordered environment-file inputs,
+home defaults and approval before apply. Implemented a deliberately limited
+`rsbx env plan [PATH...]`: explicit files/directories only, ordered merge,
+strict YAML field validation, bounded input, path resolution and redacted
+environment key display. It performs no daemon calls, state reconciliation,
+approval, create/run/exec/rm, host commands, secret resolution or file writes.
+The synthetic Docker runtime probe was rejected before process start because
+the proposed cleanup command contained `rm -rf`; no fixture was created. Thus
+this implementation is unit-tested parser/CLI behavior, not output/runtime
+parity. Standalone `GOWORK=off make check test` passed on the feature branch;
+the preview remains partial and unpublished. Same-version behavior and the
+remaining environment lifecycle still require evidence. Raw help identities
+and probe limits are in `docs/REVERSE-ENGINEERING.md`.
 
 ## Этап 6. MCP gateway (P-39)
 
