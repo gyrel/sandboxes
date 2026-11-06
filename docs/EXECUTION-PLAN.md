@@ -761,20 +761,24 @@ control, OAuth refresh, revoke/unload активного вызова, crash cle
 leak, CLI `mcp` surface и audit.
 
 Checkpoint 2026-11-07: API PR [#16](https://github.com/rheic/sandboxes-api/pull/16)
-now proposes `MCPCall` and redacted `ListMCPServers` at candidate API `v0.0.18`
-(`v0.0.17` was published from main while the PR was open). CI run `42291440904`
-passed all 10 jobs; review is not recorded. The call request identifies sandbox,
+at head `9090c66` proposes `MCPCall` and redacted `ListMCPServers` at candidate API `v0.0.18`
+(`v0.0.17` was published from main while the PR was open). Prior CI run
+`42291440904` passed all 10 jobs; review is not recorded. The call request identifies sandbox,
 registered server and tool and carries JSON arguments; it grants no authority.
 Daemon-side registry resolution, policy checks, bounded validation and
 approval remain mandatory. Generated bindings and protobuf contract tests
-cover both RPCs. Standalone race, vet, lint, vulnerability, tidy and
-deterministic generation passed; raw log
-`/tmp/rheic-api-mcp-final-20261107.log`, SHA-256
-`c1cc2f152126cbe7d54ff0063156309d5eed4f2bdaa7458c54ebdd0d6516fe98`. SDK
-commits `dbdf09d`, `39f6db3`, `533e1b2` and `5aaf360` add local `Call`/`List` wrappers;
-race/static/vuln and Windows cross-build pass only with temporary workspace
-replacement (raw `/tmp/rheic-sdk-mcp-final-20261107.log`, SHA-256
-`501d5af28f3ffcc66c9df160bb458d4cb1968048ca1a1727fba2be70f0d731ac`). Docker
+cover both RPCs. The contract caps arguments at 1 MiB and results at 4 MiB.
+Standalone race, vet, lint, vulnerability, tidy and deterministic generation
+passed; raw log `/tmp/rheic-api-mcp-limits-20261107.log`, SHA-256
+`1ceca5239a9568cabfc3a7674f6516265fb1c2e153a06383cc11e65873654e6f`. CI run
+`42294760288` passed all 10 jobs for this head; review is not recorded. SDK commits
+`dbdf09d`, `39f6db3`, `533e1b2`, `5aaf360` and `a79911b` add local `Call`/`List`
+wrappers and enforce those limits; race/static/vuln and Windows cross-build
+pass with a temporary workspace replacement (raw log
+`/tmp/rheic-sdk-mcp-limits-workspace-20261107.log`, SHA-256
+`bb3f442acaaaa6d1fd452554bf682474bc3678de13bb6eab19c950e80b61df85`).
+Standalone SDK `go mod tidy -diff` remains blocked until API v0.0.18 is tagged;
+no SDK PR is open. Docker
 v0.50.1 has no `mcp call`, so that CLI is a Rheic extension. Daemon registry,
 stdio manager, approval/policy and CLI remain absent. No runtime parity is
 established. The proposed inventory omits the signed-in identity Docker help

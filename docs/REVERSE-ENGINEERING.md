@@ -151,23 +151,26 @@ Official references: [environment files](https://docs.docker.com/ai/sandboxes/co
 [`sbx env`](https://docs.docker.com/reference/cli/sbx/env/). This confirms
 command/help surface only; no runtime environment was created.
 
-**MCP API contract, 2026-11-07.** API PR #16 at head `c607e31`
+**MCP API contract, 2026-11-07 (updated).** API PR #16 at head `9090c66`
 (`v0.0.18` candidate) proposes `SandboxService.MCPCall` and redacted
 `ListMCPServers`. Call requests carry no approval token or executable command;
 daemon-side registry resolution, policy, bounded validation and approval are
 mandatory. Inventory excludes credentials, header values and OAuth identity,
 and must not start servers or auth flows. Local race/static/vuln, tidy and
-deterministic generation checks passed; raw log
-`/tmp/rheic-api-mcp-final-20261107.log` (SHA-256
-`c1cc2f152126cbe7d54ff0063156309d5eed4f2bdaa7458c54ebdd0d6516fe98`). CI run
-`42291440904` passed all 10 jobs; no review is recorded. API `v0.0.17` was
-published while the PR was open, so this candidate uses `v0.0.18`. SDK
-commits `dbdf09d`, `39f6db3`, `533e1b2` and `5aaf360` add local `Call`/`List` wrappers;
-the inventory distinguishes gateway header support from stored
-placeholder-secret readiness.
-Checks pass only with temporary workspace replacement and wait on API review,
-merge and tag. This is contract evidence, not gateway runtime or parity. Daemon
-registry, stdio manager, approval flow and CLI remain absent.
+deterministic generation checks passed after defining a 1 MiB argument limit
+and 4 MiB result limit; raw log `/tmp/rheic-api-mcp-limits-20261107.log`
+(SHA-256 `1ceca5239a9568cabfc3a7674f6516265fb1c2e153a06383cc11e65873654e6f`).
+CI run `42294760288` passed all 10 jobs for this head; no review is recorded. API
+`v0.0.17` was published while the PR was open, so this candidate uses
+`v0.0.18`. SDK commits `dbdf09d`, `39f6db3`, `533e1b2`, `5aaf360` and
+`a79911b` add local `Call`/`List` wrappers and enforce those size limits.
+SDK race/static/vuln and Windows cross-build checks pass with a temporary
+workspace replacement; raw log `/tmp/rheic-sdk-mcp-limits-workspace-20261107.log`
+(SHA-256 `bb3f442acaaaa6d1fd452554bf682474bc3678de13bb6eab19c950e80b61df85`).
+`go mod tidy -diff` still cannot run standalone until API v0.0.18 is tagged
+(`unknown revision`); the SDK branch is local and must not be published before
+that dependency exists. This is contract evidence, not gateway runtime or
+parity. Daemon registry, stdio manager, approval flow and CLI remain absent.
 
 **MCP CLI surface check, 2026-11-07.** Read-only help from the same installed
 `sbx v0.50.1` binary lists `mcp add/auth/inspect/load/ls/rm/unload`. `mcp ls`
