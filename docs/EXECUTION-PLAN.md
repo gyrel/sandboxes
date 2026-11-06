@@ -592,9 +592,13 @@ The synthetic Docker runtime probe was rejected before process start because
 the proposed cleanup command contained `rm -rf`; no fixture was created. Thus
 this implementation is unit-tested parser/CLI behavior, not output/runtime
 parity. Standalone `GOWORK=off make check test` passed on the feature branch;
-the preview remains partial and unpublished. Same-version behavior and the
-remaining environment lifecycle still require evidence. Raw help identities
-and probe limits are in `docs/REVERSE-ENGINEERING.md`.
+strict lint and govulncheck passed; the existing kit fuzz target completed its
+30-second smoke. Linux/amd64 and Windows/amd64 builds passed. CLI PR #43 is
+open with CI run `42195135899` green across all 11 jobs, including Windows
+tests; review is pending. The bilingual docs check also passed. The preview
+remains partial and unpublished. Same-version behavior and the remaining
+environment lifecycle still require evidence. Raw help identities and probe
+limits are in `docs/REVERSE-ENGINEERING.md`.
 
 ## Этап 6. MCP gateway (P-39)
 
