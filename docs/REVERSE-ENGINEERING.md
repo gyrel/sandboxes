@@ -169,9 +169,10 @@ workspace replacement; raw log `/tmp/rheic-sdk-mcp-repro-20261107.log`
 (SHA-256 `3ac729d499d118d93a027281a1cd9cc9497fd196575f8f747466a0caee59cc38`).
 The gRPC client receive cap is 5 MiB so a 4 MiB JSON result plus protobuf
 framing fits; the daemon must configure a matching bounded send cap. A focused
-SDK follow-up sets that client limit and verifies the oversized result reaches
-the SDK validator (log `/tmp/rheic-sdk-mcp-grpc-bound-20261107.log`, SHA-256
-`8c8954f4c0491cfb0b5ee7dd74664660b0107b7852537a456466579681baa606`).
+SDK follow-up tests the exact 4 MiB positive boundary and that 4 MiB + 1 byte
+reaches the SDK validator (log
+`/tmp/rheic-sdk-mcp-grpc-boundary-20261107.log`, SHA-256
+`cadd75142ce9b507e25001aac2429cb65c33bbe9c96f34700be4a44ee282d05a`).
 `go mod tidy -diff` still cannot run standalone until API v0.0.18 is tagged
 (`unknown revision`); the SDK branch is local and must not be published before
 that dependency exists. This is contract evidence, not gateway runtime or
