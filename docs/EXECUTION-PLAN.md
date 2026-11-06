@@ -769,14 +769,14 @@ Daemon-side registry resolution, policy checks, bounded validation and
 approval remain mandatory. Generated bindings and protobuf contract tests
 cover both RPCs. The contract caps arguments at 1 MiB and results at 4 MiB.
 Standalone race, vet, lint, vulnerability, tidy and deterministic generation
-passed; raw log `/tmp/rheic-api-mcp-limits-20261107.log`, SHA-256
-`1ceca5239a9568cabfc3a7674f6516265fb1c2e153a06383cc11e65873654e6f`. CI run
+passed; raw log `/tmp/rheic-api-mcp-repro-20261107.log`, SHA-256
+`5bf169a5d7e7370800d65a904b16491fdea454b149a729f3122a0998982e381c`. CI run
 `42294760288` passed all 10 jobs for this head; review is not recorded. SDK commits
 `dbdf09d`, `39f6db3`, `533e1b2`, `5aaf360` and `a79911b` add local `Call`/`List`
 wrappers and enforce those limits; race/static/vuln and Windows cross-build
 pass with a temporary workspace replacement (raw log
-`/tmp/rheic-sdk-mcp-limits-workspace-20261107.log`, SHA-256
-`bb3f442acaaaa6d1fd452554bf682474bc3678de13bb6eab19c950e80b61df85`).
+`/tmp/rheic-sdk-mcp-repro-20261107.log`, SHA-256
+`3ac729d499d118d93a027281a1cd9cc9497fd196575f8f747466a0caee59cc38`).
 Standalone SDK `go mod tidy -diff` remains blocked until API v0.0.18 is tagged;
 no SDK PR is open. Docker
 v0.50.1 has no `mcp call`, so that CLI is a Rheic extension. Daemon registry,
