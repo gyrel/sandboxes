@@ -203,6 +203,15 @@ a contract. Implementing stdio safely requires an owned process manager with
 restricted env/cwd, explicit approval, bounded lifetime/output, and platform
 process-tree cleanup before `mcp call` can be enabled.
 
+The official Go MCP SDK v1.8.0 `mcp.CommandTransport` starts the configured
+`exec.Cmd`; its close path signals/kills that direct process. Source capture
+from module cache: `mcp/cmd.go`, SHA-256
+`88356531c73e1c9a3d5a0775b303919891baf36ef3e955c3368579ea3eb00bc4`; the
+tagged source is [available here](https://github.com/modelcontextprotocol/go-sdk/blob/v1.8.0/mcp/cmd.go).
+It does not establish descendant process-group/job-object cleanup. Rheic must
+wrap or replace that lifecycle before using `CommandTransport` for host MCP
+servers; the upstream SDK transport alone is insufficient evidence.
+
 **Environment lifecycle implementation, 2026-11-07.** CLI PR #49 head
 `a2ef8ef` adds `rsbx env create/run/exec/rm` for the supported subset
 (agent/name/workspaces, ports, environment variables and CPU/memory). Create
