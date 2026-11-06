@@ -47,7 +47,8 @@
 - `main` — защищённая ветка; прямой push запрещён.
 - Рабочие ветки: `feature/<requirement-id>-<slug>`, `fix/<id>-<slug>`, `chore/<slug>`, `docs/<slug>`.
 - Одна ветка — одна логическая задача; не смешивать рефакторинг и функциональность без необходимости.
-- PR обязателен: green CI, no force-push в `main`, squash merge (или принятый repo policy). Merge допускается после одного review либо после явного письменного approval владельца проекта в текущем обсуждении; общее разрешение на работу не считается approval конкретного PR.
+- PR обязателен: green CI, no force-push в `main`. Squash merge (или принятый repo policy).
+- **Решение владельца (2026-11-06):** до завершения полной реализации обязательный review заменяется письменным approval владельца в обсуждении; merge допускается при полностью зелёном CI без ожидания внешнего review. Независимый security review и финальный review откладываются на этап полной реализации (после неё review обязателен перед release 1.0). Это не отменяет M7 gates и не разрешает ослаблять security-инварианты.
 - PR body: requirement IDs, что изменено, evidence/recipe, риски, cleanup, обратная совместимость, static analysis results.
 - Язык GitHub — английский: все публичные материалы (commit messages, PR, issues, описания, release notes, review-комментарии, тексты релизов) пишутся на английском. Русский допустим только во внутренних плановых документах (PLAN.md, docs/REVERSE-ENGINEERING.md).
 - Перед PR — rebase на актуальный `main`; конфликты решать в ветке, не в main.
