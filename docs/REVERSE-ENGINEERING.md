@@ -254,6 +254,11 @@ the strings do not identify reachable call paths or prove approval behavior.
 build metadata plus the binary hash. A controlled same-version runtime probe
 is still needed to distinguish host registration approval from per-tool-call
 elicitation and determine whether the approval survives restart.
+The bounded public-source lookup `git ls-remote
+https://github.com/docker/sandboxes.git refs/tags/v0.50.1` returned GitHub
+“Repository not found” (raw output `/tmp/rheic-sbx-source-availability-final-20261107.txt`,
+SHA-256 `d3240caef0ad765821657ebee6c47b74c1fb386bdc06218c32d7f9e91ad7268b`).
+This only rules out that candidate public URL; source elsewhere may exist.
 
 **Environment lifecycle implementation, 2026-11-07.** CLI PR #49 head
 `a2ef8ef` adds `rsbx env create/run/exec/rm` for the supported subset
