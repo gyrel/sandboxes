@@ -52,7 +52,7 @@
 | Secrets | partial; P-04 backend, daemon service and CLI acceptance passed on feature branches | released daemon remains fail-closed; isolated owned-VM tests passed controlled request, cross-VM denial, broker loss/restart, token rotation, daemon Create/Stop/Start/Exec/revoke/Delete and CLI secret/run/exec/stop/start/revoke/rm and owned-daemon SIGKILL/recovery; host OS/power crash cleanup, OAuth account token expiry/refresh lifecycle, independent security review, formal PR review and release remain pending; owned runtime process-group loss/recovery is covered by new acceptance below |
 | Install and account sign-in | partial | Docker distributes an installable macOS package; `qsbx login` supports Docker device OAuth and validated `--username`/`--password-stdin` PAT login, with `qsbx logout` handling owned local credentials. Rheic has a local workspace dev bundle, but no released installer; live Docker authorization/browser parity is unverified. |
 | TUI dashboard | partial | `rsbx tui` is a read-only SDK client with Rheic terminal mark; interactive parity, accessibility and cross-platform terminal behavior remain unverified |
-| OAuth/MCP/clone/templates/kits/env/agents | absent/partial | план ниже |
+| OAuth/MCP/clone/templates/kits/env/agents | absent/partial | план ниже; MCP `MCPCall` API contract only is in CI-green PR #16, with no daemon/SDK/CLI implementation yet |
 | Windows WHPX runtime | partial scaffold | protected QEMU pipe/process owner exists on a feature branch; backend, guest services, workspaces, disk lifecycle and native Windows VM validation remain open |
 | L7/IPv6/DNS/TLS/QUIC bypass | absent | security gate open |
 | Cloud/governance/audit/RBAC | absent/blocked | нет tenant/budget |
@@ -672,6 +672,14 @@ type Gateway interface {
 ```
 
 Remote HTTP, local stdio, OCI host execution; static/dynamic; OAuth/DCR/custom headers; SSRF checks; server/tool/resource/prompt policy. Local stdio runs on host — документировать как trusted integration, не VM-isolated.
+
+Checkpoint 2026-11-06: additive `SandboxService.MCPCall` request/response
+contract is proposed in [sandboxes-api PR #16](https://github.com/rheic/sandboxes-api/pull/16),
+head `2448208`; CI is green and review is pending. The request is not an
+approval grant. No SDK, daemon, host stdio process manager or CLI `mcp`
+commands are implemented; this checkpoint does not close P-39 or establish
+MCP runtime parity. Docker `sbx v0.50.1` environment commands were separately
+checked: `plan/create/run/exec/rm` exist, while `apply` and `ls` do not.
 
 ### 6.9 Cloud client
 

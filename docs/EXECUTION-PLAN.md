@@ -241,7 +241,7 @@ check. Для релизного E2E использовать только tagge
 | 3 | Registry pull/push в guest через broker | P-04/P-06 | Docker Hub pull/push protocol merged; owned-VM acceptance и другие registries открыты | этап 2, nested Docker |
 | 4 | Агенты (11 Docker built-ins), models, skills, SSH | P-05/P-39 | CLI PR #42 and daemon PR #45 CI-green; both await review; shell/Gemini launch probes passed; Kimi is marked available in PR #42, other Docker built-ins remain preview | PR reviews, remaining provider runtime acceptance, licensing/SBOM, exact baseline comparison, security review |
 | 5 | Kits/templates/env/volumes/clone | P-13/P-39 | partial (kit ls/inspect; template ls/inspect; CLI PR #43 adds explicit/default-path static env preview and `--name`; lifecycle and runtime parity absent) | PR review; signatures/security; same-version env runtime fixture |
-| 6 | MCP gateway | P-39 | absent | этапы 1–2 |
+| 6 | MCP gateway | P-39 | partial: API `MCPCall` contract in PR #16, CI-green; SDK/daemon/stdio/approval/CLI absent | PR review/merge/tag, then dependency-ordered SDK and daemon work |
 | 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (6 command families unsupported; env has only static plan preview; small settings and 4-section diagnose) | APIs and prior security-dependent stages |
 | 8 | Runtime depth: 27+ слоёв, fault matrix, durable journal | P-06/M7 | gvproxy patch/dependency PR #29 CI-green; 27+ layer and durable journal gaps remain | PR review; новый GPT/merge design |
 | 9 | Cloud control plane + TS SDK | P-39/M8 | absent | tenant/budget |
@@ -726,7 +726,8 @@ review remains pending; do not merge based on CI alone. Raw fuzz evidence is
 
 ## Этап 6. MCP gateway (P-39)
 
-Статус: absent. Remote HTTP, local stdio и OCI, static/dynamic registration,
+Статус: partial (только API `MCPCall` contract в PR #16; runtime отсутствует).
+Remote HTTP, local stdio и OCI, static/dynamic registration,
 initialize, tools/resources/prompts list/call, OAuth/DCR/custom headers,
 unload. Local stdio работает на host с privileges — только явный approval,
 isolated cwd/env, process group, timeout и cleanup.
@@ -747,6 +748,24 @@ metadata по effective org/local policy; проверять redirect/DNS/IPv6. 
 Acceptance: fake stdio и HTTP servers, positive call + denied tool + positive
 control, OAuth refresh, revoke/unload активного вызова, crash cleanup, no token
 leak, CLI `mcp` surface и audit.
+
+Checkpoint 2026-11-06: added the initial additive local `SandboxService.MCPCall`
+protobuf/gRPC contract in API PR [#16](https://github.com/rheic/sandboxes-api/pull/16)
+(head `2448208`). The request identifies sandbox, registered server and tool,
+and carries JSON arguments; it grants no authority. The contract explicitly
+requires daemon-side registry resolution, policy checks, bounded validation,
+and user approval. Generated bindings, source fingerprint, changelog and a
+serialization/descriptor contract test are included. Standalone race tests,
+vet, strict lint, govulncheck, tidy and deterministic regeneration passed; all
+10 PR CI jobs passed in run `42277270871`. Review is pending. This is only the API boundary: no MCP server, stdio process,
+approval flow, SDK wrapper, daemon handler or CLI command is implemented.
+Next: land this contract after CI/review, then implement SDK and daemon behind
+fail-closed authorization and explicit per-call approval before CLI exposure.
+
+Docker CLI check against installed `sbx v0.50.1` on macOS/arm64 confirms the
+environment command set is `plan/create/run/exec/rm`; there is no `env apply`
+or `env ls`. Continue to use Docker's `create` as the provisioning operation,
+and do not invent aliases unless the product plan deliberately changes.
 
 ## Этап 7. Полный local CLI, TUI и diagnostics (P-14/P-22/P-39)
 

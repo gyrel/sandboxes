@@ -141,6 +141,23 @@ bilingual docs build passed. Updated CLI PR #43 head `a80620f` passed all 11
 CI jobs in run `42205492288`; review is still pending. This schema slice is
 not Docker runtime parity.
 
+**Environment command surface check, 2026-11-06.** Read-only help from the
+installed macOS/arm64 Docker `sbx v0.50.1` binary (`/opt/homebrew/bin/sbx`,
+SHA-256 `a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`)
+shows `env plan/create/run/exec/rm`; `env ls` and `env apply` are not commands.
+Rheic should map provisioning to Docker's `create` behavior and must not add
+aliases that diverge from this baseline without an explicit product decision.
+Official references: [environment files](https://docs.docker.com/ai/sandboxes/configuration/environment-files/),
+[`sbx env`](https://docs.docker.com/reference/cli/sbx/env/). This confirms
+command/help surface only; no runtime environment was created.
+
+**MCP API contract, 2026-11-06.** API PR #16 adds
+`SandboxService.MCPCall` with sandbox/server/tool names and JSON arguments.
+The RPC carries no approval token or executable command; daemon-side registry
+resolution, policy, bounded validation and explicit approval are mandatory.
+This is an additive API contract, not evidence of a working MCP gateway or
+parity. Daemon, SDK, CLI and stdio runtime remain unimplemented.
+
 ## Fresh module vulnerability audit — 2026-11-06
 
 Standalone audit used detached worktrees at `origin/main`: runtime `b027665`
