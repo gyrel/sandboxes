@@ -586,3 +586,6 @@ run completed 12,929,649 executions (log SHA-256
 local race/static/vulnerability checks and the 11-job CI run `42233593858`
 passed, including Windows Test/Build and SBOM. The CLI PR still awaits review;
 runtime semantics remain unknown.
+
+
+P-13 preview output redaction, 2026-11-06: CLI PR #43 commit `57a0dd0` addresses a static-preview leak where `${{ env.args.NAME }}` values used in visible metadata could otherwise be printed. The implementation tracks argument references per field and redacts name, agent, workspace, port and sandbox-option output while retaining interpolation. A regression test confirms synthetic values are absent from stdout. CI run `42235592810` passed all 11 jobs, including Windows Test/Build, lint, vulnerability and SBOM; PR review remains pending. No live runtime parity was established.

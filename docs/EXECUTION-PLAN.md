@@ -954,3 +954,6 @@ tidy, Windows/amd64 build and test-package compile passed. A 30-second
 `a379a7dd800ce2130d2cfc4d5150d2856683feb4fd6bed2ccbf565e7113b8b95`.
 CI run `42233593858` passed all 11 jobs for `7e5d168`. PR review and runtime
 parity remain open.
+
+
+Follow-up 2026-11-06 (preview redaction): security review found that an `env.args` value interpolated into visible metadata could bypass output redaction. CLI commit `57a0dd0` tracks taint through name, agent, workspace, port and sandbox-option preview fields and masks affected fields; regression coverage asserts synthetic values are absent from stdout. Full local race/static/vulnerability checks, Windows cross-builds and CI run `42235592810` passed. PR #43 is still open awaiting review; this does not close runtime parity or lifecycle behavior.
