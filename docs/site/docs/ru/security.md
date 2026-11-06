@@ -20,9 +20,9 @@ Rheic создаётся для запуска задач агента в изо
 
 ## Текущие ограничения
 
-Rheic пока не заявляет полную совместимость с Docker Sandboxes или завершённую production-границу безопасности. Вложенный Docker Engine заблокирован в текущем runtime; наличие флага в CLI не меняет этот статус. Поддержка платформ неполная; Windows WHP не проверялся на физическом Windows-оборудовании. Не закрыты жизненный цикл OAuth-токенов, очистка после сбоя host/питания, независимый security review и полная проверка сетевых обходов. Некоторые сценарии registry, агентов и service proxy не завершены или fail-closed.
+Rheic пока не заявляет полную совместимость с Docker Sandboxes или завершённую production-границу безопасности. Ограниченный VM-backed lifecycle прошёл acceptance на macOS ARM64. Опциональный профиль `--docker` запускает Docker daemon внутри guest, но вложенные операции `docker run`, `docker load`, `docker build` и Compose пока блокируются ограничениями `unshare` в текущем runtime. Это ограничение не означает, что сама VM не запускается. Host Docker socket не монтируется. Поддержка платформ неполная; Windows WHP не проверялся на физическом Windows-оборудовании. Не закрыты жизненный цикл OAuth-токенов, очистка после сбоя host/питания, независимый security review и полная проверка сетевых обходов. Некоторые сценарии registry и агентов не завершены или fail-closed. Service-secret proxy ограничен одним настроенным service на sandbox; остаются fault matrix и независимый security review.
 
-Runtime backend daemon также пока не поддерживает exec/PTY, поэтому проект не считает сквозной интерактивный guest-сценарий проверенным. Подробности по компонентам: [архитектура](architecture.md), [workspace](workspaces.md), [сеть](networking.md) и [credentials](credentials.md).
+Runtime и daemon содержат exec/PTY пути; ограниченный VM-backed lifecycle прошёл live acceptance на macOS ARM64. Это не подтверждает полные agent-сценарии или другие платформы. Проверенные границы и ограничения компонентов описаны в разделах [требования](requirements.md), [архитектура](architecture.md), [workspace](workspaces.md), [сеть](networking.md) и [credentials](credentials.md).
 
 В [руководстве Docker](docker.md) объяснена разница между входом в Docker account на host, доступом к registry и Docker Engine внутри песочницы.
 

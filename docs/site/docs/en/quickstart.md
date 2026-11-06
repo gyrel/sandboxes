@@ -1,15 +1,15 @@
 # Quick start
 
-This guide builds the local CLI and daemon and starts the state-only control plane. Rheic is pre-alpha. Current source does not yet provide a verified end-to-end interactive VM session: the daemon runtime backend still lacks exec/PTY support. Do not interpret the commands below as a working agent session.
+This guide builds the local CLI and daemon and starts the state-only control plane. Rheic is pre-alpha. A limited VM-backed CLI lifecycle passed live acceptance on macOS ARM64, but that does not establish complete interactive workflows for every agent. The commands below intentionally do not configure the VM runtime.
 
 ## Requirements
 
-- macOS on Apple silicon for the validated native VM path.
+- macOS on Apple silicon for the limitedly validated native VM path.
 - Go 1.27 and the Rheic module checkouts for a source build.
 - `containerd`, `ctr`, `libkrun`, the patched nerdbox shim and guest image, `mkfs.erofs`, and the policy-enabled `gvproxy` build.
 - A local daemon binary and CLI binary built from compatible tagged module versions.
 
-The repository's development bundle builds CLI and daemon binaries, but does not install a system service or provision VM runtime artifacts. The validated native VM path targets macOS ARM64, but current source limitations prevent a verified interactive guest workflow. This guide does not install a packaged app or prepare a production-ready machine. Runtime artifacts require exact pinned inputs and explicit paths; the build does not download unpinned dependencies automatically.
+The repository's development bundle builds CLI and daemon binaries, but does not install a system service or provision VM runtime artifacts. A limited macOS ARM64 live acceptance covered a VM-backed service-secret lifecycle; it does not validate complete agent/TTY parity or release readiness. This guide does not install a packaged app or prepare a production-ready machine. Runtime artifacts require exact pinned inputs and explicit paths; the build does not download unpinned dependencies automatically.
 
 ## Start the daemon
 
@@ -36,7 +36,7 @@ rsbx --socket "$HOME/.sandboxes/sandboxesd.sock" ls
 rsbx --socket "$HOME/.sandboxes/sandboxesd.sock" diagnose
 ```
 
-This confirms that the CLI can reach the local daemon and inspect its control-plane state. It does not boot a guest or validate VM isolation. The `run`, `exec`, and TTY workflow remains unavailable until runtime exec/PTY support and a live acceptance run are complete. Follow the [architecture](architecture.md) and [security](security.md) pages for the current boundary and open validation work.
+These commands confirm that the CLI can reach the local daemon and inspect control-plane state; they do not boot a guest. Runtime and daemon include exec/PTY paths, and a separate macOS live acceptance passed, but this quick start does not configure the VM backend or validate complete agent sessions and platform parity. See [requirements](requirements.md), [architecture](architecture.md), and [security](security.md) for the tested scope and remaining work.
 
 ## Where to go next
 

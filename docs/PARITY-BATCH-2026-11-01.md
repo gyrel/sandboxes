@@ -54,6 +54,10 @@ profile/resource/volume overrides.
 
 ### D4 service-secret storage
 
+> Historical implementation snapshot. Its `${secret:service}` guest-environment
+> expansion was withdrawn on 2026-11-05 to comply with accepted decision D4b;
+> use a supported host proxy route instead.
+
 `ksbx secret set|ls|rm|import` stores service keys in the OS credential vault
 (global or sandbox scope). Values are request-only bytes, never returned by
 `List`, never written to SQLite, logs or argv, and sandbox-scoped entries are

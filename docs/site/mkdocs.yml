@@ -102,6 +102,9 @@ theme:
 extra_css:
   - stylesheets/rheic.css
 
+extra_javascript:
+  - javascripts/site.js
+
 markdown_extensions:
   - admonition
   - attr_list

@@ -22,7 +22,7 @@ rsbx --socket "$HOME/.sandboxes/sandboxesd.sock" ls
 
 ## Sandbox не запускается
 
-State-only daemon не имеет VM backend. Настройте socket containerd, runtime, guest image, shim и вспомогательные пути, необходимые для текущей сборки платформы. Убедитесь, что runtime-артефакты собраны по закреплённой инструкции и находятся по указанным путям. В macOS проверьте shim и runtime-библиотеки в документированном порядке запуска.
+Команда запуска daemon из [быстрого старта](quickstart.md) работает в state-only режиме: она поднимает control plane, но не настраивает VM backend и потому сама VM не запускает. Для гостевого выполнения нужны совместимые containerd, runtime, guest image, shim и вспомогательные артефакты, настроенные по документации конкретной платформы. Ограниченная live-проверка VM-backed CLI lifecycle прошла на macOS ARM64; это не подтверждает полный агентский workflow. Windows WHPX backend пока не подключён к production daemon, Linux KVM не квалифицированы. Сверьте платформу и режим запуска с [требованиями](requirements.md) и [архитектурой](architecture.md).
 
 ## Не работает сеть
 

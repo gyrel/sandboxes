@@ -47,7 +47,7 @@
 - `main` — защищённая ветка; прямой push запрещён.
 - Рабочие ветки: `feature/<requirement-id>-<slug>`, `fix/<id>-<slug>`, `chore/<slug>`, `docs/<slug>`.
 - Одна ветка — одна логическая задача; не смешивать рефакторинг и функциональность без необходимости.
-- PR обязателен: минимум 1 review, green CI, no force-push в `main`, squash merge (или принятый repo policy).
+- PR обязателен: green CI, no force-push в `main`, squash merge (или принятый repo policy). Merge допускается после одного review либо после явного письменного approval владельца проекта в текущем обсуждении; общее разрешение на работу не считается approval конкретного PR.
 - PR body: requirement IDs, что изменено, evidence/recipe, риски, cleanup, обратная совместимость, static analysis results.
 - Язык GitHub — английский: все публичные материалы (commit messages, PR, issues, описания, release notes, review-комментарии, тексты релизов) пишутся на английском. Русский допустим только во внутренних плановых документах (PLAN.md, docs/REVERSE-ENGINEERING.md).
 - Перед PR — rebase на актуальный `main`; конфликты решать в ветке, не в main.
@@ -75,7 +75,7 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - Generated code check: `buf generate`/`protoc` не оставляет drift.
 - Contract tests: fake DNS/HTTP/TLS/OAuth/MCP/registry; positive control для каждого deny.
 - Cached test run не считается свежим runtime evidence; сохранять raw output, selected-test count, artifact hashes.
-- Security-изменения требуют отдельного review и evidence; нельзя «починить» тест отключением policy.
+- Security-изменения требуют evidence; нельзя «починить» тест отключением policy. Явный письменный approval владельца PR может заменить обычный PR review для merge этого изменения, но сам по себе не считается независимым security review и не закрывает M7 gate.
 
 `golangci-lint` baseline: strict v2-конфиг в каждом репозитории. Включены complexity (`gocyclo`, `cyclop`, `gocognit`, `funlen`, `maintidx`, `nestif`), bug/security (`govet`, `staticcheck`, `errcheck`, `errorlint`, `gosec`, `nilnil`, `nilerr`, `ineffassign`), style (`misspell`, `whitespace`, `unconvert`, `unparam`, `revive`), performance (`prealloc`, `makezero`, `bodyclose`) и practice (`goconst`, `gocritic`, `goprintffuncname`, `nolintlint`, `nakedret`, `dupl`, `dogsled`, `durationcheck`). Порог: `gocyclo/cyclop=15`, `gocognit=20`, `funlen=100/50`, `nestif=4`. Generated-код исключается через `generated: lax`; test-исключения ограничены complexity/errcheck/gosec/dupl. `issues.max-same-issues=0`; `//nolint` только точечно и с причиной.
 
@@ -136,6 +136,8 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - [ ] Review пройден; PR содержит риски и evidence.
 
 ## 10. Инструкции coding-агенту
+
+Рабочий протокол и правила передачи контекста: [docs/AGENTIC-WORKFLOW.md](docs/AGENTIC-WORKFLOW.md).
 
 1. Прочитать `PLAN.md`, этот файл и релевантный раздел `docs/REVERSE-ENGINEERING.md`.
 2. Проверить текущее состояние (`git status`, tests, generated code) до изменений.

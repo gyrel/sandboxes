@@ -1,6 +1,6 @@
 # Kits
 
-A kit is a local YAML file that groups an agent or image with a small amount of sandbox configuration. Current kits are unsigned local files; treat them as executable configuration and inspect them before use.
+A kit is a local YAML file or Docker v2 directory containing `spec.yaml` (or `spec.yml`) that groups an agent or image with sandbox configuration. Current kits are unsigned local files; treat them as executable configuration and inspect them before use.
 
 ## Inspect and apply
 
@@ -34,6 +34,8 @@ The kit needs an `agent` or an `image`. Supported policy profiles include `deny-
 
 ## Current limits
 
+- The parser accepts a strict subset of Docker Kits v2 `spec.yaml` sandboxes and nested OAuth fields. Only the built-in `openai` OAuth declaration is currently runnable: it uses the daemon's fixed `api.openai.com` route. Generic OAuth declarations are rejected by the daemon at create time until host TLS interception, per-service routing, guest credential-file setup and lifecycle cleanup are implemented.
+- The built-in `rsbx run codex` path checks a stored API key first and otherwise uses host-side OpenAI OAuth. Docker kit schema acceptance does not imply Docker runtime parity; remote kits, mixins and signature verification are not implemented.
 - Kits are local YAML; OCI distribution and signature verification are not implemented.
 - A non-empty MCP allowlist is rejected rather than silently ignored.
 - Kit configuration does not make preview agents or blocked runtime features production-ready.

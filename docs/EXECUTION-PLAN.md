@@ -1,6 +1,6 @@
 # Единый план исполнения: доделать клон Docker Sandboxes
 
-Дата обновления: **2026-11-03** (полный рескан репозиториев, тегов, PR и кода).
+Дата обновления: **2026-11-05** (сверены статусы открытых PR и обновлены secret CLI surface gaps по pinned `sbx v0.50.1`; M7 и runtime parity остаются незакрыты).
 Baseline: Docker `sbx v0.50.1` (`ddb0268d…`), macOS 27 ARM64. Продукт — Rheic,
 canonical CLI — **`rsbx`**, организация `rheic`, Go namespace `github.com/rheic/*`.
 
@@ -8,7 +8,7 @@ canonical CLI — **`rsbx`**, организация `rheic`, Go namespace `gith
 `PARITY-REMAINING-PLAN.md` и `D6-GPT-MULTILAYER-FIX.md`; выполненные этапы повторно
 не реализовывать. При расхождении со старыми снапшотами статусов в `PLAN.md`
 (§2, §5, §16, шапка) приоритет у проверенных released-фактов и этого плана.
-Источники фактов: `PARITY.md`, `docs/REVERSE-ENGINEERING.md`,
+Источники фактов: `docs/PARITY.md`, `docs/REVERSE-ENGINEERING.md`,
 `docs/PARITY-BATCH-2026-11-01.md`, `docs/SECURITY-REVIEW-2026-11-01.md`,
 `docs/HANDOFF-2026-11-02.md`, `docs/ADR-0001-http-policy-proxy.md`,
 `docs/ADR-0002-vsock-proxy-channel.md`.
@@ -40,21 +40,39 @@ devin, docker-agent, droid, gemini, kiro, opencode, shell.
 
 ## 2. Проверенное состояние на 2026-11-03
 
-Всё ниже проверено напрямую (теги, `go.mod` на тегах, слитые PR, код CLI/daemon),
-не по устаревшим заметкам.
+Снимок ниже уточнён актуальной дельтой в начале раздела; более поздние execution
+notes имеют приоритет над историческими release-заметками.
+
+**Актуальная дельта на 2026-11-05:** API и Go SDK PR #13 слиты и теги
+`v0.0.15` опубликованы; CLI PR #40 слит. Daemon PR #41–#43 слиты: Docker Hub
+broker теперь включает pull и registry upload flow, OpenAI OAuth добавлен.
+Это реализация, не production parity: owned-VM registry pull/push, другие
+registries и независимый security review не пройдены. По письменному запросу
+владельца после проверки зелёного CI также слиты runtime PR #28, daemon PR #44
+и CLI PR #41; post-merge main CI для всех трёх прошёл. Они включают
+multi-service proxy routes, DNS/CIDR enforcement, vault/index rollback и запрет
+`${secret:service}` в guest env. Локальный bounded security self-review и
+focused race checks прошли; они не заменяют независимый review. Полные M7
+gates, Linux KVM и Windows WHP по-прежнему открыты.
 
 Инфраструктура и релизы:
 
 - Организация `rheic`, все 8 репозиториев public, namespace
   `github.com/rheic/*` в module paths (проверено на тегах). CLI binary `rsbx`.
-- **Открытых PR нет**: релизный поезд 2026-11-03 слит до конца, включая
-  device-login API (API #9), P-04 service proxy (runtime #18–#20, #22; daemon
-  #27, #29; CLI #34), security-фиксы IPv6 special ranges (daemon #32) и Docker
-  volume link validation (daemon #33), Windows host-слой (gateway #12/#14,
-  SDK #9/#11, daemon #31, CLI #37), rename в `rsbx` (CLI #38), WHPX transport
-  scaffold (runtime #22).
-- Последние теги: API `v0.0.13`, core `v0.0.10`, gateway `v0.0.12`, runtime
-  `v0.0.21`, SDK `v0.0.13`, daemon `v0.0.30`, CLI `v0.0.33`, guest `v0.0.4`.
+- Последние опубликованные module tags: API `v0.0.14`, core `v0.0.11`, gateway
+  `v0.0.13`, runtime `v0.0.22`, SDK `v0.0.14`, daemon `v0.0.32`, CLI
+  `v0.0.34`, guest `v0.0.4`. Daemon #35/#36 и CLI #39 merged; root Mach-O
+  helper удалён из daemon.
+- Runtime PRs [#24](https://github.com/rheic/sandboxes-runtime/pull/24),
+  [#25](https://github.com/rheic/sandboxes-runtime/pull/25) и
+  [#26](https://github.com/rheic/sandboxes-runtime/pull/26) слиты после полного
+  green CI, включая Windows Build/Test: WHPX launch argument checks, pipe ACL
+  positive/negative tests и cleanup после аварийного выхода QEMU. Это тесты
+  scaffold, не интеграция Windows VM в production backend. Открыт upstream gvproxy PR
+  [#765](https://github.com/containers/gvisor-tap-vsock/pull/765) (bearer
+  auth для services mux и защищённый egress-policy reload): DCO и Packit
+  matrix зелёные; ждёт maintainer `approved`/`lgtm` labels и финального
+  OpenScanHub результата.
 - CI каждого модуля: gofmt/vet/race/strict lint/govulncheck/fuzz/SBOM
   (CycloneDX); branch protection активна.
 
@@ -80,11 +98,12 @@ devin, docker-agent, droid, gemini, kiro, opencode, shell.
   historical released-tag E2E: `docker info`, `docker run hello-world`,
   stop/start. Broad rootfs cgroup-patch удалён и не возвращается без ADR.
 - **Service secrets broker (P-04)**: per-VM vsock channel (ADR-0002), guest
-  helper, host broker с keychain credential, `${secret:service}` env и
-  `${proxy:service}` placeholder-режим, scopes (host-only/all-sandboxes/named),
-  revoke, restart recovery; macOS live acceptance 2026-11-03 (CLI lifecycle).
-  Ограничения: один service на sandbox, helper требует `/bin/sh`, production
-  DNS/TLS egress не проверялся (test-only dial override).
+  helper, host broker с keychain credential; секреты нельзя передавать через
+  guest env/argv. Поддерживаются host-only/all-sandboxes/named scopes, несколько
+  service routes, revoke, restart recovery; macOS live acceptance 2026-11-03
+  (CLI lifecycle). Service proxy проверяет DNS/CIDR policy на resolved IP в
+  ожидающем merge PR #44; production DNS/TLS egress и независимый review
+  остаются открытыми.
 - Docker account: `login` (device OAuth + one-time-code handoff + браузер,
   `--username/--password-stdin` PAT), `logout` (revoke + scoped cleanup),
   `login --status`. Registry credentials — отдельная surface.
@@ -103,19 +122,20 @@ devin, docker-agent, droid, gemini, kiro, opencode, shell.
 
 Windows: host-слой слит и fail-closed (named-pipe DACL gRPC, state locking,
 gateway Windows host, SDK pipe transport, CLI), WHPX/QEMU process owner +
-защищённый virtio-serial pipe — scaffold. **Windows ещё не поддерживается**:
-нет production `runtime.Backend`, guest-агента/control channel, workspace
-transport, disk/image lifecycle, daemon wiring, аутентификации пакетного канала
-QEMU; native Windows CI есть только у gateway; физический host acceptance не
-проводился.
+защищённый virtio-serial pipe — scaffold. Strict cross-lint теперь проходит
+для runtime Windows-кода; PR #24 добавляет проверки построения QEMU аргументов,
+PR #25 проверяет ACL pipe, PR #26 — обработку выхода QEMU и cleanup.
+**Windows ещё не поддерживается**: нет production `runtime.Backend`, гостевого
+агента/control protocol, workspace transport, disk/image lifecycle и daemon
+wiring; пакетный QEMU network channel остаётся отдельным security blocker.
+Физический host acceptance не проводился.
 
 Linux: UTM Debian ARM64 VM создана, установка гостя не завершена; KVM-адаптер
 и platform evidence отсутствуют.
 
-Локальные незакоммиченные изменения (нужно закрыть в этапе 0): brand-polish во
-всех 8 модулях на `chore/rheic-brand` (LICENSE/NOTICE/README/settings); в
-план-репозитории — обновления `PLAN.md`/`PARITY.md`/docs, удаление `klorq/`,
-новые `docs/site/` и legacy-модуль `rheic/`.
+Standalone `GOWORK=off` checks для SDK/daemon/CLI после новых Rheic tags
+прошли. В plan checkout остаются незакоммиченные bilingual landing/docs и
+обновление `PLAN.md`; их docs build прошёл, они не заменяют продуктовые M7 gates.
 
 M7 не закрыт: independent security review, подписи/notarization/provenance для
 текущих артефактов (workflows готовы, пакеты не перепубликованы), clean-room
@@ -139,7 +159,7 @@ side-by-side parity suite.
    named owned resources, isolated state/workspace, synthetic credentials;
    `my-sandbox` и чужие процессы/файлы не трогать.
 6. Сохранить raw output, selected-test count, версии/SHA-256 бинарей и cleanup
-   в отдельном evidence-каталоге. Обновить `PARITY.md` и `PLAN.md` фактическим
+   в отдельном evidence-каталоге. Обновить `docs/PARITY.md` и `PLAN.md` фактическим
    статусом. Не закрывать пункт по unit-тестам, если требуется live.
 
 Общие проверки для каждого изменённого Go-модуля:
@@ -162,15 +182,15 @@ check. Для релизного E2E использовать только tagge
 
 | Этап | Содержание | Закрывает | Статус | Блокер |
 |---|---|---|---|---|
-| 0 | Brand-polish, теги, актуализация ledger/документов | процесс | локальные правки не закоммичены | нет |
+| 0 | Brand-polish, теги, актуализация ledger/документов | процесс | docs/site committed locally at `494dfa1`, bilingual site check passes; module tag/release status still needs verification | plan repository has no Git remote configured |
 | 1 | Network policy: MITM HTTP, IPv6, ECH/DoH, global FS rules, policy-команды | P-02/P-03/P-21 | partial | ADR-0001 implementation gate |
-| 2 | Секреты/OAuth: провайдер-адаптеры, `--ref/--command`, scopes/audit, fault matrix | P-04/P-38 | broker выпущен; остаток открыт | синтетические аккаунты, review |
-| 3 | Registry pull/push в guest через broker | P-04/P-06 | primitives готовы, интеграции нет | этап 2 |
-| 4 | Агенты (9 preview→available), models, skills, SSH | P-05/P-39 | 3 available, 9 preview | этап 2 (auth), лицензии |
-| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | частично (kit ls, template ls/inspect) | signatures/security |
+| 2 | Секреты/OAuth: провайдер-адаптеры, `--ref/--command`, scopes/audit, fault matrix | P-04/P-38 | multi-service broker fixes merged; remaining work open | synthetic accounts, independent review |
+| 3 | Registry pull/push в guest через broker | P-04/P-06 | Docker Hub pull/push protocol merged; owned-VM acceptance и другие registries открыты | этап 2, nested Docker |
+| 4 | Агенты (11 Docker built-ins), models, skills, SSH | P-05/P-39 | CLI PR #42 CI-green; daemon provider proxy PR #45 CI-green; shell/Gemini launch probes passed; all built-ins remain preview | PR reviews, remaining provider runtime acceptance, licensing/SBOM, exact baseline comparison, security review |
+| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | частично (kit ls/inspect; template ls/inspect); env/volumes/clone absent; same-version env help captured | signatures/security; env runtime fixture probe |
 | 6 | MCP gateway | P-39 | absent | этапы 1–2 |
 | 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (7 заглушек, малые settings) | API предыдущих этапов |
-| 8 | Runtime depth: 27+ слоёв, fault matrix, durable journal | P-06/M7 | threshold=128 workaround | новый GPT/merge design |
+| 8 | Runtime depth: 27+ слоёв, fault matrix, durable journal | P-06/M7 | gvproxy patch/dependency PR #29 CI-green; 27+ layer and durable journal gaps remain | PR review; новый GPT/merge design |
 | 9 | Cloud control plane + TS SDK | P-39/M8 | absent | tenant/budget |
 | 10 | Governance/audit | M9 | absent | org policy contract |
 | 11 | Платформы (Linux KVM, Windows WHP), installer, M7 | release | Windows host-слой слит; остальное открыто | independent review, железо |
@@ -186,20 +206,48 @@ check. Для релизного E2E использовать только tagge
    README/settings на `chore/rheic-brand`), прогнать `make test check lint
    vuln` + `GOWORK=off go mod tidy -diff`, PR → merge → patch-теги в порядке
    зависимостей (API → core/gateway/runtime/guest → SDK → daemon → CLI).
-2. План-репозиторий: закоммитить накопленные обновления `PLAN.md`, `PARITY.md`,
+2. План-репозиторий: закоммитить накопленные обновления `PLAN.md`, `docs/PARITY.md`,
    `docs/*`, удаление `klorq/`; добавить `docs/site/` в git; решить судьбу
    legacy-модуля `rheic/` (удалить только после проверки отсутствия ссылок).
-3. Актуализировать `PARITY.md` под факты 2026-11-03: P-04 broker выпущен
+3. Актуализировать `docs/PARITY.md` под факты 2026-11-03: P-04 broker выпущен
    (строки «released daemon remains fail-closed» устарели), rename в `rsbx`,
-   обновить статусы P-01…P-39.
+   обновить статусы P-01…P-39. EN/RU website now distinguishes state-only mode
+   (no VM) from limited macOS ARM64 VM lifecycle, guest `dockerd` startup, and
+   nested workload commands blocked by `unshare`; CLI/security/credentials
+   guides use the same P-04 proxy limitations.
 4. Исправить устаревшие снапшоты: шапка `PLAN.md` (строки 5–7 — теги `rheic`
    опубликованы, PR слиты), строка «Docker Engine blocked» в §2 (opt-in профиль
    выпущен; broad rootfs patch удалён — это разные вещи), статус ADR-0002
    (transport + broker выпущены; review открыт).
 
-Acceptance: все модули на свежих тегах, рабочие деревья чистые, `PARITY.md`
+Acceptance: все модули на свежих тегах, рабочие деревья чистые, `docs/PARITY.md`
 согласован с released-фактами, `docs/site` в git и `./docs/site/dev.sh check`
 проходит.
+
+Checkpoint 2026-11-06: the plan/docs/site portion is committed locally on
+`docs/stage0-housekeeping`; `./docs/site/dev.sh check` rendered English and
+Russian pages. `docs/site/` is tracked. Latest GitHub tags were inventoried as
+API `v0.0.15`, core `v0.0.11`, gateway `v0.0.13`, runtime `v0.0.22`, SDK
+`v0.0.15`, daemon `v0.0.32`, CLI `v0.0.34`, and guest `v0.0.4`. The eight
+module roots are clean but point at historical branches, so this does not
+replace standalone checks against current `main`/tags. Latest GitHub `main`
+CI runs are green for all eight modules: API `42058379278`, core `41673177389`,
+gateway `41673169790`, runtime `42079747812`, SDK `42059229093`, daemon
+`42079977466`, CLI `42080000954`, guest `41700705848`. Core, gateway, and guest
+latest recorded runs are from 2026-11-03; no fresh run was triggered. The
+plan checkout has no configured Git remote, and `gh repo view rheic/sandboxes`
+cannot resolve a repository, so this local documentation commit cannot be
+published as a PR from the current checkout. Do not mark Stage 0 complete until
+fresh standalone module checks and a publishable plan-repository remote are
+available.
+
+Site status sync 2026-11-06: EN/RU CLI and credentials guides now state that
+`rsbx env` is not implemented, distinguish `run --env` from declarative
+environment files, and distinguish multi-service support merged in daemon
+PR #41 from published daemon tag v0.0.32. Provider route PR #45 is still under
+review. `./docs/site/dev.sh check` rendered both languages; raw output
+`/tmp/rheic-docs-site-status-sync-final2-20261106.log`, SHA-256
+`989bda95a5e11b3a35ca93b2c31d991cb984e4f0044a58d5c5977240bd5236ad`.
 
 ## Этап 1. Network policy: полный enforcement (P-02/P-03/P-21)
 
@@ -264,20 +312,58 @@ ECH live-control, DoH-детекция, global filesystem rules, policy-подк
 контракт **выпущены** (daemon v0.0.30, runtime v0.0.19+, CLI v0.0.33); macOS
 live acceptance пройдено; security-фиксы #32/#33 слиты. Остаток:
 
+CLI parity follow-up (local worktrees, 2026-11-05): `secret set` now uses a
+create-only RPC so concurrent non-force writes cannot replace an existing host
+credential; `--force` uses the explicit overwrite RPC. `secret rm --all` removes
+currently inventoried service secrets, registry credentials, and Docker/OpenAI
+account credentials only after all inventories/statuses load successfully.
+Custom-secret storage is unavailable and is explicitly excluded; a failure
+during deletion may leave a partial result. API PR #13 contains the new RPC and
+is green on CI but still awaits independent review; downstream SDK/daemon/CLI
+changes are local and not released. This is source/unit evidence, not runtime
+parity. Interactive credential selection, custom/placeholder deletion, and a
+daemon-atomic all-credential transaction remain open.
+
 1. **OAuth service secrets**: `secret set <service> --oauth` для baseline
    сервисов sbx (anthropic, copilot, cursor, devin, droid, github, google,
    groq, mistral, nebius, openai, openrouter, xai): PKCE loopback и/или device
    grant по документации провайдера, refresh/revoke, issuer/endpoint binding.
    Сначала synthetic provider, реальный аккаунт — только выделенный тестовый.
-2. **`--ref` (1Password/AWS) и `--command`**: только с явным approval —
-   allowlisted env/cwd, timeout, bounded stdout, process-group cleanup, значение
-   не попадает в log.
+2. **`--ref` (1Password/AWS) и `--command` реализованы локально** в
+   последовательных feature worktrees API/SDK/daemon/CLI
+   (`feature/P-04-dynamic-secret-refs`): проверяемые `op://`/AWS ARN либо
+   явная host-shell команда, host keychain source envelope, captured
+   `OP_ACCOUNT`/`AWS_PROFILE`, изолированный временный cwd, урезанный env,
+   timeout, bounded output, cache/on-demand и очистка процесса/временных файлов.
+   API/SDK contract bump до v0.0.16. API, SDK, daemon и CLI unit/race suites,
+   vet и strict lint прошли; daemon также собирается для Windows/amd64, а
+   тестовый пакет resolver cross-compiles; Windows environment test now checks
+   preservation of standard profile/config/temp variables for provider CLIs.
+   Это compile evidence, а не execution on Windows. Fuzz-тесты декодирования source и
+   валидации reference прошли по 30 секунд каждый. Это source/build evidence:
+   API PR [#14](https://github.com/rheic/sandboxes-api/pull/14) открыт; все 10
+   CI jobs в run `42110026151` passed, независимого review пока нет.
+   SDK/daemon/CLI commits остаются локальны, тегов нет.
+   Live provider acceptance не выполнялся, а
+   Windows process-tree поведение не подтверждено на Windows. `--command` запускает код с правами
+   пользователя daemon и не изолирует его от host-файлов; документация
+   предупреждает про writable mounts и helper files.
 3. **Scopes и audit**: per-service method/path/query scopes (сейчас фиксированный
    upstream host); request-level audit (request ID, host, method,
-   нормализованный path без query, decision, rule ID). Response total size cap —
-   свежее тестовое evidence (лимит в коде есть, теста нет).
+   нормализованный path без query, decision, rule ID). Response total size cap
+   покрыт тестами границы и потокового превышения (daemon PR
+   [#37](https://github.com/rheic/sandboxes-daemon/pull/37) смержен после
+   зелёного CI; остальные P-04 acceptance и независимый review открыты).
 4. **Генеризация**: несколько services на sandbox (сейчас один); helper без
-   зависимости от `/bin/sh`.
+   зависимости от `/bin/sh`. Запуск helper напрямую с фиксированными argv
+   реализован и смержен в runtime PR #27; daemon docs синхронизированы в PR #38.
+   Проверка обнаружила PID 1 signal edge case: SIGTERM/SIGINT handler и
+   bounded HTTP shutdown добавлены и смержены в daemon PR #39; Linux/arm64
+   Docker race, vet и все GitHub CI jobs прошли. Несколько service secrets на
+   sandbox реализованы в daemon PR #41; его Windows/Linux CI зелёные, но он
+   открыт без review approval и не считается смерженным или security-reviewed.
+   Поэтому acceptance для multi-service setup/revoke/fault поведения остаётся
+   открытым до review и version-matched `sbx` проверки.
 5. **Fault matrix**: kill daemon/broker/helper во время streaming/refresh;
    OS/power crash cleanup; production DNS/TLS egress (acceptance шёл через
    test-only dial override); cross-VM deny в production-конфигурации.
@@ -285,17 +371,66 @@ live acceptance пройдено; security-фиксы #32/#33 слиты. Ост
    (процесс-краш во время ротации refresh-token).
 7. **Independent security review** брокера (M7 gate) — после пунктов 1–6.
 
+Dynamic-source checkpoint, 2026-11-06: local API, SDK, daemon and CLI branches
+carry fixed-provider `--ref` and opt-in `--command` implementations. API and SDK
+versions are bumped to v0.0.16 and downstream manifests consume those versions;
+local builds use temporary workspaces because these tags are not published yet.
+macOS/arm64 and Windows/amd64 daemon builds pass, and the resolver test package
+cross-compiles for Windows. API/SDK/daemon/CLI builds, vet, strict lint and fresh
+race suites pass; daemon source and route tests plus CLI flag tests ran. The
+`FuzzDecodeSecretSource` and `FuzzValidateSourceReference` 30-second fuzz runs
+also passed; raw hashes are recorded in PLAN.md. The CLI TUI was launched in a
+PTY and exited cleanly on `q`; its daemon-unavailable screen is expected when no
+daemon/socket is running. No provider credentials were accessed. This is not a
+release, security review, or Docker runtime parity result. Remaining: branch
+review/CI and dependency release train; provider-backed runtime behavior and
+owned-VM authenticated-proxy acceptance against pinned `sbx`; exact
+error/output comparison; Windows runtime validation; OAuth providers, scopes
+and request audit.
+
 Acceptance: synthetic provider на каждый адаптер; две owned VM (A —
 authenticated response, B — placeholder/deny); секрет отсутствует в guest
 env/rootfs/snapshot/log/SQLite; wrong host/SNI/redirect/cross-scope/revoked/
 expired fail-closed; restart не дублирует запросы; audit без секретов; review
 записан и учтён.
 
+Security follow-up, 2026-11-06: a static review found dynamic-source cache
+invalidation could race with an in-flight lookup and let a stale source
+repopulate the account-only cache. Daemon commit `e494c00` keys cached values by
+the normalized source fingerprint and invalidates all account fingerprints;
+the regression test and full local race/vet/lint/vulnerability gates pass. The
+same branch upgraded `klauspost/compress` to v1.20.2 after GO-2026-6865 was
+reported. These fixes are unmerged; API v0.0.16 is unpublished and API PR #14
+still awaits review, so downstream standalone CI remains blocked. Independent
+security review is still required.
+
 ## Этап 3. Registry pull/push внутри guest Docker
 
-Статус: primitives готовы и покрыты тестами (parser Bearer challenge, token
-exchange с pinned realm/IP, pull-only handler 32 MiB buffered, push-scope
-parser, restricted transport), per-VM broker выпущен; **интеграции нет**.
+Статус на 2026-11-05: на ветке daemon
+`feat/P-04-registry-guest-integration` реализован synthetic-tested Docker Hub
+pull **и push** протокол. Host-bound TLS forward path обрабатывает scoped
+bearer challenge, manifest/blob reads, manifest PUT, OCI upload POST/PATCH/PUT,
+ротацию upload `Location` и отмену только выданной upload-сессии. Транспорт
+ограничен известными Docker Hub authorities, TLS SNI/HTTP Host проверяются,
+адреса pin-ятся после policy/DNS-проверки; bearer и sentinel не должны уходить
+на blob origin. Controlled Registry v2 fixtures покрывают pull/push сценарии
+и отказы при неверном scope/repository, утечке auth, неизвестной или чужой
+upload-сессии, foreign host/location и попытке удалить artifact. Свежие
+standalone `GOWORK=off` race, vet, strict lint, govulncheck, module tidy и
+Windows/amd64 test cross-compile прошли; raw evidence и хэши находятся в
+`PLAN.md` (запись от 2026-11-05).
+
+Это **не** live parity: owned-VM private pull/push, nested Docker build/run,
+same-platform сравнение с Docker `sbx v0.50.1`, registries кроме Docker Hub,
+credential fallback из Docker credential store, `--registry-auth-endpoint`,
+и independent security review открыты. Официальная документация Docker
+описывает host proxy для pull и push: Docker Hub использует `sbx login`, а
+другие registries — scoped `secret set --registry`; host-only scope нужен для
+pull kits/templates, all-sandboxes/named-sandbox — для гостевого pull/push.
+Это документированный target; runtime поведение установленного `sbx v0.50.1`
+остаётся отдельной проверкой. Ветка основана на daemon P-04 service-secret PR
+и остаётся незамерженной до обязательного независимого review. Не монтировать
+`~/.docker/config.json`, не передавать PAT/tokens в guest env/argv.
 Не монтировать `~/.docker/config.json`, не передавать PAT/tokens в guest env/argv.
 
 ```go
@@ -311,28 +446,56 @@ type RegistryProxy struct {
 
 Шаги:
 
-1. `RegistryProxy` на базе per-VM broker/vsock: `/v2/`-only, scope из
-   validated method+URL, host-only/all-sandboxes/named grants.
-2. Streaming: заменить buffered 32 MiB на bounded streaming с backpressure/
-   deadlines/digest integrity, range/resume, concurrency limits; upload sessions
-   (OCI Distribution 1.1.1: `Location`, query, потенциально отдельный host);
-   каждый redirect и новый host — отдельный policy/auth decision, Authorization
-   не пересылать на другой origin.
-3. Guest Docker config: направить guest `dockerd` на broker endpoint; Docker
-   Hub account grant (PAT из `rsbx login`) для host template/kit pulls.
+1. Pull handler на базе per-VM broker/vsock: `/v2/`-only, scope из validated
+   method+URL, all-sandboxes/named grants; host-only остаётся запрещённым.
+2. Streaming: bounded streaming с backpressure и request deadline;
+   upload-session ownership, `Location` rotation и отмена только выданной
+   upload-сессии реализованы для Docker Hub и покрыты fixtures. Ещё нужны
+   controlled range/resume, aggregate/concurrency limits, большие и оборванные
+   transfers. Каждый redirect и новый host требуют policy/auth decision;
+   Authorization не пересылать на другой origin. `DELETE` выданной
+   upload-session должен оставаться отделён от удаления manifest/blob.
+3. Guest Docker config/live path: подтвердить, что daemon запускает `dockerd`
+   с правильным host-bound broker route для pull и push; проверить private
+   pull, `docker push`, `docker run` и `docker build` в owned VM. Fixture-level
+   HTTP protocol сам по себе не доказывает работу полного guest Docker path.
+4. Добавить поддерживаемые не-Hub registries: credential lookup по exact
+   registry authority, same-host/built-in auth realms и отдельный allowlisted
+   `--registry-auth-endpoint` с HTTPS/точным host+path binding; не отправлять
+   credentials на challenge realm до проверки. Сверить Docker credential-store
+   fallback и поведение kit/template pull/push.
 4. large/chunked/interrupted/concurrent transfers; logout/revoke/restart.
 
-Acceptance: controlled Registry v2 + auth/token fixtures; public/private pull и
-push в двух owned VM; cross-VM/wrong realm/service/scope/write-deny; реальные
-`docker pull/push/run/build` в guest без секретов в inspect/log; семантика
-добавления global grant после create сверена с версионированным sbx baseline.
+Acceptance: controlled Docker Hub Registry v2 + auth fixtures и synthetic
+cross-scope/wrong-realm/write-deny controls — **pass**. Остаются минимум два
+controlled registry/auth configurations (Docker Hub + non-Hub custom realm),
+public/private pull/push в двух owned VM; cross-VM/wrong realm/service/scope/
+write-deny на живом datapath; `docker pull/push/run/build` без секретов в
+inspect/log; Docker credential-store fallback; logout/revoke/restart; и
+семантика добавления global grant после create, сверенная с тем же Docker
+`sbx` version/platform. До этих проверок и independent review registry parity
+остаётся **unknown**.
+
+Production acceptance блокируют nested workload операции, которые сейчас
+упираются в `unshare`, отсутствие owned private-image live pull и независимого
+security review. Gateway source содержит DNS binding и TLS SNI enforcement,
+однако это не заменяет live VM проверки. До них функция остаётся неподтверждённой
+для production; не заявлять полную registry parity.
 
 ## Этап 4. Агенты, модели, skills, SSH (P-05/P-39)
 
-Статус: available — shell, kimi (extension), codex; preview — claude, copilot,
-devin, docker-agent, droid, gemini, kiro, opencode (+ dsh extension);
-unsupported — cline, cursor. Agent auth отсутствует (нужен этап 2). Порядок:
-после этапа 2.
+Статус released CLI: available — shell, kimi (extension), codex; preview —
+claude, copilot, devin, docker-agent, droid, gemini, kiro, opencode (+ dsh
+extension); unsupported — cline, cursor. Локальная feature-ветка P-05 теперь
+делает все 11 Docker built-ins launchable через `rsbx run` с закреплёнными
+multi-platform образами и отдельным `rsbx agents list`; их статус остаётся
+preview до provider-auth, owned-VM lifecycle и security acceptance. 2026-11-06:
+на macOS arm64 live-прошли pinned Docker shell и Gemini CLI image launch через
+CLI/daemon; Gemini version command прошёл с синтетическим invalid key override,
+без provider call. `--rm` удалил оба sandbox. Полные P-04 synthetic service/
+vsock acceptance также повторно прошли на owned VM. Это закрывает две image
+launch/version fixtures, но не model auth/prompt или parity остальных агентов. Kimi/dsh остаются Rheic extensions. Остаток этапа: auth,
+agent-specific prompt/lifecycle, image review и независимая security acceptance.
 
 ### 4.1 Довести обязательных агентов до available
 
@@ -415,6 +578,14 @@ func ComposeKit(base ResolvedKit, layers []KitLayer) (CreateSpec, error)
 Acceptance: OCI kit fixture signed/unsigned/tampered; composition и cache;
 template exclude matrix; stale env plan denied; volumes survive ожидаемый rm;
 clone remote/refs/update и no host hook; fault/cleanup на каждом checkpoint.
+
+Checkpoint 2026-11-06: captured pinned `sbx v0.50.1` `env` and `env plan`
+help; it confirms plan/create/run/exec/rm and ordered environment-file inputs.
+The safe synthetic `env plan` probe was rejected by the execution tool before
+starting because the proposed cleanup command contained `rm -rf`. No fixture
+was created. Rheic still reports `env` unsupported; no implementation or
+parity claim is made. Raw help identities and the next safe validation step
+are in `docs/REVERSE-ENGINEERING.md`.
 
 ## Этап 6. MCP gateway (P-39)
 
@@ -535,13 +706,27 @@ handling; независимый policy review.
    взять Linux runner; runtime-адаптер и capability matrix (libkrun/KVM),
    netns, keychain (Secret Service), paths, process cleanup — platform
    evidence на Linux; не переносить macOS evidence.
-2. **Windows WHP**: production `runtime.Backend` на WHPX/QEMU (scaffold слит),
+2. **Windows WHP**: daemon `cmd/sandboxesd/buildBackend` currently hardcodes
+   `ctr.NewBackend`; it does not select or own `whpx.Runner`. The WHPX package
+   only builds QEMU args and owns a process/guest pipe; OCI image-to-disk,
+   workspace, guest RPC, lifecycle integration, and a safe packet channel are
+   absent. Production `runtime.Backend` на WHPX/QEMU (scaffold слит),
    guest-агент RPC по защищённому virtio-serial pipe, workspace transport,
    disk/image lifecycle, аутентификация пакетного канала QEMU (сейчас
    unauthenticated TCP — bearer защищает только services API), daemon wiring,
    native Windows CI для daemon/SDK/CLI (у gateway есть), физический host
    acceptance (решение владельца: реализация сейчас, тесты позже на железе;
    Apple Silicon VMs не заменяют WHP evidence).
+   Docker's current install guide defines the supported local host as Windows
+   11 x64 Intel/AMD with Windows Hypervisor Platform. QEMU documents
+   `-netdev socket` as a TCP connection between virtual machines; its TLS
+   examples cover character-device TCP, not this packet backend. Therefore
+   adding `tls-creds` to the current `-netdev socket` argv is not an evidenced
+   fix. The packet transport needs an authenticated design and positive/negative
+   controls before any Windows backend may advertise networking. Sources:
+   [Docker install requirements](https://docs.docker.com/ai/sandboxes/install/),
+   [QEMU network backends](https://www.qemu.org/docs/master/system/qemu-manpage.html),
+   [QEMU TLS coverage](https://www.qemu.org/docs/master/system/tls.html).
 3. **Installer**: bundle раскладывает patched shim раньше stock на PATH
    собственного containerd; не менять существующую установку пользователя;
    upgrade/rollback/migrations с backup и interrupted-upgrade tests.
@@ -607,4 +792,4 @@ sandbox/process/socket/volume; чужие ресурсы не использую
 поведение до/после, команды и selected-test counts, evidence hashes, live или
 blocked, cleanup, оставшиеся ограничения. Запрещено писать «parity достигнут»
 по help, compile или unit tests. Следующий этап начинать только после обновления
-`PARITY.md` и указания фактического released-tag либо unreleased статуса.
+`docs/PARITY.md` и указания фактического released-tag либо unreleased статуса.

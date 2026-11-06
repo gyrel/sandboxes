@@ -1,6 +1,6 @@
 # Workspaces and files
 
-A workspace is a host directory mounted into a sandbox. A writable workspace lets processes in the guest change those host files. Add only the directories the agent needs. The CLI exposes the options below, but current daemon runtime exec/PTY support is incomplete; treat these as interface documentation, not evidence of a functioning end-to-end guest workflow.
+A workspace is a host directory mounted into a sandbox. A writable workspace lets processes in the guest change those host files. Add only the directories the agent needs. Runtime and daemon include exec/PTY paths, and a limited macOS VM-backed lifecycle test passed; these CLI options do not establish workspace safety or full agent parity on every platform.
 
 ## Choose what to mount
 

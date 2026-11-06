@@ -22,7 +22,7 @@ Check that the daemon is running and that your account can access the socket. `S
 
 ## A sandbox does not start
 
-A state-only daemon has no VM backend. Configure the matching containerd socket, runtime, guest image, shim, and helper paths required by the current platform build. Confirm that runtime artifacts are from the pinned build recipe and that their paths exist. On macOS, verify the shim and runtime libraries in the documented startup order.
+The daemon command in the [quick start](quickstart.md) runs in state-only mode: it starts the control plane but does not configure a VM backend, so that command alone will not boot a VM. Guest execution also requires compatible containerd, runtime, guest image, shim, and helper artifacts configured for the platform. A limited VM-backed CLI lifecycle passed live acceptance on macOS ARM64; this does not validate the full agent workflow. The Windows WHPX backend is not wired into the production daemon, and Linux KVM is not qualified. Check the [requirements](requirements.md) and [architecture](architecture.md) for the platform-specific setup and current limits.
 
 ## Network access fails
 

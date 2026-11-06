@@ -2,7 +2,7 @@
 
 The canonical user-facing executable is `rsbx`. Most commands accept `--socket PATH`; `SANDBOXES_SOCKET` can set the same default for a shell session.
 
-> **Pre-alpha implementation note:** this page documents the CLI interface. The current daemon runtime backend does not yet support exec/PTY, so `run`, `exec`, and attach flows are not a verified interactive guest workflow. Use the state-only control-plane checks in the [quick start](quickstart.md); see [architecture](architecture.md) for the implementation boundary.
+> **Pre-alpha implementation note:** this page documents the CLI interface. Runtime and daemon include exec/PTY paths, and a limited VM-backed lifecycle passed live acceptance on macOS ARM64. Full interactive agent workflows and platform parity remain unverified. The [quick start](quickstart.md) intentionally demonstrates state-only mode; see [requirements](requirements.md) before configuring a VM backend.
 
 ## Create and run
 
@@ -12,7 +12,7 @@ rsbx run --detach --name api --cpus 2 --memory 2g shell .
 rsbx create --name api shell . /path/to/docs:ro
 ```
 
-The CLI grammar defines `run` as create-or-reuse, start, and attach. The runtime backend currently lacks exec/PTY, so that end-to-end lifecycle is unavailable. The current directory is the default workspace. `--detach` returns after startup; `create` creates without attaching. The CLI README describes only the shell adapter as implemented; other agent support is marked preview or unsupported.
+The CLI grammar defines `run` as create-or-reuse, start, and attach. Runtime and daemon include exec/PTY implementations, but the complete agent lifecycle has not passed shared platform acceptance. The current directory is the default workspace. `--detach` returns after startup; `create` creates without attaching. The CLI README describes only the shell adapter as implemented; other agent support is marked preview or unsupported.
 
 ## Inspect and control
 
@@ -48,7 +48,7 @@ rsbx secret ls
 rsbx secret rm openai --sandbox api
 ```
 
-Use `-e KEY=VALUE` for a session override. Values passed on a command line may be visible in host process arguments; do not pass secrets that way. `rsbx secret` stores provider values in the host credential vault and keeps them out of SQLite and logs. Secret references are resolved by the daemon for supported commands. The service proxy flow is still pre-alpha and fail-closed; read the [security model](security.md) before enabling it. The Docker account flow is separate and is described in [Docker and Rheic](docker.md).
+Use `-e KEY=VALUE` for a session override. Values passed on a command line may be visible in host process arguments; do not pass secrets that way. Declarative `rsbx env` files (`sbxenv.yaml`) are not implemented; `rsbx run --env` applies values to that run/session and is not an environment-file workflow. `rsbx secret` stores provider values in the host credential vault and keeps them out of SQLite and logs. The daemon main branch supports multiple service secrets per sandbox (PR #41), but that change is not in published daemon tag v0.0.32. Additional agent provider routes remain under review in PR #45. Live fault-matrix validation and independent security review remain open. Read the [security model](security.md) before enabling secret proxy features. Docker account sign-in is separate and is described in [Docker and Rheic](docker.md).
 
 On upgrade, existing settings are read from the previous `~/.config/klorq/settings.toml` path when no Rheic settings file exists. Existing credentials remain readable from the previous OS keychain namespace; saving a credential under the new namespace removes its old entry.
 
@@ -64,7 +64,7 @@ The default egress policy is deny. Explicit policy supports IPv4 CIDR and domain
 
 ## Docker
 
-The CLI accepts `--docker`, but the nested Docker Engine profile is blocked in the current runtime source because the former implementation used overly broad guest cgroup access and capabilities. Do not rely on `docker` commands inside a sandbox with the current checkout. `rsbx login` stores Docker account authorization on the host; it does not forward registry credentials into the guest. Read the [Docker guide](docker.md) for the current status and history.
+The CLI accepts `--docker` for an opt-in guest Docker profile. It can start `dockerd`, but nested `docker run/load/build` and Compose remain blocked by guest `unshare` restrictions in the current runtime. This does not mean the VM fails to start. `rsbx login` stores Docker account authorization on the host; it does not forward registry credentials into the guest. Read the [Docker guide](docker.md) for the current status and history.
 
 ## Get exact options
 
