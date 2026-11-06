@@ -886,11 +886,23 @@ Docker-documented argument declarations: exactly one of a default value or
 them. Values are transient, redacted from preview and not retained in the
 returned plan. Direct CLI argument values may appear in host process listings;
 help and both localized guides recommend files for sensitive values.
-`env.args` interpolation and kit arguments remain unsupported. Standalone
+`env.args` interpolation now applies once in supported YAML values; unquoted
+substitutions retain YAML scalar typing, quoted and embedded substitutions
+remain strings, escaped `$${{ ... }}` stays literal, and substituted content is
+not expanded again. References in keys and within `args` declarations fail
+closed. Invalid defaults in earlier files are rejected even when a later file
+redefines the argument. Per-scalar and per-document expansion limits prevent
+input amplification. Kit arguments remain unsupported. Standalone
 `GOWORK=off make check test lint vuln`, Linux/amd64 and Windows/amd64 builds,
-30-second `FuzzParseArgumentValues` (13,706,801 executions), and bilingual site
-build pass. Raw fuzz log `/tmp/rheic-p13-env-args-fuzz-20261106.log`, SHA-256
-`602ec272f53a1ec9c02e60eb894145873666e438ee79a51db463a90078e36db3`. CI run
-`42209563335` passed all 11 jobs, including Windows Test/Build; PR review is
-still required. These checks do not
-validate runtime interpolation, apply/approval, stale-plan behavior or parity.
+30-second `FuzzParseArgumentValues` (13,706,801 executions),
+`FuzzInterpolateArgumentReferences` (14,588,319 executions), and
+`FuzzDecodeDocument` (757,188 executions, no failures; throughput stalled for
+part of the run) pass. Raw logs: `/tmp/rheic-p13-env-args-fuzz-20261106.log`
+(SHA-256 `602ec272f53a1ec9c02e60eb894145873666e438ee79a51db463a90078e36db3`),
+`/tmp/rheic-p13-env-args-interpolation-fuzz-20261106.log` (SHA-256
+`a6b6cdf53694e6d17a0fc459e5ce827b99ed7f1dc0ddbc567f5eecfeb94af639`), and
+`/tmp/rheic-p13-env-args-decode-fuzz-20261106.log` (SHA-256
+`f24f9dd87be3191f717fe119ce7bde1157e145b374c70eef7d422f1e39974fa8`). CI
+run `42211467479` is pending for head `f4e9e36`; PR review remains required.
+None of these checks validates apply/approval, stale-plan behavior, or runtime
+parity.
