@@ -10,6 +10,8 @@ sandboxesd --help
 
 Если daemon-команда не найдена, проверьте наличие бинарника `sandboxesd` в PATH.
 
+`rsbx diagnose` печатает секционный отчёт (installation, platform, storage, connection) из отдельно оценённых проверок со сводкой pass/fail/warning/skip и завершается с ненулевым кодом при падении проверки. `rsbx policy log` показывает записанные в каталоге run daemon решения gateway audit (allowed/denied destinations с сработавшим правилом).
+
 ## CLI не подключается
 
 Укажите CLI тот же локальный socket, который использует daemon:
@@ -26,7 +28,7 @@ rsbx --socket "$HOME/.sandboxes/sandboxesd.sock" ls
 
 ## Не работает сеть
 
-Исходящий трафик guest по умолчанию запрещён. Проверьте политику sandbox, настроенный gateway и DNS upstream. Добавляйте только необходимые правила назначения. `rsbx policy check` проверяет сохранённые входные данные политики, но не подтверждает реальное применение фильтра gateway. См. [Сеть и порты](networking.md).
+Исходящий трафик guest по умолчанию запрещён. Проверьте политику sandbox, настроенный gateway и DNS upstream. Добавляйте только необходимые правила назначения. `rsbx policy check` проверяет сохранённые входные данные политики, но не подтверждает реальное применение фильтра gateway. `rsbx policy log` печатает последние решения gateway audit с сработавшим правилом; `rsbx policy inspect RULE_ID|SANDBOX` показывает детали одного правила или политики sandbox. См. [Сеть и порты](networking.md).
 
 ## Вход в Docker прошёл, но guest не скачивает образы
 

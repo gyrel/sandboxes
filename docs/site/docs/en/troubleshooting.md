@@ -10,6 +10,8 @@ sandboxd --help
 
 The daemon binary is named `sandboxesd`; use `sandboxesd --help` if the command above is not found.
 
+`rsbx diagnose` prints a sectioned report (installation, platform, storage, connection) of individually graded checks with a pass/fail/warning/skip summary and exits non-zero when a check fails. `rsbx policy log` shows the gateway audit decisions (allowed/denied destinations with the matching rule) recorded in the daemon run directory.
+
 ## The CLI cannot connect
 
 Point the CLI at the same local socket used by the daemon:
@@ -26,7 +28,7 @@ The daemon command in the [quick start](quickstart.md) runs in state-only mode: 
 
 ## Network access fails
 
-Guest egress defaults to deny. Check the sandbox policy, configured gateway, and DNS upstream. Add only the required destination rule. `rsbx policy check` evaluates stored policy inputs; it does not verify live packet enforcement by the gateway. See [Network and ports](networking.md).
+Guest egress defaults to deny. Check the sandbox policy, configured gateway, and DNS upstream. Add only the required destination rule. `rsbx policy check` evaluates stored policy inputs; it does not verify live packet enforcement by the gateway. `rsbx policy log` prints recent gateway audit decisions with the matched rule; `rsbx policy inspect RULE_ID|SANDBOX` shows one rule or sandbox policy in detail. See [Network and ports](networking.md).
 
 ## Docker sign-in worked, but guest pulls fail
 
