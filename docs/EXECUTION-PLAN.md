@@ -781,6 +781,15 @@ established. The proposed inventory omits the signed-in identity Docker help
 says it displays; this remains a parity/security release blocker pending an
 approved safe display contract and runtime comparison.
 
+Dependency order is API #16 review/merge/tag, standalone SDK update and
+PR/tag, then daemon-owned registration/persistence, stdio process manager and
+approval policy, then CLI `mcp ls/call`. Docker also has registration and
+load/unload/inspect/auth/remove flows; Rheic currently has no registry source,
+so inventory/call cannot work end to end yet. Do not run host stdio commands
+until restricted env/cwd, bounded lifetime/output, explicit approval and
+process-tree cleanup pass tests. Same-version runtime comparison and
+independent security review remain required before closing P-39/M7.
+
 Docker CLI check against installed `sbx v0.50.1` on macOS/arm64 confirms the
 environment command set is `plan/create/run/exec/rm`; there is no `env apply`
 or `env ls`. Continue to use Docker's `create` as the provisioning operation,

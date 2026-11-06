@@ -735,6 +735,29 @@ approval flow must be established before starting host commands.
 No MCP module tag or parity claim is valid until API review/merge/tag and
 downstream standalone/security checks.
 
+MCP dependency order from the verified baseline:
+
+1. Obtain review for API PR #16, merge it, and publish `sandboxes-api v0.0.18`
+   only after the required release gates. Current API PR has green CI but no
+   review; do not merge or tag it yet.
+2. Finish the SDK PR train from local commits `dbdf09d`, `39f6db3`, `533e1b2`,
+   and `5aaf360`: resolve the tagged API dependency, run standalone checks and
+   CI, then review/merge/tag the SDK.
+3. Define and implement daemon-owned MCP registration and lifecycle. Docker
+   baseline has `mcp add`, `load`, `unload`, `inspect`, `auth`, and `rm`; the
+   current API only proposes list/call, and Rheic has no persisted registry.
+4. Resolve the explicit per-call approval design. Keep approval authority in
+   the daemon; never accept an RPC boolean/token as proof of user approval.
+   Do not launch host stdio processes until registration, restricted
+   env/cwd, bounded lifetime/output, and descendant cleanup are in place.
+5. Implement SDK-backed CLI `mcp ls` and `mcp call`. `call` is a Rheic
+   extension because Docker `sbx v0.50.1` has no such subcommand. The proposed
+   list omits Docker's displayed signed-in identity; this remains a
+   parity/security release blocker until resolved.
+6. Run positive/negative MCP contract fixtures, cleanup/fault cases, supported
+   OS process-tree tests, same-version baseline comparison, and independent
+   security review before marking P-39 or any M7 gate complete.
+
 ### 6.9 Cloud client
 
 ```go
