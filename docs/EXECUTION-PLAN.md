@@ -43,6 +43,26 @@ devin, docker-agent, droid, gemini, kiro, opencode, shell.
 Снимок ниже уточнён актуальной дельтой в начале раздела; более поздние execution
 notes имеют приоритет над историческими release-заметками.
 
+**Policy RPC train + TUI slice 2026-11-06:** слиты и протегированы
+API [#15](https://github.com/rheic/sandboxes-api/pull/15) → `v0.0.17`
+(RefreshPolicies/ResetGlobalPolicy RPC), SDK
+[#15](https://github.com/rheic/sandboxes-go-sdk/pull/15) → `v0.0.17`
+(curated Refresh/ResetGlobal), daemon
+[#48](https://github.com/rheic/sandboxes-daemon/pull/48) → `v0.0.35`
+(refresh re-applies effective policy к running sandbox'ам через live-update
+path; reset удаляет stored global rules + profile и применяет live,
+sandbox-rules не трогает), CLI
+[#47](https://github.com/rheic/sandboxes-cli/pull/47) → `v0.0.38`
+(`policy refresh`/`policy reset --force`/confirmation; `policy approval`
+остаётся fail-closed). CLI
+[#48](https://github.com/rheic/sandboxes-cli/pull/48) → `v0.0.39`:
+интерактивный TUI — create-flow (`n`: форма name/agent/image/profile/
+workspace с валидацией, submit через SDK), `s`/`x` start/stop с проверкой
+состояния, `d` confirm-delete (force для running), `a` attach-hint;
+fake-screen/fake-SDK тесты. Все post-merge main CI зелёные. Ограничения:
+attach-интеграция в TUI и PTY-live-smoke не выполнялись; approval flow
+открыт.
+
 **CLI parity slice 2026-11-06 (P-14/P-22):** CLI PR
 [#46](https://github.com/rheic/sandboxes-cli/pull/46) слит, tag `v0.0.37`.
 Три slice'а по baseline-захватам pinned `sbx v0.50.1` (help + `settings ls
