@@ -778,7 +778,12 @@ pass with a temporary workspace replacement (raw log
 `/tmp/rheic-sdk-mcp-repro-20261107.log`, SHA-256
 `3ac729d499d118d93a027281a1cd9cc9497fd196575f8f747466a0caee59cc38`).
 Standalone SDK `go mod tidy -diff` remains blocked until API v0.0.18 is tagged;
-no SDK PR is open. Docker
+no SDK PR is open. SDK follow-up commit `50e8125` raises the bounded client
+gRPC receive cap to 5 MiB so a 4 MiB JSON response plus protobuf framing fits;
+the daemon must use a matching bounded send cap. Race/static/vuln and Windows
+cross-build pass with raw log `/tmp/rheic-sdk-mcp-grpc-bound-20261107.log`,
+SHA-256 `8c8954f4c0491cfb0b5ee7dd74664660b0107b7852537a456466579681baa606`.
+Docker
 v0.50.1 has no `mcp call`, so that CLI is a Rheic extension. Daemon registry,
 stdio manager, approval/policy and CLI remain absent. No runtime parity is
 established. The proposed inventory omits the signed-in identity Docker help

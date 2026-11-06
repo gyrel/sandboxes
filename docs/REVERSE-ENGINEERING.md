@@ -167,6 +167,11 @@ CI run `42294760288` passed all 10 jobs for this head; no review is recorded. AP
 SDK race/static/vuln and Windows cross-build checks pass with a temporary
 workspace replacement; raw log `/tmp/rheic-sdk-mcp-repro-20261107.log`
 (SHA-256 `3ac729d499d118d93a027281a1cd9cc9497fd196575f8f747466a0caee59cc38`).
+The gRPC client receive cap is 5 MiB so a 4 MiB JSON result plus protobuf
+framing fits; the daemon must configure a matching bounded send cap. A focused
+SDK follow-up sets that client limit and verifies the oversized result reaches
+the SDK validator (log `/tmp/rheic-sdk-mcp-grpc-bound-20261107.log`, SHA-256
+`8c8954f4c0491cfb0b5ee7dd74664660b0107b7852537a456466579681baa606`).
 `go mod tidy -diff` still cannot run standalone until API v0.0.18 is tagged
 (`unknown revision`); the SDK branch is local and must not be published before
 that dependency exists. This is contract evidence, not gateway runtime or
