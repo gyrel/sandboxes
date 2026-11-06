@@ -162,7 +162,7 @@ deterministic generation checks passed; raw log
 `c1cc2f152126cbe7d54ff0063156309d5eed4f2bdaa7458c54ebdd0d6516fe98`). CI run
 `42291440904` passed all 10 jobs; no review is recorded. API `v0.0.17` was
 published while the PR was open, so this candidate uses `v0.0.18`. SDK
-commits `dbdf09d`, `39f6db3` and `533e1b2` add local `Call`/`List` wrappers;
+commits `dbdf09d`, `39f6db3`, `533e1b2` and `5aaf360` add local `Call`/`List` wrappers;
 the inventory distinguishes gateway header support from stored
 placeholder-secret readiness.
 Checks pass only with temporary workspace replacement and wait on API review,

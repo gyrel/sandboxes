@@ -771,10 +771,10 @@ cover both RPCs. Standalone race, vet, lint, vulnerability, tidy and
 deterministic generation passed; raw log
 `/tmp/rheic-api-mcp-final-20261107.log`, SHA-256
 `c1cc2f152126cbe7d54ff0063156309d5eed4f2bdaa7458c54ebdd0d6516fe98`. SDK
-commits `dbdf09d`, `39f6db3` and `533e1b2` add local `Call`/`List` wrappers;
+commits `dbdf09d`, `39f6db3`, `533e1b2` and `5aaf360` add local `Call`/`List` wrappers;
 race/static/vuln and Windows cross-build pass only with temporary workspace
 replacement (raw `/tmp/rheic-sdk-mcp-final-20261107.log`, SHA-256
-`c25f3282e32c4edc48434acc64187c0d2e863e1478abc7657a332546b670ccbc`). Docker
+`501d5af28f3ffcc66c9df160bb458d4cb1968048ca1a1727fba2be70f0d731ac`). Docker
 v0.50.1 has no `mcp call`, so that CLI is a Rheic extension. Daemon registry,
 stdio manager, approval/policy and CLI remain absent. No runtime parity is
 established. The proposed inventory omits the signed-in identity Docker help

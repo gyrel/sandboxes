@@ -678,8 +678,9 @@ now proposes `SandboxService.MCPCall` and redacted `ListMCPServers` at head
 `c607e31` (candidate `v0.0.18`; `v0.0.17` was published from main while the
 PR was open). The expanded contract passes standalone race/static/vuln, tidy,
 and deterministic generation. CI run `42291440904` is green; no review is
-recorded. SDK commits `dbdf09d`, `39f6db3` and `533e1b2` add local `Call`/`List`
-wrappers and separate custom-header support from stored placeholder readiness.
+recorded. SDK commits `dbdf09d`, `39f6db3`, `533e1b2` and `5aaf360` add local
+`Call`/`List` wrappers, separate custom-header support from stored placeholder
+readiness, and share the API minimum-version gate.
 Race/static/vuln and Windows cross-build pass against the API checkout using a
 temporary workspace. Standalone SDK checks and publication wait for API
 review, merge and tag; `GOWORK=off go mod tidy -diff` confirms the expected
