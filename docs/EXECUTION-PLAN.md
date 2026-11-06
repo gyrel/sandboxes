@@ -240,13 +240,23 @@ check. Для релизного E2E использовать только tagge
 | 2 | Секреты/OAuth: провайдер-адаптеры, `--ref/--command`, scopes/audit, fault matrix | P-04/P-38 | multi-service broker fixes merged; remaining work open | synthetic accounts, independent review |
 | 3 | Registry pull/push в guest через broker | P-04/P-06 | Docker Hub pull/push protocol merged; owned-VM acceptance и другие registries открыты | этап 2, nested Docker |
 | 4 | Агенты (11 Docker built-ins), models, skills, SSH | P-05/P-39 | CLI PR #42 and daemon PR #45 CI-green; both await review; shell/Gemini launch probes passed; Kimi is marked available in PR #42, other Docker built-ins remain preview | PR reviews, remaining provider runtime acceptance, licensing/SBOM, exact baseline comparison, security review |
-| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | partial (CLI PR #43 merged static preview; PR #49 adds approved `env create` for supported fields; run/exec/rm/reconciliation and runtime parity absent) | PR review/CI; lifecycle completion; same-version env runtime fixture |
-| 6 | MCP gateway | P-39 | partial: API `MCPCall` contract in PR #16, CI-green; SDK/daemon/stdio/approval/CLI absent | PR review/merge/tag, then dependency-ordered SDK and daemon work |
-| 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (6 command families unsupported; env plan plus approved create proposed in PR #49; run/exec/rm absent; small settings and 4-section diagnose) | APIs and prior security-dependent stages |
+| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | partial (CLI PR #43 merged static preview; PR #49 head `a2ef8ef` adds create/run/exec/rm; all 11 CI jobs pass; credential scopes/reconciliation/full schema/runtime parity absent) | PR review; same-version env runtime fixture |
+| 6 | MCP gateway | P-39 | partial: API `MCPCall` contract PR #16 CI-green; SDK/daemon/stdio/approval/CLI absent | API review/merge/tag, then dependency-ordered SDK and daemon work |
+| 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (6 command families unsupported; env plan/create/run/exec/rm in PR #49, CI-green; small settings and 4-section diagnose) | PR review; APIs and prior security-dependent stages |
 | 8 | Runtime depth: 27+ слоёв, fault matrix, durable journal | P-06/M7 | gvproxy patch/dependency PR #29 CI-green; 27+ layer and durable journal gaps remain | PR review; новый GPT/merge design |
 | 9 | Cloud control plane + TS SDK | P-39/M8 | absent | tenant/budget |
 | 10 | Governance/audit | M9 | absent | org policy contract |
 | 11 | Платформы (Linux KVM, Windows WHP), installer, M7 | release | Windows host-слой слит; остальное открыто | independent review, железо |
+
+**P-13 environment CLI gate — 2026-11-07.** CLI PR #49 head `a2ef8ef`
+passed all 11 CI jobs in run `42285475984`; review is not recorded. Fresh
+standalone `GOWORK=off make check test lint vuln`, module tidy/list, Windows
+amd64 build and command/envfile test-package compilation passed. Raw output:
+`/tmp/rheic-cli-env-lifecycle-final-checks-20261107.log`, SHA-256
+`ca04bf5e61c870ff7b96bbc03a4065925b2f792928256a2f1755be3928670d5d`. Docker
+help captures for env run/exec/rm are `/tmp/rheic-p13-sbx-env-{run,exec,rm}-help-20261106.txt`;
+their hashes and behavioral limits are in `docs/REVERSE-ENGINEERING.md`. No
+live VM was started. PR remains open pending review; no tag was created.
 
 После каждого этапа повторять side-by-side smoke и не переходить к cosmetic UX,
 пока предыдущий security-зависимый путь не закрыт.

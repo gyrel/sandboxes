@@ -52,7 +52,7 @@
 | Secrets | partial; P-04 backend, daemon service and CLI acceptance passed on feature branches | released daemon remains fail-closed; isolated owned-VM tests passed controlled request, cross-VM denial, broker loss/restart, token rotation, daemon Create/Stop/Start/Exec/revoke/Delete and CLI secret/run/exec/stop/start/revoke/rm and owned-daemon SIGKILL/recovery; host OS/power crash cleanup, OAuth account token expiry/refresh lifecycle, independent security review, formal PR review and release remain pending; owned runtime process-group loss/recovery is covered by new acceptance below |
 | Install and account sign-in | partial | Docker distributes an installable macOS package; `qsbx login` supports Docker device OAuth and validated `--username`/`--password-stdin` PAT login, with `qsbx logout` handling owned local credentials. Rheic has a local workspace dev bundle, but no released installer; live Docker authorization/browser parity is unverified. |
 | TUI dashboard | partial | `rsbx tui` is a read-only SDK client with Rheic terminal mark; interactive parity, accessibility and cross-platform terminal behavior remain unverified |
-| OAuth/MCP/clone/templates/kits/env/agents | absent/partial | план ниже; MCP `MCPCall` API contract only is in CI-green PR #16, with no daemon/SDK/CLI implementation yet |
+| OAuth/MCP/clone/templates/kits/env/agents | absent/partial | план ниже; MCP `MCPCall` API contract PR #16 has green CI and awaits review; daemon/SDK/CLI wait on API review/tag; env create/run/exec/rm PR #49 has green CI and awaits review |
 | Windows WHPX runtime | partial scaffold | protected QEMU pipe/process owner exists on a feature branch; backend, guest services, workspaces, disk lifecycle and native Windows VM validation remain open |
 | L7/IPv6/DNS/TLS/QUIC bypass | absent | security gate open |
 | Cloud/governance/audit/RBAC | absent/blocked | нет tenant/budget |
@@ -677,9 +677,28 @@ Checkpoint 2026-11-06: additive `SandboxService.MCPCall` request/response
 contract is proposed in [sandboxes-api PR #16](https://github.com/rheic/sandboxes-api/pull/16),
 head `2448208`; CI is green and review is pending. The request is not an
 approval grant. No SDK, daemon, host stdio process manager or CLI `mcp`
-commands are implemented; this checkpoint does not close P-39 or establish
-MCP runtime parity. Docker `sbx v0.50.1` environment commands were separately
-checked: `plan/create/run/exec/rm` exist, while `apply` and `ls` do not.
+commands are implemented; tagged module dependencies make those downstream
+changes dependent on API review, merge and tag. This checkpoint does not close
+P-39 or establish MCP runtime parity. Docker `sbx v0.50.1` environment
+commands were separately checked: `plan/create/run/exec/rm` exist, while
+`apply` and `ls` do not.
+
+**P-13 environment lifecycle checkpoint — 2026-11-07.** CLI PR
+[#49](https://github.com/rheic/sandboxes-cli/pull/49), head `a2ef8ef`, adds
+`env create/run/exec/rm` for the validated schema subset. The branch has
+passed standalone `GOWORK=off make check test lint vuln`, tidy, module listing,
+Windows/amd64 build and command/envfile test-package compile; raw output
+`/tmp/rheic-cli-env-lifecycle-final-checks-20261107.log`, SHA-256
+`ca04bf5e61c870ff7b96bbc03a4065925b2f792928256a2f1755be3928670d5d`.
+PR CI run `42285475984` passed all 11 jobs; no review is recorded. `env run`
+checks name/agent/workspace and reuses an existing match without
+re-provisioning, following Docker's v0.50.1 help. `env exec` supports default
+current-directory config, optional `--`, and exec flags. `env rm` confirms
+interactively and supports explicit force; it leaves global credential
+bindings untouched. Environment-scoped credentials/prune-bindings, full
+schema (kits/host-commands/MCP/cloud), state reconciliation, live VM and
+same-version runtime fixture remain open. Do not merge/tag before review and
+green final CI.
 
 ### 6.9 Cloud client
 
