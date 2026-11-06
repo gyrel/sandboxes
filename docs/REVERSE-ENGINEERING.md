@@ -133,7 +133,13 @@ the declared values in static preview. Omitted host ports are displayed as
 ephemeral; omitted protocol and hostIP remain labeled `default` rather than
 guessing effective host binding behavior. No socket is opened. Focused tests
 cover list merge, port bounds/protocol and IP validation, and preview output.
-This schema slice remains review-pending and is not Docker runtime parity.
+Standalone CLI checks, module tidy, Linux/amd64 and Windows/amd64 builds pass;
+both 30-second fuzz targets passed (`FuzzDecodeDocument`: 856,200 executions,
+raw `/tmp/rheic-p13-env-preview-fuzz-20261106.log`, SHA-256
+`e9b809cb3f205ce21e51f84936aea10cda19945f35c1e61c300995170857ef75`). The
+bilingual docs build passed. Updated CLI PR #43 head `a80620f` passed all 11
+CI jobs in run `42205492288`; review is still pending. This schema slice is
+not Docker runtime parity.
 
 ## Windows compatibility scope — 2026-11-03
 

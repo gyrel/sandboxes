@@ -612,9 +612,17 @@ open at head `87a1278`; default-path head `11d4bd4` passed CI run
 depth/node count. The bilingual docs check also passed. The preview
 remains partial and unpublished. Same-version behavior and the remaining
 environment lifecycle still require evidence. Raw help identities and probe
-limits are in `docs/REVERSE-ENGINEERING.md`. The environment-reference
-follow-up is being validated on the same PR; it does not close P-13 or establish
+limits are in `docs/REVERSE-ENGINEERING.md`. The environment-reference and port
+preview follow-up is in the same PR; it does not close P-13 or establish
 output/runtime parity.
+
+Follow-up 2026-11-06: CLI PR #43 head `a80620f` adds the documented directory
+references and static port preview. Local standalone checks, both cross-builds,
+30-second fuzz runs and the English/Russian docs build passed. GitHub CI run
+`42205492288` passed all 11 jobs, including Windows Test/Build and SBOM. PR
+review remains pending; do not merge based on CI alone. Raw fuzz evidence is
+`/tmp/rheic-p13-env-preview-fuzz-20261106.log` (SHA-256
+`e9b809cb3f205ce21e51f84936aea10cda19945f35c1e61c300995170857ef75`).
 
 ## Этап 6. MCP gateway (P-39)
 
