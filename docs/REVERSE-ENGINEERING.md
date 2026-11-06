@@ -163,7 +163,7 @@ and 4 MiB result limit; raw log `/tmp/rheic-api-mcp-repro-20261107.log`
 CI run `42294760288` passed all 10 jobs for this head; no review is recorded. API
 `v0.0.17` was published while the PR was open, so this candidate uses
 `v0.0.18`. SDK commits `dbdf09d`, `39f6db3`, `533e1b2`, `5aaf360` and
-`a79911b` add local `Call`/`List` wrappers and enforce those size limits.
+`a79911b`, `50e8125` and `5f90237` add local `Call`/`List` wrappers, enforce those size limits, and configure/test the bounded gRPC framing limit.
 SDK race/static/vuln and Windows cross-build checks pass with a temporary
 workspace replacement; raw log `/tmp/rheic-sdk-mcp-repro-20261107.log`
 (SHA-256 `3ac729d499d118d93a027281a1cd9cc9497fd196575f8f747466a0caee59cc38`).
