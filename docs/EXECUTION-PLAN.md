@@ -877,3 +877,20 @@ sandbox/process/socket/volume; чужие ресурсы не использую
 blocked, cleanup, оставшиеся ограничения. Запрещено писать «parity достигнут»
 по help, compile или unit tests. Следующий этап начинать только после обновления
 `docs/PARITY.md` и указания фактического released-tag либо unreleased статуса.
+
+
+Follow-up 2026-11-06 (P-13 arguments): CLI PR #43 head `a140a16` validates the
+Docker-documented argument declarations: exactly one of a default value or
+`required: true`, and at most one of enum or RE2 pattern. Repeatable
+`--env-args-file` inputs merge in order; repeatable `--env-arg` inputs override
+them. Values are transient, redacted from preview and not retained in the
+returned plan. Direct CLI argument values may appear in host process listings;
+help and both localized guides recommend files for sensitive values.
+`env.args` interpolation and kit arguments remain unsupported. Standalone
+`GOWORK=off make check test lint vuln`, Linux/amd64 and Windows/amd64 builds,
+30-second `FuzzParseArgumentValues` (13,706,801 executions), and bilingual site
+build pass. Raw fuzz log `/tmp/rheic-p13-env-args-fuzz-20261106.log`, SHA-256
+`602ec272f53a1ec9c02e60eb894145873666e438ee79a51db463a90078e36db3`. CI run
+`42209563335` passed all 11 jobs, including Windows Test/Build; PR review is
+still required. These checks do not
+validate runtime interpolation, apply/approval, stale-plan behavior or parity.
