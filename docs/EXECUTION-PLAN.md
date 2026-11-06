@@ -43,6 +43,24 @@ devin, docker-agent, droid, gemini, kiro, opencode, shell.
 Снимок ниже уточнён актуальной дельтой в начале раздела; более поздние execution
 notes имеют приоритет над историческими release-заметками.
 
+**CLI parity slice 2026-11-06 (P-14/P-22):** CLI PR
+[#46](https://github.com/rheic/sandboxes-cli/pull/46) слит, tag `v0.0.37`.
+Три slice'а по baseline-захватам pinned `sbx v0.50.1` (help + `settings ls
+--json`, 49 записей, evidence `/tmp/rheic-research-cuu2th`): (1) `rsbx
+diagnose` — 4 секции (INSTALLATION/PLATFORM/STORAGE/CONNECTION), 18
+градуированных проверок со сводкой pass/fail/warning/skip, exit 1 при fail
+(daemon unreachable, socket, auth); (2) `rsbx settings` — полный каталог 49
+Docker-ключей + 4 Rheic-расширения, evaluated value/source/default/type/
+restart/description, type-aware set/unset (bool/int/json/string), unknown
+keys rejected, unconsumed keys round-trip как overrides; (3) `rsbx policy
+log` читает gateway audit JSONL (`EgressDecision`) с фильтрами
+sandbox/--type/--limit; `policy inspect RULE_ID|SANDBOX`; `policy
+refresh/reset/approval` — честные fail-closed заглушки (нужны daemon RPC).
+Bilingual docs/site обновлены, `dev.sh check` прошёл. Все 11 CI jobs зелёные
+(фиксы: Sysctl только darwin, disk-space проверки по ОС, Windows skip для
+perm-теста). Это surface/unit evidence; live side-by-side и daemon RPC для
+refresh/reset/approval открыты.
+
 **Актуальная дельта на 2026-11-06 (вечер):** решение владельца: до завершения
 полной реализации merge разрешён при полностью зелёном CI без ожидания
 review (независимый security review и финальный review переносятся на
