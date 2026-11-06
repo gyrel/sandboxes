@@ -187,7 +187,7 @@ check. Для релизного E2E использовать только tagge
 | 2 | Секреты/OAuth: провайдер-адаптеры, `--ref/--command`, scopes/audit, fault matrix | P-04/P-38 | multi-service broker fixes merged; remaining work open | synthetic accounts, independent review |
 | 3 | Registry pull/push в guest через broker | P-04/P-06 | Docker Hub pull/push protocol merged; owned-VM acceptance и другие registries открыты | этап 2, nested Docker |
 | 4 | Агенты (11 Docker built-ins), models, skills, SSH | P-05/P-39 | CLI PR #42 and daemon PR #45 CI-green; both await review; shell/Gemini launch probes passed; all built-ins remain preview | PR reviews, remaining provider runtime acceptance, licensing/SBOM, exact baseline comparison, security review |
-| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | partial (kit ls/inspect; template ls/inspect; CLI PR #43 adds explicit-file env static preview and is CI-green; lifecycle and runtime parity absent) | PR review; signatures/security; same-version env runtime fixture |
+| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | partial (kit ls/inspect; template ls/inspect; CLI PR #43 adds explicit/default-path static env preview and `--name`; lifecycle and runtime parity absent) | PR review; signatures/security; same-version env runtime fixture |
 | 6 | MCP gateway | P-39 | absent | этапы 1–2 |
 | 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (6 command families unsupported; env has only static plan preview; small settings and 4-section diagnose) | APIs and prior security-dependent stages |
 | 8 | Runtime depth: 27+ слоёв, fault matrix, durable journal | P-06/M7 | gvproxy patch/dependency PR #29 CI-green; 27+ layer and durable journal gaps remain | PR review; новый GPT/merge design |
@@ -585,19 +585,21 @@ clone remote/refs/update и no host hook; fault/cleanup на каждом checkp
 Checkpoint 2026-11-06: captured pinned `sbx v0.50.1` `env` and `env plan`
 help; it confirms plan/create/run/exec/rm, ordered environment-file inputs,
 home defaults and approval before apply. Implemented a deliberately limited
-`rsbx env plan [PATH...]`: explicit files/directories only, ordered merge,
-strict YAML field validation, bounded input, path resolution and redacted
-environment key display. It performs no daemon calls, state reconciliation,
-approval, create/run/exec/rm, host commands, secret resolution or file writes.
-The synthetic Docker runtime probe was rejected before process start because
+`rsbx env plan [PATH...]`: explicit files/directories or no-argument current
+directory plus optional user defaults, ordered merge, strict YAML field
+validation, bounded input, path resolution and redacted environment key
+display; `--name` overrides the preview name. It performs no daemon calls,
+state reconciliation, approval, create/run/exec/rm, host commands, secret
+resolution or file writes. The synthetic Docker runtime probe was rejected before process start because
 the proposed cleanup command contained `rm -rf`; no fixture was created. Thus
 this implementation is unit-tested parser/CLI behavior, not output/runtime
 parity. Standalone `GOWORK=off make check test` passed on the feature branch;
 strict lint and govulncheck passed; the existing kit fuzz target completed its
 30-second smoke. Linux/amd64 and Windows/amd64 builds passed. CLI PR #43 is
-open at head `ec2ef8f` with CI run `42197745740` green across all 11 jobs,
-including Windows tests; review is pending. Its parser rejects YAML aliases
-and bounds tree depth/node count. The bilingual docs check also passed. The preview
+open at head `87a1278`; default-path head `11d4bd4` passed CI run
+`42201473935` across all 11 jobs, while the name-override follow-up is running
+CI. Review is pending. Its parser rejects YAML aliases and bounds tree
+depth/node count. The bilingual docs check also passed. The preview
 remains partial and unpublished. Same-version behavior and the remaining
 environment lifecycle still require evidence. Raw help identities and probe
 limits are in `docs/REVERSE-ENGINEERING.md`.
