@@ -1,6 +1,6 @@
 # Единый план исполнения: доделать клон Docker Sandboxes
 
-Дата обновления: **2026-11-06** (открытые PR и P-13 preview checkpoint сверены; M7 и runtime parity остаются незакрыты).
+Дата обновления: **2026-11-07** (Env lifecycle и MCP dependency checkpoints сверены; M7 и runtime parity остаются незакрыты).
 Baseline: Docker `sbx v0.50.1` (`ddb0268d…`), macOS 27 ARM64. Продукт — Rheic,
 canonical CLI — **`rsbx`**, организация `rheic`, Go namespace `github.com/rheic/*`.
 
@@ -241,7 +241,7 @@ check. Для релизного E2E использовать только tagge
 | 3 | Registry pull/push в guest через broker | P-04/P-06 | Docker Hub pull/push protocol merged; owned-VM acceptance и другие registries открыты | этап 2, nested Docker |
 | 4 | Агенты (11 Docker built-ins), models, skills, SSH | P-05/P-39 | CLI PR #42 and daemon PR #45 CI-green; both await review; shell/Gemini launch probes passed; Kimi is marked available in PR #42, other Docker built-ins remain preview | PR reviews, remaining provider runtime acceptance, licensing/SBOM, exact baseline comparison, security review |
 | 5 | Kits/templates/env/volumes/clone | P-13/P-39 | partial (CLI PR #43 merged static preview; PR #49 head `a2ef8ef` adds create/run/exec/rm; all 11 CI jobs pass; credential scopes/reconciliation/full schema/runtime parity absent) | PR review; same-version env runtime fixture |
-| 6 | MCP gateway | P-39 | partial: API `MCPCall` contract PR #16 CI-green; SDK/daemon/stdio/approval/CLI absent | API review/merge/tag, then dependency-ordered SDK and daemon work |
+| 6 | MCP gateway | P-39 | partial: API `MCPCall` PR #16 CI-green at candidate v0.0.18; local SDK wrapper checks pass only with workspace replacement | API review/merge/tag; registry inventory contract; daemon registry/stdio/approval; SDK standalone; CLI and security review |
 | 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (6 command families unsupported; env plan/create/run/exec/rm in PR #49, CI-green; small settings and 4-section diagnose) | PR review; APIs and prior security-dependent stages |
 | 8 | Runtime depth: 27+ слоёв, fault matrix, durable journal | P-06/M7 | gvproxy patch/dependency PR #29 CI-green; 27+ layer and durable journal gaps remain | PR review; новый GPT/merge design |
 | 9 | Cloud control plane + TS SDK | P-39/M8 | absent | tenant/budget |
@@ -737,7 +737,7 @@ review remains pending; do not merge based on CI alone. Raw fuzz evidence is
 
 ## Этап 6. MCP gateway (P-39)
 
-Статус: partial (только API `MCPCall` contract в PR #16; runtime отсутствует).
+Статус: partial (API `MCPCall` contract PR #16 CI-green, no review; SDK wrapper local-only; runtime and registry absent).
 Remote HTTP, local stdio и OCI, static/dynamic registration,
 initialize, tools/resources/prompts list/call, OAuth/DCR/custom headers,
 unload. Local stdio работает на host с privileges — только явный approval,
@@ -760,19 +760,23 @@ Acceptance: fake stdio и HTTP servers, positive call + denied tool + positive
 control, OAuth refresh, revoke/unload активного вызова, crash cleanup, no token
 leak, CLI `mcp` surface и audit.
 
-Checkpoint 2026-11-06: added the initial additive local `SandboxService.MCPCall`
+Checkpoint 2026-11-07: added the initial additive local `SandboxService.MCPCall`
 protobuf/gRPC contract in API PR [#16](https://github.com/rheic/sandboxes-api/pull/16)
-(head `2448208`). The request identifies sandbox, registered server and tool,
+(head `bfcffdd`, candidate API `v0.0.18`; `v0.0.17` was published from main
+while the PR was open). All 10 CI jobs passed in run `42287294018`; review is
+not recorded. The request identifies sandbox, registered server and tool,
 and carries JSON arguments; it grants no authority. The contract explicitly
 requires daemon-side registry resolution, policy checks, bounded validation,
 and user approval. Generated bindings, source fingerprint, changelog and a
-serialization/descriptor contract test are included. Standalone race tests,
-vet, strict lint, govulncheck, tidy and deterministic regeneration passed; all
-10 PR CI jobs passed in run `42277270871`. Review is pending. This is only the
-API boundary: no MCP server, stdio process,
-approval flow, SDK wrapper, daemon handler or CLI command is implemented.
-Next: land this contract after CI/review, then implement SDK and daemon behind
-fail-closed authorization and explicit per-call approval before CLI exposure.
+serialization/descriptor contract test are included. Fresh standalone API
+checks and deterministic generation passed; raw log SHA-256
+`6aeb5c0bb841028e66c65ee2cbdfb433fad802fe1bccd82b3e64c02f7d7055fa`. A local
+SDK wrapper commit `dbdf09d` passes checks only with temporary workspace
+replacement; standalone tidy/PR is blocked until API v0.0.18 is tagged. Docker
+v0.50.1 has no `mcp call`, so that CLI is a Rheic extension. `mcp ls` also
+requires registry inventory/status API and daemon contracts. Daemon registry,
+stdio manager, per-call approval and CLI remain absent. No MCP runtime parity
+has been established.
 
 Docker CLI check against installed `sbx v0.50.1` on macOS/arm64 confirms the
 environment command set is `plan/create/run/exec/rm`; there is no `env apply`

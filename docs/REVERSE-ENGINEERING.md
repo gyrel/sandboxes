@@ -151,12 +151,16 @@ Official references: [environment files](https://docs.docker.com/ai/sandboxes/co
 [`sbx env`](https://docs.docker.com/reference/cli/sbx/env/). This confirms
 command/help surface only; no runtime environment was created.
 
-**MCP API contract, 2026-11-06.** API PR #16 adds
-`SandboxService.MCPCall` with sandbox/server/tool names and JSON arguments.
+**MCP API contract, 2026-11-07.** API PR #16 at head `bfcffdd`
+(`v0.0.18` candidate) adds `SandboxService.MCPCall` with sandbox/server/tool names and JSON arguments.
 The RPC carries no approval token or executable command; daemon-side registry
 resolution, policy, bounded validation and explicit approval are mandatory.
-This is an additive API contract, not evidence of a working MCP gateway or
-parity. Daemon, SDK, CLI and stdio runtime remain unimplemented.
+All 10 CI jobs pass in run `42287294018`; no review is recorded. API `v0.0.17`
+was published from main while this PR was open, which required correcting the
+candidate version. This is only a contract, not evidence of a working gateway
+or parity. A local-only SDK `MCPCall` wrapper commit `dbdf09d` passes checks
+with a temporary workspace replacement; standalone tidy/PR awaits API review,
+merge and tag. No daemon registry, stdio manager, approval flow or CLI exists.
 
 **MCP CLI surface check, 2026-11-07.** Read-only help from the same installed
 `sbx v0.50.1` binary lists `mcp add/auth/inspect/load/ls/rm/unload`. `mcp ls`
@@ -168,9 +172,11 @@ it does not invoke tools. Captures:
 `07a4a8600e0a93d5a34cbeeee285191beb9a2a24279841177742cce0184a0779`). The
 current API PR #16 only proposes `MCPCall`; there is no registry inventory,
 registration, load-state, inspect, or approval RPC to back these commands.
-Therefore `mcp ls` needs additional API/daemon contracts, and `mcp call`
-must not be exposed until daemon approval and registry policy enforcement are
-implemented. This is help-surface evidence only; no MCP server was contacted.
+Therefore `mcp ls` needs additional API/daemon inventory and status contracts,
+and `mcp call` must not be exposed until daemon approval and registry policy
+enforcement are implemented. `mcp call` is a planned Rheic extension, not a
+Docker CLI parity claim. This is help-surface evidence only; no MCP server was
+contacted.
 
 **Environment lifecycle implementation, 2026-11-07.** CLI PR #49 head
 `a2ef8ef` adds `rsbx env create/run/exec/rm` for the supported subset

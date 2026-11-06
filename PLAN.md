@@ -673,15 +673,18 @@ type Gateway interface {
 
 Remote HTTP, local stdio, OCI host execution; static/dynamic; OAuth/DCR/custom headers; SSRF checks; server/tool/resource/prompt policy. Local stdio runs on host — документировать как trusted integration, не VM-isolated.
 
-Checkpoint 2026-11-06: additive `SandboxService.MCPCall` request/response
+Checkpoint 2026-11-07: additive `SandboxService.MCPCall` request/response
 contract is proposed in [sandboxes-api PR #16](https://github.com/rheic/sandboxes-api/pull/16),
-head `2448208`; CI is green and review is pending. The request is not an
-approval grant. No SDK, daemon, host stdio process manager or CLI `mcp`
-commands are implemented; tagged module dependencies make those downstream
-changes dependent on API review, merge and tag. This checkpoint does not close
-P-39 or establish MCP runtime parity. Docker `sbx v0.50.1` environment
-commands were separately checked: `plan/create/run/exec/rm` exist, while
-`apply` and `ls` do not.
+head `bfcffdd`; all 10 CI jobs pass (run `42287294018`), but no review is
+recorded. API `v0.0.17` was published from main while this PR was open, so its
+candidate version was corrected to `v0.0.18`. No daemon handler, registry,
+stdio process manager, CLI approval flow or MCP inventory RPC exists yet.
+The SDK MCPCall wrapper is local-only commit `dbdf09d` on
+`feature/MCP-call-sdk`; checks pass in a temporary workspace pointing at the
+API PR checkout. Standalone `GOWORK=off` tidy and publication are blocked until
+API `v0.0.18` is merged and tagged. Do not push this dependent SDK branch or
+tag the API ahead of review. This does not close P-39 or establish runtime
+parity.
 
 Docker `sbx v0.50.1` MCP help separately lists
 `add/auth/inspect/load/ls/rm/unload`; it has no `mcp call` command. The
@@ -709,6 +712,16 @@ bindings untouched. Environment-scoped credentials/prune-bindings, full
 schema (kits/host-commands/MCP/cloud), state reconciliation, live VM and
 same-version runtime fixture remain open. Do not merge/tag before review and
 green final CI.
+
+**MCP dependency checkpoint — 2026-11-07.** Docker `sbx v0.50.1` exposes
+`mcp add/auth/inspect/load/ls/rm/unload`; it has no `mcp call`. Rheic's planned
+`mcp call` is an explicit extension. `mcp ls` needs registry/inventory/status
+API and daemon contracts. SDK wrapper commit `dbdf09d` is local and depends on
+unpublished API `v0.0.18`; local checks passed only with a temporary workspace.
+API PR #16 is CI-green but has no review. Daemon registry, stdio manager,
+invocation approval/policy/audit, and CLI `mcp ls/call` remain unimplemented.
+No MCP module tag or parity claim is valid until the API is reviewed, merged,
+tagged and downstream modules pass standalone checks and security tests.
 
 ### 6.9 Cloud client
 
