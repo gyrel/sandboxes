@@ -576,4 +576,4 @@ P-13 parser hardening, 2026-11-06: commit `8e066ea` makes environment-reference
 syntax validation a linear scan over each scalar; a previous nested match loop
 could have performed quadratic work on a bounded but adversarial 1 MiB input.
 Focused tests and both local strict lint versions pass. The previous head passed
-CI run `42231986885`; current CI run `42232424708` is pending.
+CI run `42231986885`; current head passed all 11 jobs in CI run `42232424708`.

@@ -930,8 +930,9 @@ environment args and `${{ env.args.NAME }}` before the pinned v0.50.1 baseline;
 the pinned v0.50.1 help capture confirms `--env-arg` and `--env-args-file`. The
 Docker v0.43.0 release notes document the directory references. CI run
 `42231986885` passed all 11 jobs for `9004356`; commit `8e066ea` changes syntax
-validation to a linear pass, and CI run `42232424708` is pending. PR review
-remains required. This is still a static subset, not runtime
+validation to a linear pass, and CI run `42232424708` passed all 11 jobs,
+including Windows Test/Build, SBOM and vulnerability scan. PR review remains
+required. This is still a static subset, not runtime
 output parity.
 
 
@@ -939,5 +940,5 @@ Follow-up 2026-11-06 (bounded interpolation): commit `8e066ea` changes reference
 syntax validation from nested matching to a single ordered scan, avoiding
 quadratic work on a near-limit scalar containing many `${{ ... }}` tokens.
 Focused tests, strict local lint and the pinned golangci-lint v2.14.0 pass. The
-preceding head `9004356` passed CI run `42231986885`; CI run `42232424708` is
-pending for `8e066ea`.
+preceding head `9004356` passed CI run `42231986885`; current head `8e066ea`
+passed all 11 jobs in CI run `42232424708`.
