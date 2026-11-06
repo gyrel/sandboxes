@@ -151,16 +151,21 @@ Official references: [environment files](https://docs.docker.com/ai/sandboxes/co
 [`sbx env`](https://docs.docker.com/reference/cli/sbx/env/). This confirms
 command/help surface only; no runtime environment was created.
 
-**MCP API contract, 2026-11-07.** API PR #16 at head `bfcffdd`
-(`v0.0.18` candidate) adds `SandboxService.MCPCall` with sandbox/server/tool names and JSON arguments.
-The RPC carries no approval token or executable command; daemon-side registry
-resolution, policy, bounded validation and explicit approval are mandatory.
-All 10 CI jobs pass in run `42287294018`; no review is recorded. API `v0.0.17`
-was published from main while this PR was open, which required correcting the
-candidate version. This is only a contract, not evidence of a working gateway
-or parity. A local-only SDK `MCPCall` wrapper commit `dbdf09d` passes checks
-with a temporary workspace replacement; standalone tidy/PR awaits API review,
-merge and tag. No daemon registry, stdio manager, approval flow or CLI exists.
+**MCP API contract, 2026-11-07.** API PR #16 at head `a45cf23`
+(`v0.0.18` candidate) proposes `SandboxService.MCPCall` and redacted
+`ListMCPServers`. Call requests carry no approval token or executable command;
+daemon-side registry resolution, policy, bounded validation and approval are
+mandatory. Inventory excludes credentials, header values and OAuth identity,
+and must not start servers or auth flows. Local race/static/vuln, tidy and
+deterministic generation checks passed; raw log
+`/tmp/rheic-api-mcp-inventory-check-clean-20261107.log` (SHA-256
+`089271ebc97aca07d89799dd45758740703a8fa7febce5833ef55270efe082bd`). CI run
+`42289896695` passed all 10 jobs; no review is recorded. API `v0.0.17` was published
+while the PR was open, so this candidate uses `v0.0.18`. SDK commits `dbdf09d`
+and `39f6db3` add local `Call`/`List` wrappers; checks pass only with temporary
+workspace replacement and wait on API review, merge and tag. This is contract
+evidence, not gateway runtime or parity. Daemon registry, stdio manager,
+approval flow and CLI remain absent.
 
 **MCP CLI surface check, 2026-11-07.** Read-only help from the same installed
 `sbx v0.50.1` binary lists `mcp add/auth/inspect/load/ls/rm/unload`. `mcp ls`
@@ -170,13 +175,31 @@ it does not invoke tools. Captures:
 `1b388e00fba0d98a8876f7af0366224f497833053b04e0bf070a54e18353297b`) and
 `/tmp/rheic-p39-sbx-mcp-ls-help-20261107.txt` (SHA-256
 `07a4a8600e0a93d5a34cbeeee285191beb9a2a24279841177742cce0184a0779`). The
-current API PR #16 only proposes `MCPCall`; there is no registry inventory,
-registration, load-state, inspect, or approval RPC to back these commands.
-Therefore `mcp ls` needs additional API/daemon inventory and status contracts,
-and `mcp call` must not be exposed until daemon approval and registry policy
-enforcement are implemented. `mcp call` is a planned Rheic extension, not a
-Docker CLI parity claim. This is help-surface evidence only; no MCP server was
-contacted.
+API PR #16 now proposes a redacted local inventory RPC, but daemon registry
+and registration/load-state implementations remain absent. `mcp call` must not
+be exposed until daemon approval and registry policy enforcement are
+implemented. `mcp call` is a planned Rheic extension, not a Docker CLI parity
+claim. The proposed list omits the signed-in identity Docker's help says it
+shows; treat that as an open parity/security difference. This is help-surface
+evidence only; no MCP server was contacted.
+
+**MCP registry and process boundary check, 2026-11-07.** Read-only help for
+`sbx mcp add/load/inspect/auth` confirms that `add` records either a remote URL
+or a local stdio executable plus args/cwd; local stdio runs on the host with
+full permissions. `load` attaches an existing registration to a sandbox;
+`auth` can start remote OAuth and has separate status/removal subcommands.
+Captures and SHA-256: `mcp add --help`
+`/tmp/rheic-p39-sbx-mcp-add-help-20261107.txt`
+(`4531e05061263549fbf73e1afe572f3c2cce7d4a955535101753697ea4e2bed2`),
+`load` `81743c79a87d1e50a2e7bff85889e095f24daf4bd0ddd7f2e117cd2528d39dd1`,
+`inspect` `e933567b3889b463a84cd3e02bbe38873328b7d7617042b78554dd51035a8892`,
+and `auth` `a750351ee075e2dcabae71b434a67ce361afb240fa60b12a2cf97e8d4a460eaa`
+(all under `/tmp/rheic-p39-sbx-mcp-*-help-20261107.txt`). No command was run
+to register, authorize, load, or invoke an MCP server. Rheic currently has no
+daemon registry or persisted registration lifecycle; the API list RPC is only
+a contract. Implementing stdio safely requires an owned process manager with
+restricted env/cwd, explicit approval, bounded lifetime/output, and platform
+process-tree cleanup before `mcp call` can be enabled.
 
 **Environment lifecycle implementation, 2026-11-07.** CLI PR #49 head
 `a2ef8ef` adds `rsbx env create/run/exec/rm` for the supported subset
