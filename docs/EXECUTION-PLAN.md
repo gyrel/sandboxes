@@ -803,18 +803,19 @@ Docker CLI check against installed `sbx v0.50.1` on macOS/arm64 confirms the
 environment command set is `plan/create/run/exec/rm`; there is no `env apply`
 or `env ls`. Continue to use Docker's `create` as the provisioning operation,
 and do not invent aliases unless the product plan deliberately changes.
-CLI PR [#49](https://github.com/rheic/sandboxes-cli/pull/49), head `cc1c2ad`,
-adds the first approved create slice. Standalone race/vet/lint/vuln, tidy,
-Windows/amd64 build and test-binary compilation, and help smoke passed; all 11
-PR CI jobs passed in run `42280434601`; review is pending. Raw log
-`/tmp/rheic-cli-env-lifecycle-final-checks-20261106.log`, SHA-256
-`dd36ff5cf49dd3561c738ae3cc8e92e532701f21ad70e5a8b161b5778e0efb1d`.
+CLI PR [#49](https://github.com/rheic/sandboxes-cli/pull/49), head `a2ef8ef`,
+adds the supported create/run/exec/rm lifecycle. Standalone race/vet/lint/vuln,
+tidy, Windows/amd64 build and test-binary compilation, and help smoke passed;
+all 11 PR CI jobs passed in run `42285475984`; review is pending. Raw log
+`/tmp/rheic-cli-env-lifecycle-final-checks-20261107.log`, SHA-256
+`ca04bf5e61c870ff7b96bbc03a4065925b2f792928256a2f1755be3928670d5d`.
 No live VM was created; this is not full lifecycle parity.
 
 ## Этап 7. Полный local CLI, TUI и diagnostics (P-14/P-22/P-39)
 
-Статус: 7 семейств — явные заглушки (`volume`, `env`, `mcp`, `move`, `ttl`,
-`setup`, `skills`); `template save/load/rm` — заглушки; `kit` — только `ls`;
+Статус: 6 семейств — явные заглушки (`volume`, `mcp`, `move`, `ttl`, `setup`,
+`skills`); `env plan/create/run/exec/rm` реализованы частично в CLI PR #49,
+который ожидает review; `template save/load/rm` — заглушки; `kit` — только `ls`;
 settings — единицы ключей против ~40 у sbx; `diagnose` — 4 секции против 17
 проверок; TUI — read-only list/detail (sbx TUI начинается с create-flow);
 UUID IDs — решение открыто.
