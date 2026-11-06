@@ -228,12 +228,14 @@ elicitation; approval is denied if the originating client cannot present the
 prompt. The [policy reference](https://docs.docker.com/ai/governance/reference/mcp-policy/)
 and [MCP gateway guide](https://docs.docker.com/ai/sandboxes/mcp-gateway/) were
 retrieved 2026-11-07, but these pages are not versioned to the installed
-`sbx v0.50.1` baseline. Current release notes also mention newer-client approval
-compatibility, without establishing the first version that shipped this flow.
-Treat this as current-documentation evidence only; confirm behavior with the
-pinned binary and a controlled positive/negative runtime probe before choosing
-Rheic's approval transport. This does not change the current rule that MCP
-calls are unavailable until daemon policy and approval enforcement exist.
+`sbx v0.50.1` baseline (released 2026-10-28). The [release notes](https://docs.docker.com/ai/sandboxes/release-notes/)
+date v0.51.0 to 2026-11-03 and say approval-gated MCP calls proceed after
+approval, including with newer clients; they don't establish when this flow
+first shipped. Treat this as current-documentation evidence only; confirm
+behavior with the pinned binary and a controlled positive/negative runtime
+probe before choosing Rheic's approval transport. This does not change the
+current rule that MCP calls are unavailable until daemon policy and approval
+enforcement exist.
 
 **Environment lifecycle implementation, 2026-11-07.** CLI PR #49 head
 `a2ef8ef` adds `rsbx env create/run/exec/rm` for the supported subset
