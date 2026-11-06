@@ -43,6 +43,21 @@ devin, docker-agent, droid, gemini, kiro, opencode, shell.
 Снимок ниже уточнён актуальной дельтой в начале раздела; более поздние execution
 notes имеют приоритет над историческими release-заметками.
 
+**Актуальная дельта на 2026-11-06 (вечер):** решение владельца: до завершения
+полной реализации merge разрешён при полностью зелёном CI без ожидания
+review (независимый security review и финальный review переносятся на
+post-implementation milestone; зафиксировано в `AGENTS.md`). Release train
+проведён: слиты API #14 → tag `v0.0.16`; runtime #29 → `v0.0.23` (compress
+v1.20.2 приехал с #29; PR #30 закрыт как superseded); daemon #45 и #47 →
+`v0.0.34` (PR #46 superseded); SDK #14 → `v0.0.16`; CLI #42, #43, #44, #45 →
+`v0.0.36`. Все post-merge main CI зелёные; daemon и CLI проверены standalone
+`GOWORK=off` против опубликованных тегов. Открытых PR нет. Dynamic secret
+sources (`--ref`/`--command`) теперь выпущены end-to-end (API v0.0.16 → SDK
+v0.0.16 → daemon v0.0.34 → CLI v0.0.36); Windows-фикстура ожидания в тесте
+daemon заменена с `timeout` на `ping`. Это реализация по synthetic/unit
+evidence; live provider acceptance, platform runtime acceptance и независимый
+review остаются открытыми.
+
 **Актуальная дельта на 2026-11-05:** API и Go SDK PR #13 слиты и теги
 `v0.0.15` опубликованы; CLI PR #40 слит. Daemon PR #41–#43 слиты: Docker Hub
 broker теперь включает pull и registry upload flow, OpenAI OAuth добавлен.
