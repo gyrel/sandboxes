@@ -597,8 +597,8 @@ parity. Standalone `GOWORK=off make check test` passed on the feature branch;
 strict lint and govulncheck passed; the existing kit fuzz target completed its
 30-second smoke. Linux/amd64 and Windows/amd64 builds passed. CLI PR #43 is
 open at head `87a1278`; default-path head `11d4bd4` passed CI run
-`42201473935` across all 11 jobs, while the name-override follow-up is running
-CI. Review is pending. Its parser rejects YAML aliases and bounds tree
+`42201473935`, and the name-override head passed `42202070681`, both across all
+11 jobs. Review is pending. Its parser rejects YAML aliases and bounds tree
 depth/node count. The bilingual docs check also passed. The preview
 remains partial and unpublished. Same-version behavior and the remaining
 environment lifecycle still require evidence. Raw help identities and probe
