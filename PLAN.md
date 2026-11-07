@@ -52,7 +52,7 @@
 | Secrets | partial; P-04 backend, daemon service and CLI acceptance passed on feature branches | released daemon remains fail-closed; isolated owned-VM tests passed controlled request, cross-VM denial, broker loss/restart, token rotation, daemon Create/Stop/Start/Exec/revoke/Delete and CLI secret/run/exec/stop/start/revoke/rm and owned-daemon SIGKILL/recovery; host OS/power crash cleanup, OAuth account token expiry/refresh lifecycle, independent security review, formal PR review and release remain pending; owned runtime process-group loss/recovery is covered by new acceptance below |
 | Install and account sign-in | partial | Docker distributes an installable macOS package; `qsbx login` supports Docker device OAuth and validated `--username`/`--password-stdin` PAT login, with `qsbx logout` handling owned local credentials. Rheic has a local workspace dev bundle, but no released installer; live Docker authorization/browser parity is unverified. |
 | TUI dashboard | partial | `rsbx tui` is a read-only SDK client with Rheic terminal mark; interactive parity, accessibility and cross-platform terminal behavior remain unverified |
-| OAuth/MCP/clone/templates/kits/env/agents | absent/partial | план ниже; MCP PR #16 proposes `MCPCall` + redacted `ListMCPServers`, CI green, review pending; local SDK wrappers depend on API tag; Env PR #49 green, review pending |
+| OAuth/MCP/clone/templates/kits/env/agents | absent/partial | MCP API PR #16 head `c1d5a8c`, CI in progress, review pending; SDK/daemon/CLI MCP work committed locally but unpushed until API/SDK tags; production trusted approval provider and MCP policy enforcement are blockers. Env PR #49 is green, review pending. Details below. |
 | Windows WHPX runtime | partial scaffold | protected QEMU pipe/process owner exists on a feature branch; backend, guest services, workspaces, disk lifecycle and native Windows VM validation remain open |
 | L7/IPv6/DNS/TLS/QUIC bypass | absent | security gate open |
 | Cloud/governance/audit/RBAC | absent/blocked | нет tenant/budget |
@@ -673,30 +673,33 @@ type Gateway interface {
 
 Remote HTTP, local stdio, OCI host execution; static/dynamic; OAuth/DCR/custom headers; SSRF checks; server/tool/resource/prompt policy. Local stdio runs on host — документировать как trusted integration, не VM-isolated.
 
-Checkpoint 2026-11-07: API PR [#16](https://github.com/rheic/sandboxes-api/pull/16)
-now proposes `SandboxService.MCPCall` and redacted `ListMCPServers` at head
-`c607e31` (candidate `v0.0.18`; `v0.0.17` was published from main while the
-PR was open). The expanded contract passes standalone race/static/vuln, tidy,
-and deterministic generation. CI run `42291440904` is green; no review is
-recorded. SDK commits `dbdf09d`, `39f6db3`, `533e1b2` and `5aaf360` add local
-`Call`/`List` wrappers, separate custom-header support from stored placeholder
-readiness, and share the API minimum-version gate.
-Race/static/vuln and Windows cross-build pass against the API checkout using a
-temporary workspace. Standalone SDK checks and publication wait for API
-review, merge and tag; `GOWORK=off go mod tidy -diff` confirms the expected
-`unknown revision v0.0.18` until that tag exists. Daemon registry, stdio
-manager, daemon-side approval and CLI `mcp ls/call` remain unimplemented. Do
-not tag the API ahead of review.
-This does not close P-39 or establish runtime parity.
+Checkpoint 2026-11-07 (supersedes earlier checkpoints below): API PR
+[#16](https://github.com/rheic/sandboxes-api/pull/16) is at `c1d5a8c`; the
+corrected MCP policy contract is in CI run `42315885239`, currently in
+progress, and review remains pending. The previous head `b12e910` passed all
+10 CI jobs (run `42312624488`). Candidate API
+`v0.0.18` contains `MCPCall`, redacted listing, local stdio registration and
+removal, bounded payloads, and approval RPCs that accept only a one-use
+challenge ID; that ID is not proof of consent. SDK commit `7a340de` adds
+`Call/List/Register/Remove` and approval wrappers without a caller-supplied
+approval boolean. Daemon commits `839f10e`, `d6a56c3`, `e749d5d`, and `dde995c`
+implement registry and process lifecycle, bounded frames, and a trusted
+approval-provider interface. No production OS-backed provider is configured,
+so registration and calls fail closed. CLI commits `52c8a9a`, `10422d3`, and
+`5ac97d2` (based on CLI `origin/main` `749df78`) adds `mcp ls/add/call/rm`
+through the existing command parser and completion tree; the
+terminal prompt is a preflight, not consent evidence. Workspace checks are
+green, but standalone downstream checks/CI wait for reviewed and tagged API
+`v0.0.18`, then SDK `v0.0.18`. No runtime parity is established.
 
 Docker `sbx v0.50.1` MCP help separately lists
 `add/auth/inspect/load/ls/rm/unload`; it has no `mcp call` command. The
 requested Rheic `mcp call` is therefore an explicit CLI extension backed by
-`MCPCall`, not a claimed command-line parity feature. API PR #16 proposes a
-redacted `ListMCPServers` contract for `mcp ls`; daemon registry and server
-registration remain absent. Resolve the explicit approval flow while keeping
-the daemon as policy authority before exposing `mcp call`. Same-version MCP
-tool invocation and stdio lifecycle have not been runtime-probed.
+`MCPCall`, not a claimed command-line parity feature. API, SDK, daemon and CLI
+implementation slices now exist on local branches. Production execution
+remains unavailable until a trusted OS-backed provider is wired into the
+daemon; same-version MCP tool invocation and stdio lifecycle have not been
+runtime-probed.
 The proposed inventory omits the signed-in identity that Docker's v0.50.1
 help says it displays. Treat this parity/security difference as a release
 blocker until a safe display contract is decided and runtime behavior is
@@ -719,44 +722,35 @@ schema (kits/host-commands/MCP/cloud), state reconciliation, live VM and
 same-version runtime fixture remain open. Do not merge/tag before review and
 green final CI.
 
-**MCP dependency checkpoint — 2026-11-07.** Docker `sbx v0.50.1` exposes
-`mcp add/auth/inspect/load/ls/rm/unload`; it has no `mcp call`. Rheic's planned
-`mcp call` is an explicit extension. API PR #16 now proposes the redacted
-inventory RPC needed by `mcp ls`, but daemon registry and registration remain
-absent. SDK wrapper commits `dbdf09d` and `39f6db3` are local and depend on
-unpublished API `v0.0.18`; checks passed only with a temporary workspace. API
-CI run `42291440904` is green and no review is recorded. Daemon stdio,
-invocation approval/policy/audit, and CLI `mcp ls/call` remain unimplemented.
-Pinned v0.50.1 `mcp add/load/inspect/auth` help confirms registry and sandbox
-attachment are separate operations and host stdio commands run with full
-permissions. Hashes and scope are in `docs/REVERSE-ENGINEERING.md`; no server
-was registered or invoked. Process-group/job-object cleanup and a product
-approval flow must be established before starting host commands.
-No MCP module tag or parity claim is valid until API review/merge/tag and
-downstream standalone/security checks.
+**MCP dependency checkpoint — updated 2026-11-07.** Docker `sbx v0.50.1` exposes
+`mcp add/auth/inspect/load/ls/rm/unload`; it has no `mcp call`. Rheic has local
+API/SDK/daemon/CLI implementation commits, but only API PR #16 is pushed. The
+daemon process manager uses Unix process groups and Windows Job Objects; its
+trusted approval-provider interface has no production OS implementation and
+therefore denies execution by default. Host stdio servers have full host
+permissions and are not VM-isolated. No server was registered or invoked
+outside synthetic test fixtures. Hashes and scope are in
+`docs/REVERSE-ENGINEERING.md`; no same-version runtime comparison or parity
+claim has been made.
 
 MCP dependency order from the verified baseline:
 
 1. Obtain review for API PR #16, merge it, and publish `sandboxes-api v0.0.18`
-   only after the required release gates. Current API PR has green CI but no
-   review; do not merge or tag it yet.
-2. Finish the SDK PR train from local commits `dbdf09d`, `39f6db3`, `533e1b2`,
-   and `5aaf360`: resolve the tagged API dependency, run standalone checks and
-   CI, then review/merge/tag the SDK.
-3. Define and implement daemon-owned MCP registration and lifecycle. Docker
-   baseline has `mcp add`, `load`, `unload`, `inspect`, `auth`, and `rm`; the
-   current API only proposes list/call, and Rheic has no persisted registry.
-4. Resolve the explicit per-call approval design. Keep approval authority in
-   the daemon; never accept an RPC boolean/token as proof of user approval.
-   Do not launch host stdio processes until registration, restricted
-   env/cwd, bounded lifetime/output, and descendant cleanup are in place.
-5. Implement SDK-backed CLI `mcp ls` and `mcp call`. `call` is a Rheic
-   extension because Docker `sbx v0.50.1` has no such subcommand. The proposed
-   list omits Docker's displayed signed-in identity; this remains a
-   parity/security release blocker until resolved.
-6. Run positive/negative MCP contract fixtures, cleanup/fault cases, supported
-   OS process-tree tests, same-version baseline comparison, and independent
-   security review before marking P-39 or any M7 gate complete.
+   only after release gates. CI is green, but review is absent; do not merge or
+   tag it yet.
+2. After the API tag exists, run standalone checks for SDK commit `7a340de`,
+   push and open the SDK PR, then merge/tag SDK `v0.0.18` only after green CI
+   and review.
+3. Implement a production OS-backed trusted approval provider. RPC booleans
+   and challenge IDs alone are forbidden as consent evidence; keep execution
+   fail-closed while no provider exists.
+4. After SDK `v0.0.18` is tagged, submit daemon and CLI branches in dependency
+   order. Include standalone checks, CI, review, and release notes before any
+   tags. Docker remote/OCI, auth, inspect, load/unload, gateway integration,
+   OAuth and identity display remain separate parity work.
+5. Run positive/negative MCP contract fixtures, cleanup/fault cases, supported
+   OS process-tree runtime tests, same-version baseline comparison, and
+   independent security review before marking P-39 or any M7 gate complete.
 
 ### 6.9 Cloud client
 
@@ -3341,4 +3335,10 @@ Daemon local branch `feature/P-39-mcp-runtime` implements a persisted local-stdi
 
 This is an implementation slice, not P-39 completion or Docker parity. It supports local stdio registration only; remote URL/OCI servers, Docker's separate load/unload/inspect/auth flows, gateway integration, OAuth and identity display are not implemented. `mcp call` remains a Rheic extension. MCP command arguments are persisted as registry metadata and reject recognizable credential-option names; arbitrary positional secrets cannot be detected, so do not pass secrets in command arguments. Local stdio processes have host permissions and are not VM-isolated. The production OS-backed trusted approval provider is a release blocker. Independent security review and same-version runtime comparison remain open. Do not merge or tag any PR without review or written approval naming that PR; M7 remains open.
 
-**P-39 local commit record — 2026-11-07.** The no-boolean SDK changes are committed as `7a340de`; the daemon fail-closed implementation and no-provider tests are `839f10e` and `d6a56c3`; bounded 5 MiB gRPC response framing is `e749d5d`; the existing-tree CLI implementation is `52c8a9a`. They remain local and unpushed because their tagged API/SDK dependencies are not yet available. Workspace suites after the final daemon commit passed: SDK race/vet/strict lint/vuln and Windows cross-compile; daemon race/vet/strict lint/vuln and Windows test-package compile; CLI race/vet/strict lint/vuln and Windows test-package compile. API PR #16 remains the only pushed MCP change and is green at `b12e910`; no merge or release tag was created.
+**P-39 local commit record — 2026-11-07.** The no-boolean SDK changes are committed as `7a340de`; the daemon fail-closed implementation and no-provider tests are `839f10e`, `d6a56c3`, `e749d5d`, and `dde995c`; the CLI branch is rebased onto current `origin/main` `749df78` with commits `732455e`, `be06548`, `e2010d9`, and `5ac97d2`. They remain local and unpushed because their tagged API/SDK dependencies are not yet available. Workspace suites after the latest source changes passed: SDK race/vet/strict lint/vuln and Windows cross-compile; daemon race/vet/strict lint/vuln and Windows test-package compile; CLI race/vet/strict lint/vuln and Windows test-package compile. API PR #16 remains the only pushed MCP change; its latest head `c1d5a8c` has CI in progress and no review. No merge or release tag was created.
+
+**P-39 approval prompt data minimization — 2026-11-07.** Daemon commit `dde995c` gives the trusted approval provider only executable identity, counts, sandbox/tool identity, argument key names and byte length; raw command argument and tool argument values are excluded from the approval context. Rebased CLI commit `be06548` likewise shows argument counts only; `e2010d9` documents host execution and secret limits, and `5ac97d2` registers the subcommands in the current command/completion trees. Focused daemon race/static/vulnerability and CLI race/static checks pass in the candidate workspaces. Registry command arguments remain plaintext metadata and callers must not put secrets there; a host credential broker is still needed for secret-bearing MCP configurations.
+
+**P-39 candidate module SBOMs — 2026-11-07.** `cyclonedx-gomod v1.12.0` generated candidate SBOMs for API/SDK/daemon/CLI with 6/8/68/16 components and zero components missing license evidence. Artifact SHA-256 values: API `3707a78c9f8faf204555a48f33f57e2f06ef7b581c22ea87e2af885ca0ca478e`; SDK `6b318fc349e217ef4b3ba72744448b4c9271ece0539f1d926cc23772b080cdc3`; daemon `1a0aa98511d16ea295aac7c1ca1952a5f75393a0eaa2bf6c47477668abd3c446`; CLI `31d266c56425bb4da5be460691a3cae525ab24f99894d4991f5fdfc339564248`. Raw metadata `/tmp/rheic-mcp-sbom-metadata-20261107.log`, SHA-256 `3b48f7ca4bee4a9644fb93c94ca715579904088294ddad0beea984b365561f6f`. The generator could not infer version from untagged local branches; these are candidate artifacts, not release SBOMs.
+
+**P-39 API contract review correction — 2026-11-07.** Internal cross-module review found the `MCPCall` proto comment claimed the daemon authorizes calls against current policy, while the implementation only checks that the sandbox exists and is running before issuing an approval challenge. The contract comment was corrected to state this limitation and require policy enforcement before host execution. API commit `c1d5a8c` is pushed to PR #16; focused race tests, vet, strict lint (0 issues), govulncheck, and protobuf regeneration passed locally. CI run `42315885239` is in progress; review remains absent. The daemon still has no MCP-specific policy evaluator or production trusted approval provider, so host execution remains fail-closed and blocked. This correction is not a policy implementation or security sign-off.

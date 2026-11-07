@@ -800,9 +800,29 @@ independent security review and same-version positive/negative runtime
 comparison as open blockers. No parity or M7 completion is claimed.
 
 Local MCP implementation commits as of 2026-11-07: SDK `7a340de`, daemon
-`839f10e`/`d6a56c3`/`e749d5d`, CLI `52c8a9a`. They are intentionally not
-pushed while their candidate API/SDK tags are unavailable. API PR #16 at
-`b12e910` is pushed and all 10 CI jobs passed in run `42312624488`; review
-remains absent. Standalone
+`839f10e`/`d6a56c3`/`e749d5d`/`dde995c`, CLI
+`732455e`/`be06548`/`e2010d9`/`5ac97d2`, rebased on CLI `origin/main`
+`749df78`. They are
+intentionally not pushed while their candidate API/SDK tags are unavailable.
+API PR #16 at
+`c1d5a8c` is pushed and CI run `42315885239` is in progress; review remains
+absent. Standalone
 module validation, production OS-backed approval, independent review and live
 Docker runtime comparison are still required.
+
+The trusted approval request intentionally contains only the executable,
+server/sandbox/tool identity, configured-argument count, tool-argument key
+names and byte count. The terminal preflight also hides values. This avoids
+printing request payloads in the consent prompt, but it does not encrypt
+persisted command configuration; secrets in registered command arguments are
+unsupported and must use a future host credential broker.
+
+**API contract review correction, 2026-11-07.** Cross-module review found the
+`MCPCall` proto comment overstated current enforcement: daemon code verifies
+the sandbox is present and running, then creates an approval challenge; there
+is no MCP-specific policy evaluator. The comment now makes this limitation
+explicit and requires policy enforcement before host execution. API PR #16
+head `c1d5a8c62b6a81cc0ad9f051adb859948408ebfa` has CI run `42315885239` in
+progress; review is still absent. Local race tests, vet, strict lint,
+govulncheck and protobuf regeneration passed. This does not resolve the
+production trusted-approval blocker or establish security review/parity.
