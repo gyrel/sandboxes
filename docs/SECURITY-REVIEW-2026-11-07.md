@@ -38,14 +38,16 @@
   [42358446200](https://github.com/rheic/sandboxes-cli/actions/runs/42358446200)
   passed all CLI jobs. Focused TLS session, mixed public/private DNS deny,
   allowlist, and revocation tests pass locally.
-- Open: secret/OAuth headers require host-vault wiring. Registration RPC and MCP
-  registry state must not receive or persist secret values. Host-vault wiring is
-  implemented in daemon #54, SDK #19 and CLI #54. All required CI jobs passed:
-  daemon run `42360107994`, SDK run `42360108269`, CLI run `42360107757`. The
-  PRs are not merged yet. Secret keys use exact global vault names
+- Secret values must not enter registration RPC or MCP registry state. The
+  generic host-vault header wiring is
+  merged in daemon #54 (`f0d1f76`) and SDK #19 (`c961a81`); CLI #54 has green CI
+  but remains open until it can consume the required tagged SDK. CI runs:
+  daemon `42360107994`, SDK `42360108269`, CLI `42360107757`. Secret keys use
+  exact global vault names
   `mcp:<server>:<placeholder>`; registration carries only `${placeholder}`.
   A controlled TLS streamable-MCP test verifies the value reaches the approved
   endpoint, while persisted registry state contains only the reference.
+  OAuth provider flows and token refresh remain separate open work.
 
 ### 1.4 OAuth refresh metadata (API v0.0.19 / SDK v0.0.19, daemon #50, CLI #51)
 - Presence-only `refresh_present`/`refresh_coordinated` в AccountService.Status;
@@ -72,8 +74,8 @@
 
 1. Live owned-VM acceptance: registry pull/push, cross-VM isolation, MCP remote
    in guest — synthetic fixtures only.
-2. Secret/OAuth MCP headers through the host vault: implementation and CI are
-   ready in daemon #54, SDK #19 and CLI #54; merge/release integration remains.
+2. Secret/OAuth MCP headers through the host vault: daemon #54 and SDK #19 are
+   merged; CLI #54 is green but awaiting SDK tag integration after M7 gates.
 3. Adversarial gateway run-dir races and symlink swaps in parent directories.
 4. L7/IPv6/QUIC/DoH egress enforcement remains incomplete.
 5. M7 release gates: full Linux suite across release commits, SBOM/NOTICE review,
