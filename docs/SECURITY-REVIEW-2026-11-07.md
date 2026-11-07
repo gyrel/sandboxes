@@ -1,0 +1,166 @@
+# Security review package — 2026-11-07
+
+Пакет для независимого security review и M7 gates. Не является самостоятельным
+ревью: автор кода — реализация, review должен провести независимый аудитор.
+
+## 1. Security-значимые изменения (все merged в `main`, CI green)
+
+### 1.1 VM/channel identity для credential broker (daemon)
+- PR: rheic/sandboxes-daemon#51 (`feature/P-04-channel-peer-identity`).
+- Модель: host-side binding per-sandbox↔unix-socket в private 0700 run dir +
+  same-owner peer check (SO_PEERCRED на Linux, LOCAL_PEERCRED на macOS) перед
+  тем, как HTTP-сервер увидит соединение; чужой UID → соединение закрывается,
+  счётчик `Manager.RejectedPeerConnections`. Windows: named pipes со своей ACL.
+- Guest-supplied token остаётся defense-in-depth, не anchor идентичности.
+- Тесты: reject foreign owner / accept same owner / accept unverifiable /
+  accept-error propagation. `go test -race`, strict lint, cross-build ок.
+- Ограничение: same-UID hostile host process не блокируется (host = trusted).
+  Live VM cross-sandbox validation не выполнялась.
+
+### 1.2 MCP local stdio (API v0.0.18 / SDK v0.0.18, daemon #49, CLI #50)
+- Fail-closed stdio manager; tool calls только через trusted host approval;
+  approval context ограничен metadata; CLI не показывает значения аргументов;
+  approval-terminal проверяется до резолва host-команды.
+
+### 1.3 MCP remote streamable transport (API v0.0.20 / SDK v0.0.20, daemon #52, CLI #52)
+- Fail-closed policy: HTTPS only, exact allowlisted host (no wildcards), no IP
+  literal, userinfo, query/fragment or non-default port; <=16 headers; an empty
+  allowlist disables the transport.
+- Daemon merge `aae378f` disables proxy environment, requires TLS>=1.2, bounds
+  timeouts, disables standalone SSE and caps events at 5 MiB. Each fresh dial
+  resolves the hostname, rejects the complete answer set if any address is
+  non-public, then connects only to a checked IP while retaining the URL
+  hostname for TLS verification. Exact host policy is configured in protected
+  daemon settings as `mcp_remote_allowed_hosts` and exposed by
+  `rsbx settings set mcp.remote.allowedHosts`; empty configuration denies.
+- CI run [42358411365](https://github.com/rheic/sandboxes-daemon/actions/runs/42358411365)
+  passed all daemon jobs. CLI configuration merged as `132f34c`; CI run
+  [42358446200](https://github.com/rheic/sandboxes-cli/actions/runs/42358446200)
+  passed all CLI jobs. Focused TLS session, mixed public/private DNS deny,
+  allowlist, and revocation tests pass locally.
+- Secret values must not enter registration RPC or MCP registry state. The
+  generic host-vault header wiring is
+  merged in daemon #54 (`f0d1f76`) and SDK #19 (`c961a81`); CLI #54 has green CI
+  but remains open until it can consume the required tagged SDK. CI runs:
+  daemon `42360107994`, SDK `42360108269`, CLI `42360107757`. Secret keys use
+  exact global vault names
+  `mcp:<server>:<placeholder>`; registration carries only `${placeholder}`.
+  A controlled TLS streamable-MCP test verifies the value reaches the approved
+  endpoint, while persisted registry state contains only the reference.
+  OAuth provider flows and token refresh remain separate open work.
+
+### 1.4 OAuth refresh metadata (API v0.0.19 / SDK v0.0.19, daemon #50, CLI #51)
+- Presence-only `refresh_present`/`refresh_coordinated` в AccountService.Status;
+  `VaultSink.HasRefreshToken` декодирует с clear payload; token material не
+  покидает метод.
+
+### 1.5 Gateway stale socket recovery (gateway #16)
+- Recovery только после двойной проверки: socket в run dir без symlink + dial
+  300ms не находит listener. Live/чужие пути fail closed, не трогаются.
+
+## 2. Threat model (актуальные границы)
+
+- Guest root недоверен: ничего из guest (headers, argv, env, sandbox name,
+  token) не является полномочием; идентичность = host-side channel binding.
+- Host processes same-UID — trusted; чужой UID на channel — отклоняется.
+- Host keychain/vault — единственное хранилище секретов; SQLite/state без
+  секретов; sentinel не полномочие.
+- Network paths fail closed; DNS-rebind/TTL, redirect, TLS hostname —
+  контролируются; L7/IPv6/QUIC egress — отдельные открытые gates.
+- MCP host execution — только с trusted approval provider; RPC/CLI не могут
+  заявить consent сами.
+
+## 3. Open items для reviewer (не закрыто)
+
+1. Live owned-VM acceptance: registry pull/push, cross-VM isolation, MCP remote
+   in guest — synthetic fixtures only.
+2. Secret/OAuth MCP headers through the host vault: daemon #54 and SDK #19 are
+   merged; CLI #54 is green but awaiting SDK tag integration after M7 gates.
+3. Adversarial gateway run-dir races and symlink swaps in parent directories.
+4. L7/IPv6/QUIC/DoH egress enforcement remains incomplete.
+5. M7 release gates: full Linux suite across release commits, SBOM/NOTICE review,
+   signed release artifacts and verifiable provenance, binary upgrade/rollback,
+   and clean-room rebuild.
+6. Independent external security review of this package.
+
+### Resolved during this checkpoint
+
+- Per-dial MCP DNS pinning and production allowlist wiring are merged in daemon
+  `aae378f` with green CI run `42358411365`; CLI setting support is merged in
+  `132f34c` with green CI run `42358446200`.
+- `TestCommandSourceHidesProviderErrorsUnlessRequested` had a race between
+  `exec.Cmd.Wait` and `StdoutPipe`/`StderrPipe` readers. Bounded synchronized
+  writers and Windows Job Object descendant cleanup are merged in daemon
+  `e1e6d2e`; all 12 CI jobs passed in run
+  [42357646182](https://github.com/rheic/sandboxes-daemon/actions/runs/42357646182).
+  On macOS, `-race -count=500` passed 10,000 paired error checks. Raw log
+  `/tmp/rheic-secret-source-flake-500-20261107.log`, SHA-256
+  `5d04223d8165c259049e210cd3861c532f6834fbffa3336f666eb5dc14e1e065`.
+
+## 4. Evidence pointers
+
+- Green CI runs: daemon remote MCP `42358411365`, CLI host allowlist `42358446200`,
+  daemon resolver race fix `42357646182`, daemon MCP vault #54 `42360107994`,
+  SDK MCP vault #19 `42360108269`, CLI MCP vault #54 `42360107757`, and merged
+  main runs `42360542852` (daemon) / `42360529972` (SDK).
+- macOS/arm64 Go 1.27.3: `GOWORK=off go test -race -count=1 ./...` passed for
+  all eight modules (API, core, gateway, runtime, Go SDK, daemon, CLI, guest).
+  Raw logs: `/tmp/rheic-m7-macos-<module>-20261107.log`; SHA-256:
+  API `670c90141082fd4ff73047c98c6ede3613bce51521e234607d3a18a62d6fcebb`,
+  core `ba996744aaf9b21a7c74993b0d224c505ae5ffca8daae28d606a8fbe36969a50`,
+  gateway `7134c79412e2e6bc7e8a9aaa2deb3ee51b703806cbe0f54b603675dc83daf763`,
+  runtime `5857d8f198ad187108340fa4fa9f61c38fc3ea589c63ef7783ab4f57f1a6d184`,
+  SDK `0f3b56a3880382e0bba621ceb14e379f9624f0ab1a1d0372782eeb9105ed7535`,
+  daemon `e36fa0bd95627eef4ea7232c051f10f81042e762a3c2e0b5c51486de564b8afa`,
+  CLI `d104a09c3a2b1228634dd40c9f7626fd181b477847efa68719fcb7297c641a87`,
+  guest `5979d77db5778de5a5b42991f0adf85a21d889aac6d8af9d50d0fa656795c274`.
+- Fresh Linux `Test` jobs passed on current source heads for all eight modules:
+  API `42348484524`, core `41673177389`, gateway `42350293143`, runtime
+  `42244961386`, guest `41700705848`, CLI `42360107757`, SDK `42360529972`,
+  daemon `42360542852`. The CLI head is still an open PR because its tagged SDK
+  dependency cannot be updated before the M7 release gate. Re-run the complete
+  matrix on the actual selected release commits before tagging.
+- Daemon main CI run `42360542852` created GitHub/Sigstore provenance for the
+  Linux arm64 proxy helper with the daemon SBOM. This does not attest signed
+  module release binaries or all supported OS/architecture artifacts.
+
+## 5. Readiness / evidence gaps (2026-11-07)
+
+- Пакет подготовлен для независимого reviewer, но не является отчётом аудита.
+  Внешний reviewer пока не изучал код и evidence; этот gate остаётся открытым.
+- Owned Debian ARM64 UTM VM был запущен и не предоставил guest agent или IP;
+  `utmctl attach` сообщает, что attach не реализован. VM остановлена после
+  проверки. Installer, registry операции и cross-VM тесты не запускались;
+  owned-VM acceptance остаётся blocked.
+- Остаток M7: full fresh Linux suite across every release commit, signed
+  release artifacts and verifiable provenance, and binary upgrade/rollback
+  with preserved state. macOS clean-room Go builds and deterministic CLI/daemon
+  binary comparison passed; manifest `/tmp/rheic-m7-cleanroom-20261107/manifest.txt`
+  SHA-256 `ea187fe4a3b55c749b907267aafa575a64c2862040118e54cac256635b979c33`.
+  CI SBOM jobs do not establish signatures/provenance or upgrade/rollback.
+- DNS pin and flaky-test fixes are merged with the CI evidence above. The package
+  is ready for external handoff, not an audit report or a passed review.
+
+### Follow-up probe — 2026-11-07
+
+- Started and stopped only owned Windows ARM64 UTM VM
+  `DDA9995F-B755-4C79-9C42-B818B383FB2B`. UTM reported `started`, but IP and
+  guest command requests failed because QEMU guest agent is not installed
+  (OSStatus `-2700`). This is not Windows WHP evidence. Previous owned Linux
+  UTM probes had the same agent limitation; no registry or cross-VM operation
+  was run.
+- The checked-in CLI `make dev-bundle` explicitly builds a state-only daemon
+  unless a containerd socket and runtime artifacts are configured. A successful
+  CLI/daemon build therefore does not establish VM boot or guest execution.
+- The daemon's legacy-schema migration regression was rerun on macOS/arm64 with
+  `GOWORK=off go test -race -count=1 ./internal/store`: pass. Raw output
+  `/tmp/rheic-m7-store-upgrade-20261107.log`, SHA-256
+  `d7f85877f0516db2bffce2d7ecd765d7521300a08ee9f6c48ce0253dbb5dfec2`.
+  This is a storage migration unit test, not binary upgrade/rollback evidence.
+- CLI env lifecycle PR #49 is merged at `cc74301b9fc00f3d0de652f2b1195615627df2dc`;
+  post-merge CI run `42377058033` passed all 11 jobs. It does not close live
+  registry acceptance or M7. CLI MCP vault PR #54 remains open because the
+  standalone dependency `sandboxes-go-sdk v0.0.20` predates the merged host-vault
+  placeholder support; the required SDK release is gated by M7.
+- No independent auditor was engaged or contacted. The reviewer gate remains
+  open and requires a third-party review of the current module commit set.

@@ -1,0 +1,121 @@
+site_name: Rheic
+site_description: Local sandbox control plane for coding agent workflows. Pre-alpha.
+site_dir: site
+
+docs_dir: docs
+
+copyright: Copyright © 2026 Rheic contributors
+
+nav:
+  - Overview: en/index.md
+  - Get started:
+      - System requirements: en/requirements.md
+      - Quick start: en/quickstart.md
+  - Guides:
+      - Agents: en/agents.md
+      - Workspaces and files: en/workspaces.md
+      - Network and ports: en/networking.md
+      - Docker: en/docker.md
+      - Credentials and sign-in: en/credentials.md
+      - Kits: en/kits.md
+      - Terminal dashboard: en/tui.md
+  - Reference:
+      - CLI: en/cli.md
+      - Settings: en/settings.md
+      - Architecture: en/architecture.md
+      - Security: en/security.md
+      - Troubleshooting: en/troubleshooting.md
+
+plugins:
+  - search
+  - i18n:
+      docs_structure: folder
+      reconfigure_material: true
+      reconfigure_search: true
+      fallback_to_default: false
+      languages:
+        - locale: en
+          name: English
+          default: true
+          build: true
+          site_name: Rheic
+          site_description: Local sandbox control plane for coding agent workflows. Pre-alpha.
+        - locale: ru
+          name: Русский
+          build: true
+          site_name: Rheic
+          site_description: Локальная control plane для sandbox-сценариев coding-агентов. Pre-alpha.
+          nav:
+            - Обзор: ru/index.md
+            - Начало работы:
+                - Системные требования: ru/requirements.md
+                - Быстрый старт: ru/quickstart.md
+            - Руководства:
+                - Агенты: ru/agents.md
+                - Workspace и файлы: ru/workspaces.md
+                - Сеть и порты: ru/networking.md
+                - Docker: ru/docker.md
+                - Credentials и вход: ru/credentials.md
+                - Kits: ru/kits.md
+                - Терминальная панель: ru/tui.md
+            - Справочник:
+                - CLI: ru/cli.md
+                - Настройки: ru/settings.md
+                - Архитектура: ru/architecture.md
+                - Безопасность: ru/security.md
+                - Решение проблем: ru/troubleshooting.md
+
+theme:
+  name: material
+  logo: assets/rheic-mark.svg
+  favicon: assets/rheic-mark.svg
+  language: en
+  font: false
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: blue
+      accent: light blue
+      toggle:
+        icon: material/weather-sunny
+        name: Switch to dark mode
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: blue
+      accent: light blue
+      toggle:
+        icon: material/weather-night
+        name: Switch to light mode
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.expand
+    - navigation.indexes
+    - navigation.path
+    - navigation.top
+    - navigation.footer
+    - search.suggest
+    - search.highlight
+    - content.code.copy
+    - content.code.annotate
+
+extra_css:
+  - stylesheets/rheic.css
+
+extra_javascript:
+  - javascripts/site.js
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - def_list
+  - footnotes
+  - md_in_html
+  - pymdownx.details
+  - pymdownx.superfences
+  - pymdownx.tabbed:
+      alternate_style: true
+  - pymdownx.highlight:
+      anchor_linenums: true
+  - pymdownx.inlinehilite
+  - pymdownx.snippets

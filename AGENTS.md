@@ -1,4 +1,4 @@
-# AGENTS.md — правила проекта Klorq
+# AGENTS.md — правила проекта Rheic
 
 Это обязательные правила для людей и coding-агентов. Перед изменением кода прочитать [PLAN.md](PLAN.md) и [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md). При конфликте: безопасность и evidence важнее скорости; PLAN важнее локальных предпочтений.
 
@@ -15,10 +15,11 @@
 - Язык: **Go 1.27**; toolchain pin в CI (`GOTOOLCHAIN=local`), версия и digest build image фиксируются.
 - **Один модуль = один отдельный git-репозиторий.** В продукте нет `replace`; локальные checkout-ы лежат в `modules/<repo>`, а `modules/go.work` связывает их для разработки. Каталог `modules/` исключён через `.git/info/exclude` и не коммитится в план-репозиторий.
 - Каждый модуль имеет собственный `go.mod`, `go.sum`, semver-теги и CI. Зависимости только на tagged versions; `@latest` запрещён в воспроизводимой сборке.
-- `github.com/KLORQ/sandboxes-api` — единственный публичный контракт API/protobuf/OpenAPI. Доменные модули не импортируют `internal` друг друга.
+- До версии `1.0.0` продукт считается alpha: legacy-пути, CLI/API/config/storage contracts и обратную совместимость можно менять или удалять, когда это упрощает безопасную реализацию. Эта оговорка отменяет требование major tag для breaking API до 1.0, но не отменяет обновление зависимых модулей, миграционных заметок и contract tests. Не терять сохранённые пользовательские данные молча; миграции остаются явными и только вперёд.
+- `github.com/rheic/sandboxes-api` — единственный публичный контракт API/protobuf/OpenAPI. Доменные модули не импортируют `internal` друг друга.
 - Направление зависимостей: `cli/tui → sandboxes-go-sdk → sandboxes-api`; `daemon → api/core/runtime/gateway`; `api` не зависит от core/daemon/runtime; `guest` не зависит от host keychain/cloud. Циклы запрещены.
 - `modules/go.work` использовать только для локальной разработки; CI собирает модули по тегам без workspace-подмен. Каждый `modules/<repo>` остаётся отдельным git-репозиторием со своим remote.
-- Ломающее изменение публичного API = major tag + migration note + contract test. Generated protobuf/OpenAPI коммитится с source hash/version.
+- После `1.0.0` ломающее изменение публичного API = major tag + migration note + contract test. До `1.0.0` применяется alpha-правило выше; generated protobuf/OpenAPI всё равно коммитится с source hash/version.
 - Новый модуль добавляется только с owner, назначением, зависимостями, тестами и ADR/PLAN update.
 
 ### 2.1 SDK family
@@ -34,19 +35,20 @@
 
 ### 2.2 CLI naming and grammar
 
-- Canonical user-facing binary — `ksbx` (Klorq SandBoxes). Репозиторий/модуль остаётся `sandboxes-cli`; binary `sandboxes` не выпускается.
+- Canonical user-facing binary — `rsbx` (Rheic SandBoxes). Репозиторий/модуль остаётся `sandboxes-cli`; binary `sandboxes` не выпускается.
 - `sbx` — сокращение Docker Sandboxes. Мы **не занимаем** это имя: `sbx` допускается только как opt-in compatibility alias, если `command -v sbx` пуст и пользователь явно согласился.
-- Не перезаписывать существующий Docker `sbx`, не менять PATH и не править shell rc без согласия. Для Docker-интеграции использовать отдельный plugin `docker klorq`, не `docker sbx`.
-- Грамматика CLI: `ksbx <verb>`. Основная команда — `ksbx run [agent] [path]`; остальные — `ksbx ls`, `ksbx get`, `ksbx start`, `ksbx stop`, `ksbx rm`, `ksbx exec`.
-- `ksbx run` = create + start + attach; `--detach` завершает после start; workspace по умолчанию — текущий каталог; `--name`, `--template`, `--kit` и аргументы агента после `--`.
-- В документации и примерах использовать `ksbx`; `sbx` показывать только в разделе compatibility alias.
+- Не перезаписывать существующий Docker `sbx`, не менять PATH и не править shell rc без согласия. Для Docker-интеграции использовать отдельный plugin `docker rheic`, не `docker sbx`.
+- Грамматика CLI: `rsbx <verb>`. Основная команда — `rsbx run [agent] [path]`; остальные — `rsbx ls`, `rsbx get`, `rsbx start`, `rsbx stop`, `rsbx rm`, `rsbx exec`.
+- `rsbx run` = create + start + attach; `--detach` завершает после start; workspace по умолчанию — текущий каталог; `--name`, `--template`, `--kit` и аргументы агента после `--`.
+- В документации и примерах использовать `rsbx`; `sbx` показывать только в разделе compatibility alias.
 
 ## 3. Ветки и PR
 
 - `main` — защищённая ветка; прямой push запрещён.
 - Рабочие ветки: `feature/<requirement-id>-<slug>`, `fix/<id>-<slug>`, `chore/<slug>`, `docs/<slug>`.
 - Одна ветка — одна логическая задача; не смешивать рефакторинг и функциональность без необходимости.
-- PR обязателен: минимум 1 review, green CI, no force-push в `main`, squash merge (или принятый repo policy).
+- PR обязателен: green CI, no force-push в `main`. Squash merge (или принятый repo policy).
+- **Решение владельца (2026-11-06):** до завершения полной реализации обязательный review заменяется письменным approval владельца в обсуждении; merge допускается при полностью зелёном CI без ожидания внешнего review. Независимый security review и финальный review откладываются на этап полной реализации (после неё review обязателен перед release 1.0). Это не отменяет M7 gates и не разрешает ослаблять security-инварианты.
 - PR body: requirement IDs, что изменено, evidence/recipe, риски, cleanup, обратная совместимость, static analysis results.
 - Язык GitHub — английский: все публичные материалы (commit messages, PR, issues, описания, release notes, review-комментарии, тексты релизов) пишутся на английском. Русский допустим только во внутренних плановых документах (PLAN.md, docs/REVERSE-ENGINEERING.md).
 - Перед PR — rebase на актуальный `main`; конфликты решать в ветке, не в main.
@@ -74,7 +76,7 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - Generated code check: `buf generate`/`protoc` не оставляет drift.
 - Contract tests: fake DNS/HTTP/TLS/OAuth/MCP/registry; positive control для каждого deny.
 - Cached test run не считается свежим runtime evidence; сохранять raw output, selected-test count, artifact hashes.
-- Security-изменения требуют отдельного review и evidence; нельзя «починить» тест отключением policy.
+- Security-изменения требуют evidence; нельзя «починить» тест отключением policy. Явный письменный approval владельца PR может заменить обычный PR review для merge этого изменения, но сам по себе не считается независимым security review и не закрывает M7 gate.
 
 `golangci-lint` baseline: strict v2-конфиг в каждом репозитории. Включены complexity (`gocyclo`, `cyclop`, `gocognit`, `funlen`, `maintidx`, `nestif`), bug/security (`govet`, `staticcheck`, `errcheck`, `errorlint`, `gosec`, `nilnil`, `nilerr`, `ineffassign`), style (`misspell`, `whitespace`, `unconvert`, `unparam`, `revive`), performance (`prealloc`, `makezero`, `bodyclose`) и practice (`goconst`, `gocritic`, `goprintffuncname`, `nolintlint`, `nakedret`, `dupl`, `dogsled`, `durationcheck`). Порог: `gocyclo/cyclop=15`, `gocognit=20`, `funlen=100/50`, `nestif=4`. Generated-код исключается через `generated: lax`; test-исключения ограничены complexity/errcheck/gosec/dupl. `issues.max-same-issues=0`; `//nolint` только точечно и с причиной.
 
@@ -97,7 +99,7 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - Unit/table tests для policy, parsers, path/merge, state machine.
 - Fuzz для config/kit/tar/API framing; сохранять regression seeds.
 - Integration: real VM на выделенном runner или на локальном Mac по явному разрешению пользователя; использовать изолированные временные каталоги и только собственные uniquely named ресурсы с проверяемой очисткой. Fake services — по умолчанию.
-- Contract: одинаковый fixture для Docker baseline и Klorq; нормализовать только random IDs/ports/time.
+- Contract: одинаковый fixture для Docker baseline и Rheic; нормализовать только random IDs/ports/time.
 - Fault: daemon/gateway/shim/guest kill, disk full, stale PID/socket, interrupted migration, concurrent create/stop/rm, power-loss simulation.
 - Security: positive + negative controls; DNS rebind/TTL, redirect, TLS hostname, wrong-host injection, IPv6/QUIC/DoH bypass, hardlink/symlink races.
 - Cleanup в `finally`/t.Cleanup; проверять, что удалён только owned resource; при cleanup failure — отдельный fail.
@@ -109,7 +111,12 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - Raw evidence хранить в артефактах/CI, не в корне; в PLAN/RE — identity, method, limits.
 - При обновлении версии/платформы пересмотреть зависимые выводы; не переносить результаты на другую ОС/cloud.
 - Секреты и персональные данные не попадают даже в raw evidence.
-- RE-выводы отделять от проектных решений Klorq; не копировать проприетарный код/брендинг.
+- RE-выводы отделять от проектных решений Rheic; не копировать проприетарный код/брендинг.
+- Поведение Docker Sandboxes (`sbx`) — обязательный продуктовый baseline, а не источник необязательных идей. Перед проектированием и изменением пользовательского поведения изучить оригинальный `sbx` той же версии, ОС и архитектуры; по умолчанию реализовывать совпадающее поведение и не вводить намеренные различия. Зафиксировать версию и SHA-256 бинарника. Alpha-статус разрешает менять наши прежние контракты, но не является причиной расходиться с `sbx`.
+- Сравнение с `sbx` вести по одинаковым сценариям и входным данным. Разделять evidence на документацию, публичный исходный код, статические следы бинарника и живой runtime probe; явно указывать непроверенные сценарии и ограничения. Не заявлять parity, пока ключевые положительные и отрицательные controls не подтверждены.
+- Для CLI, kit/schema, credential scopes/precedence, OAuth, lifecycle и ошибок проверять конкретные флаги, значения, prompts, exit status, guest-visible state и side effects. Если обязательный security-инвариант проекта не позволяет воспроизвести подтверждённое поведение `sbx`, зафиксировать расхождение как release blocker в `PLAN.md`; не менять security-инвариант молча.
+- Исследовать только собственные уникально именованные sandbox-ресурсы и synthetic credentials на controlled endpoints; перед probe проверить отсутствие конфликтов, после него проверить cleanup. Не использовать реальные пользовательские credentials и не менять существующие sandbox-ресурсы.
+- Использовать наблюдаемое поведение `sbx` как behavioral baseline, но не переносить его внутреннюю архитектуру или код. Несовпадение между документацией, source и runtime фиксировать в `PLAN.md` и `docs/REVERSE-ENGINEERING.md` с версией и method.
 
 ## 8. Безопасность и approvals
 
@@ -130,6 +137,8 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - [ ] Review пройден; PR содержит риски и evidence.
 
 ## 10. Инструкции coding-агенту
+
+Рабочий протокол и правила передачи контекста: [docs/AGENTIC-WORKFLOW.md](docs/AGENTIC-WORKFLOW.md).
 
 1. Прочитать `PLAN.md`, этот файл и релевантный раздел `docs/REVERSE-ENGINEERING.md`.
 2. Проверить текущее состояние (`git status`, tests, generated code) до изменений.

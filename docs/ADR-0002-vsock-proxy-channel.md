@@ -1,18 +1,20 @@
 # ADR-0002: per-VM vsock channel for the service proxy broker
 
-Статус: **accepted (transport); фазы 1–3 (транспорт) выпущены:
-runtime v0.0.18 (vsock-порт + live echo) и v0.0.19 (Config.ProxyPort/
-ProxySocket), daemon v0.0.29 (broker + guest helper). Не включено:
-start-path (broker/токен/монтирование helper), env-контракт
-`${proxy:service}`, OAuth/revoke (фазы 4–6).
+Статус: **accepted (transport); shim channel выпущен; broker, runtime
+mount/init и CLI env integration реализованы на PR branches #20/#29/#34 и
+имеют зелёный CI/SBOM. Review, live owned-VM acceptance и independent security
+review остаются незакрытыми; released daemon продолжает fail-closed.**
 Дата: 2026-11-02. Владелец: D4 / stage 2. Связано: P-04/P-38, ADR-0001.
 
 ## Контекст
 
 `${proxy:service}` должен подставлять placeholder в guest и заменять его
-реальным секретом только на host в момент запроса. Текущая реализация
-fail-closed: host proxy есть, но guest→host транспорт отсутствует.
-Host loopback listener не доказывает identity sandbox, поэтому не подходит.
+реальным секретом только на host в момент запроса. Интеграция daemon/runtime
+реализована в PR branches и прошла локальный CI-equivalent verification и
+remote CI, но ещё не прошла live VM acceptance и независимый security review.
+В выпущенном daemon v0.0.29 транспорт не включён, поэтому существующее
+поведение остаётся fail-closed. Host loopback listener не доказывает identity
+sandbox, поэтому не подходит.
 
 Проверенное состояние nerdbox (pinned shim, macOS ARM64):
 
@@ -31,41 +33,47 @@ Host loopback listener не доказывает identity sandbox, поэтом�
 
 ## Решение
 
-1. **Отдельный vsock порт на sandbox** (например, 1027, выделяется
-   daemon'ом из диапазона 1027–1126). Порт регистрируется patched shim
-   из аннотации `io.klorq.proxy=port=1027,socket=/run/klorq/<id>.proxy.sock`.
-   Патч shim — в `sandboxes-runtime/build/patches`, pinned upstream,
-   отдельный manifest hash.
-2. **Guest helper** `klorq-proxy` — статический Go binary, монтируется
-   read-only в sandbox (`/usr/local/lib/klorq/klorq-proxy`) и запускается
-   init-wrapper'ом до агента. Он слушает `127.0.0.1:3128+offset` в guest,
-   принимает HTTP CONNECT/GET, добавляет per-VM токен и туннелирует
-   байты в vsock `3:<port>`.
-3. **Host broker** в daemon: один unix-сокет на sandbox (путь передаёт
-   shim), принимает соединения от libkrun, проверяет токен, привязывает
-   соединение к sandbox ID, делает `RoundTrip` с реальными credentials
-   из keychain, применяет network policy повторно, стримит ответ с
-   лимитами и deadline.
-4. **Identity**: токен создаётся при start, хранится только в памяти
-   daemon и в guest tmpfs (0600), ротируется при restart, живёт не дольше
-   sandbox. Guest name/IP сами по себе identity не являются.
-5. **Env contract**: `${proxy:service}` разворачивается в
-   `http://127.0.0.1:<local-port>` плюс placeholder-заголовок/переменную;
-   реальный секрет не попадает в env/argv/rootfs/snapshot.
+1. **Отдельный vsock порт на sandbox**: текущая интеграция использует порт
+   1027; порт 1027 и Unix socket из `/tmp/kp-<hash>/p.sock` передаются
+   patched shim аннотацией `io.rheic.proxy`. Поскольку каждая VM имеет
+   отдельное отображение, порт может повторяться между VM.
+2. **Guest helper** `rheic-proxy-helper` — статический Linux ARM64 Go binary,
+   монтируется read-only в `/tmp/rheic-proxy-helper`. Runtime запускает его
+   shell supervisor через `/bin/sh`; helper слушает `127.0.0.1:3128`,
+   принимает HTTP API requests (CONNECT запрещён) и туннелирует их в host
+   CID 2, port 1027. Образы без `/bin/sh` не поддерживаются.
+3. **Host broker** в daemon использует отдельный owner-only Unix socket на
+   sandbox, принимает guest channel через shim, выдаёт per-VM token bootstrap
+   route и проверяет token на каждом API request. Broker принудительно задаёт
+   фиксированный upstream host, инжектирует credential из host keychain и
+   повторно проверяет network policy. DNS разрешается host-side и
+   ограничивается public unicast IP. Request body ограничен 64 MiB; headers,
+   dial, TLS handshake и response header имеют лимиты/deadline; response body
+   stream не имеет общего size cap.
+4. **Identity**: token создаётся при Create/Start и восстановлении канала
+   после daemon restart, остаётся в wipeable byte buffers daemon и
+   запрашивается helper по выделенному per-VM vsock channel. Он не хранится в
+   host-файлах, argv, env или SQLite. Активный токен стабилен между exec; при
+   остановке/отзыве broker закрывается.
+5. **Env contract**: `${proxy:service}` разворачивается в placeholder в
+   provider credential env и service-specific loopback base URL; helper
+   отправляет запрос через host broker. Реальный secret не попадает в
+   env/argv/rootfs/snapshot. Поддержан один provider на sandbox.
 
-## Инварианты и fail-closed
+## Инварианты и ограничения реализации
 
-- Нет broker'а, токена, порта или policy allow → helper возвращает 502,
-  direct fallback запрещён.
-- Broker принимает только объявленные service host/method/scope; всё
-  остальное — 403, включая redirect на другой origin (Authorization не
-  пересылается).
-- Токен проверяется на каждое соединение; отозванный/просроченный токен
-  закрывает поток.
-- Audit: request id, sandbox, service, host, method, decision; без
-  query/body/токенов.
-- Broker не логирует и не сохраняет значения секретов; память секрета
-  обнуляется после запроса там, где это возможно.
+- Нет broker/token/порта или policy allow → helper возвращает 502/403; direct
+  fallback запрещён.
+- Upstream host жёстко задан provider contract; произвольный host guest не
+  выбирает. HTTP method, path и query scope пока не ограничиваются; это
+  открытый security/parity gap.
+- Reverse proxy не следует за upstream redirect. Location может быть возвращён
+  клиенту; последующий запрос через helper всё равно направляется на фиксированный
+  provider host.
+- Token проверяется на каждом API request; отозванный канал закрывается.
+  Отдельный audit log с request ID/decision пока не реализован.
+- Broker не пишет секрет в логи/SQLite; его byte-buffer обнуляется при
+  refresh/revoke/stop и после обработки запроса там, где это возможно.
 
 ## Почему не альтернативы
 
@@ -76,26 +84,12 @@ Host loopback listener не доказывает identity sandbox, поэтом�
 
 ## Поэтапная реализация
 
-1. **Shim patch + порт** — сделано (runtime v0.0.18): аннотация
-   `io.klorq.proxy=port=...,socket=...`, регистрация через
-   `krun_add_vsock_port2` в connect-режиме, host unix socket; live echo
-   `ping`/`pong` на owned VM, evidence
-   `/private/tmp/ksbx-proxy-channel-evidence.462ff6f0`.
-2. **Broker core** — сделано (daemon PR #26, unreleased): unix-сокет 0600,
-   per-VM токен (constant-time), guest credentials вырезаются, host secret
-   инжектируется, streaming через reverse proxy; тест «wrong token → 403,
-   upstream не вызван».
-3. **Guest helper + init wrapper**: helper готов (daemon PR #27, unreleased):
-   loopback listener, vsock/unix транспорт, токен, отказ CONNECT, создание
-   `/dev/vsock`; тест с реальным broker. Осталось: init-wrapper, monte в
-   sandbox, запуск при start и cleanup process group.
-4. **Env/CLI**: `${proxy:service}` → local proxy, `secret set/openai`
-   flows, `--ref`/`--command` только с approval.
-5. **OAuth/refresh/revoke**: single-flight refresh, atomic rotation,
-   restart recovery, logout; fault tests (kill daemon/broker во время
-   стрима).
-6. **Hardening**: independent security review, cross-VM negative test,
-   audit export, docs.
+1. **Shim patch + порт** — runtime v0.0.18; pinned patch и live echo evidence описаны выше.
+2. **Broker core** — текущая ветка daemon `feature/P-04-enable-secret-proxy`: per-sandbox Unix socket, token bootstrap по каналу, host secret injection, DNS/IP checks, policy callback и revoke/refresh. Изменения не выпущены; локальные tests/lint/vuln прошли в `GOWORK=off`.
+3. **Guest helper + запуск** — runtime branch `feature/P-04-mount-proxy-helper` монтирует статический ARM64 helper и запускает через `/bin/sh`; helper слушает loopback, использует vsock и запрещает CONNECT. Init wrapper отсутствует, поэтому нужен shell в образе. Изменения не выпущены; локальные tests/lint/vuln прошли в `GOWORK=off`.
+4. **Env/CLI** — CLI branch `feature/P-04-enable-secret-proxy-cli` передаёт `${proxy:service}` как create metadata и placeholder/base URL в exec env. Поддерживается один из шести сервисов на sandbox и одна закреплённая credential env переменная. Approval-based `--ref`/`--command` не реализованы.
+5. **OAuth/refresh/revoke** — базовые host secret set/remove и обновление/отзыв активного broker добавлены; OAuth refresh, single-flight rotation и restart recovery не реализованы.
+6. **Hardening/release** — PRs открыты: [runtime #20](https://github.com/QUOINER/sandboxes-runtime/pull/20), [daemon #29](https://github.com/QUOINER/sandboxes-daemon/pull/29), [CLI #34](https://github.com/QUOINER/sandboxes-cli/pull/34). Daemon CI run 41389237906 passed и опубликовал SBOM вместе со статическим Linux ARM64 helper и checksum (SHA-256 helper `02802b16b12bae2990b07fca621850d8b237c28ca1401b087061594a438853c5`). Это не signed release asset. Не завершены GitHub review/merge, live VM и cross-VM acceptance, fault tests, независимый security review и M7 gates. Release tag не готов.
 
 ## Критерии приёмки
 
@@ -113,3 +107,15 @@ Host loopback listener не доказывает identity sandbox, поэтом�
 - Helper в guest видит токен: компромисс неизбежен для guest-initiated
   модели; идентичность остаётся per-VM, не per-process.
 - Произвольные образы без `/bin/sh` требуют отдельного wrapper-контракта.
+
+## Реализация broker socket (follow-up 2026-11-02)
+
+`listenPrivateUnix` не удаляет существующий объект по заданному пути. Он
+принимает только абсолютный короткий путь внутри реального каталога с mode
+`0700` и owner UID daemon-процесса; существующий файл/socket/symlink вызывает
+ошибку и остаётся нетронутым. Это не заменяет descriptor-relative создание
+каталога: вызывающий код обязан выделять уникальный sandbox-каталог и владеть
+его lifecycle. Регрессионные тесты прошли в итоговом race run; независимый security review остаётся обязательным.
+
+
+Локальные CycloneDX SBOM artifacts (module deps + test deps, license evidence) и SHA-256 manifest: `/private/tmp/ksbx-P04-evidence-20261102-0146/manifest.json`. CI публикует такие artifacts после завершения текущих PR runs.

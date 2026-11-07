@@ -1,6 +1,6 @@
 # Parity batch 2026-11-01: D2, D2b, D4 storage, D5, P-37
 
-Status: implemented and live-tested on macOS 27 ARM64 against owned Klorq
+Status: implemented and live-tested on macOS 27 ARM64 against owned Rheic
 sandboxes. Full Docker `sbx` parity is not claimed; the open gaps are listed
 at the end.
 
@@ -46,13 +46,17 @@ default profile: sandbox d2c -> allow-all; wget -> 200 HTML
 
 ### D2b settings
 
-`~/.config/klorq/settings.toml` is strict, mode-checked, atomic and contains no
+`~/.config/rheic/settings.toml` is strict, mode-checked, atomic and contains no
 secrets. Keys: `dns_upstream`, `default_policy_profile`, `default_cpus`,
 `default_memory_mib`, `docker_volume_size`. CLI `settings ls|get|set|unset`.
 DNS and existing gateway consumers require a daemon restart; new sandboxes use
 profile/resource/volume overrides.
 
 ### D4 service-secret storage
+
+> Historical implementation snapshot. Its `${secret:service}` guest-environment
+> expansion was withdrawn on 2026-11-05 to comply with accepted decision D4b;
+> use a supported host proxy route instead.
 
 `ksbx secret set|ls|rm|import` stores service keys in the OS credential vault
 (global or sandbox scope). Values are request-only bytes, never returned by
@@ -77,7 +81,7 @@ request-level proxy audit are missing.
   `kiro` are preview entries using official Docker template images. Auth
   provisioning is still absent. `cursor` has no matching official template tag
   and remains unsupported.
-- `dsh` (`ghcr.io/klorq/sandbox-dsh-preview@sha256:f37c7065…`) is public,
+- At the time of this historical test, `dsh` (`ghcr.io/rheic/sandbox-dsh-preview@sha256:f37c7065…`) was public,
   MIT-licensed upstream, anonymous, and serves the DeepSeek Harness UI on guest
   port 8080. `ksbx run -d dsh` publishes an ephemeral loopback port and starts
   the entrypoint in the background.
@@ -89,6 +93,12 @@ Live evidence: source build `run -d dsh` -> loopback port 59926 -> token UI
 returned HTTP 200 and 37,971 bytes; released-tag E2E pulled the public digest,
 served the UI on loopback port 60911 and returned HTTP 200/37,971 bytes;
 sandbox removed.
+
+Current registry state (2026-11-03): the old `ghcr.io/rheic` DSH path returns
+`not found`; the same digest is public at
+`ghcr.io/quoiner/sandbox-dsh-preview@sha256:f37c7065aca89c14b0b45418c68cda74b451047688a34df6364694381d97d772`.
+CLI PR #35 updates the registry entry and publication workflow; released CLI
+still requires a follow-up version to consume it.
 
 ### D6 multi-layer runtime
 

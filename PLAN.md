@@ -1,4 +1,31 @@
-# Klorq: финальный план и Go-реализация
+# Rheic: финальный план и Go-реализация
+
+**Release checkpoint — 2026-11-07 (после security checkpoint).** Закрыты два последних открытых PR и выпущены релизы:
+
+- **runtime PR [#31](https://github.com/rheic/sandboxes-runtime/pull/31) → `v0.0.24`.** Fail-closed IPv6 egress: IPv6 CIDR-правила отклоняются, IPv6 destination дропается до policy allow, policy-path AAAA возвращает SERVFAIL без binding; deny-all UDP/443 сохранён. Все 12 CI jobs зелёные; live owned VM подтвердил TCP allow positive control, deny TCP/443 и UDP/443 с audit, IPv6 `Network unreachable`.
+- **CLI PR [#54](https://github.com/rheic/sandboxes-cli/pull/54) → `v0.0.40`.** Remote MCP host-vault заголовки: `rsbx mcp add` принимает placeholder-ссылки, `rsbx secret service` выдаёт ключ `mcp:SERVER:PLACEHOLDER`; значения секретов не уходят в SDK RPC. Зависимость — опубликованный SDK `v0.0.20` (`c961a81`, валидация host-vault ссылок), поэтому прежняя запись о блокировке на неопубликованный SDK больше не действует. Версия CLI поднята до `0.0.40`, diagnose-фикстура выводится из версии сборки.
+- Оба PR rebased на актуальный main и merged после зелёного CI; post-merge main CI зелёный (runtime и CLI). Открытых PR ни в одном модуле не осталось.
+- **HTTP L7:** pinned `sbx v0.50.1` документирует только host/port, явно игнорирует URL path и не имеет `policy check http`; HTTP method/path не входит в подтверждённый контракт. Зафиксировано в PLAN и RE; runtime HTTP-path поведение не проверялось и не заявляется.
+
+Остающиеся release-гейты: M7 signing/provenance/attestation для всех таргетов, upgrade/rollback, независимый внешний security review, Windows WHP runtime, authenticated registry broker (realms/redirects), QUIC classification, полная IPv6-поддержка. Cloud/governance по-прежнему blocked на выделенном tenant.
+
+**Security completion checkpoint — 2026-11-07.** Daemon #51 identity transport and gateway #16 stale-socket recovery are merged. MCP remote API/SDK/CLI and daemon #52 are merged (daemon squash commit `aae378f`, CLI allowlist setting PR #53 squash commit `132f34c`). Daemon #52 resolves each fresh dial, rejects any DNS answer set containing non-public addresses, and dials a checked IP while retaining URL hostname TLS verification; the exact host allowlist is wired from protected `settings.toml` through daemon config and `rsbx settings set mcp.remote.allowedHosts`, with empty configuration fail closed. Focused live TLS fixture, mixed-address deny control, configured/revoked host tests, and CI run `42358411365` passed all daemon jobs; CLI run `42358446200` passed all jobs. The preceding Windows cleanup failure was fixed by daemon PR #53, merged as `e1e6d2e` after its green 12-job CI run `42357646182`. The stderr flake root cause was the `exec.Cmd.Wait`/pipe-reader ordering race; bounded synchronized writers and waiting for Windows resolver Job Object descendants are merged in daemon `e1e6d2e`; the regression test passed `-race -count=500` (10,000 paired checks) on macOS and all daemon CI jobs are green. Raw test log `/tmp/rheic-secret-source-flake-500-20261107.log`, SHA-256 `5d04223d8165c259049e210cd3861c532f6834fbffa3336f666eb5dc14e1e065`. Host-vault-backed remote MCP header references are merged in SDK #19 (`c961a81`) and daemon #54 (`f0d1f76`); PR CI and post-merge main CI passed (`42360108269`, `42360107994`, `42360529972`, `42360542852`). Daemon main CI now attests its Linux arm64 proxy helper and SBOM, but release artifacts for all modules/targets are not yet signed or attested. CLI #54 is green but remains open because standalone CLI builds use tagged SDK dependencies and the needed SDK tag is prohibited until M7 release gates pass. A local macOS/arm64 owned Linux VM is now bootable with pinned nerdbox v0.2.5 artifacts. Fresh Linux guest `uname -m` reported aarch64 and `rsbx exec` passed. On the same guest, a controlled host HTTP endpoint passed an explicit TCP allow positive control; deny-all rejected external TCP/443 and UDP/443, with matching gateway audit records; IPv6 egress failed `Network unreachable`. This proves the tested fail-closed IPv4-only path, not full IPv6, QUIC protocol identification, authenticated registry brokering, or Windows WHP. Docker Hub guest pull and unauthenticated controlled-registry cross-VM push/pull have now passed; host-vault credentials, private-registry authentication and redirect/realm enforcement remain unverified. The earlier UTM Debian VM limitation remains relevant to that UTM image only; the new Linux VM uses local containerd/libkrun on macOS. macOS race suites pass for all eight modules; fresh Linux CI `Test` passed for the current source heads of all eight modules (API `42348484524`, core `41673177389`, gateway `42350293143`, runtime `42244961386`, guest `41700705848`, CLI `42360107757`, SDK `42360529972`, daemon `42360542852`). Clean-room Go builds and deterministic CLI/daemon binary hashes were verified on macOS and recorded in `/tmp/rheic-m7-cleanroom-20261107/manifest.txt` (SHA-256 `ea187fe4a3b55c749b907267aafa575a64c2862040118e54cac256635b979c33`). M7 upgrade/rollback and release signing/provenance remain open. The external security-review package is prepared for handoff; independent external review remains open and cannot be self-closed. See [docs/SECURITY-REVIEW-2026-11-07.md](docs/SECURITY-REVIEW-2026-11-07.md).
+
+**Local Linux VM + egress acceptance — 2026-11-07.** Built pinned nerdbox v0.2.5 kernel/rootfs on macOS/arm64 and booted uniquely named owned sandboxes through the isolated containerd 2.4.2 + libkrun 1.19.6 daemon. Guest kernel `6.12.44`, `aarch64`; marker `VM_BOOT_OK`. GVProxy pinned commit `0b0819c174331f5b86d96db3ab7aad7dd126078e`, binary SHA-256 `be4760888571eaf73483620a6e460bd04d83ebe646572b78f28f3647295bcda4`; runtime policy patch SHA-256 `4c20e583410b9b4b8c79893d616ed52434a29739c3ede1961224d25b987e2671`. The change is in runtime PR [#31](https://github.com/rheic/sandboxes-runtime/pull/31), head `a2abd2f`; all 12 required CI jobs passed in run `42384550670`, review/merge remain pending. Kernel/rootfs hashes `689128e1d1ed14e7d04a8d1155f4a30a69f5324580376034bf1e81eb74c74c81` / `bb7b4ba4df5047d67d0af0ffc9c92b891d8553d4c78a30c14219d079dd003cc3`. Controlled TCP positive audit `/private/tmp/rheic-vm-acceptance-20261107/run/gateway/positive-vm-20261107-01.audit.jsonl` SHA-256 `47e4b5e6ca6b27bd013e84a670a0397ad04e868e452300c3fbdf35436efcc0d0`; deny-all TCP/UDP audit `/private/tmp/rheic-vm-acceptance-20261107/run/gateway/policy-vm-20261107-01.audit.jsonl` SHA-256 `084890dd487a9944efd8855f2552b8a128ce58a2baabfb37e885d246e519ba90`. The v2 gateway patch now explicitly rejects IPv6 CIDR rules, drops IPv6 destinations before policy allow matching, returns SERVFAIL for policy-path AAAA queries, and preserves default-deny UDP/443; targeted upstream race suites passed. This blocks the standard QUIC UDP/443 path but is not QUIC classification. Pinned `/opt/homebrew/bin/sbx` v0.50.1 (`ddb0268d7124b9cf98955d0b08ffd71a0dfcebe4`) help exposes only network host/port checks, explicitly ignores URL paths, and has no `policy check http` command; captured output `/private/tmp/rheic-vm-acceptance-20261107/sbx-policy-help.log`, SHA-256 `88ba261b196823b59c713d123ed5f70300e9cfbc916934587f114bb35a62cbb4`. HTTP method/path filtering is not part of its documented policy contract. Runtime HTTP-path behavior was not probed and is not claimed. Public Alpine ARM64 was pulled from Docker Hub into isolated host containerd, and Docker Hub guest pull plus unauthenticated controlled-registry push from VM A and same-digest pull from VM B passed. The controlled image digest was `sha256:f4b19df7be257c50f5e10d3b0b4e263e88334b5bf35e900ecd749e834db2de7b`; raw push/pull logs SHA-256 `701c6ef4a27ed21ce22bce3178629714fc60cfb908486d2477cf2c35cbf976c9` / `0be317afd7ead8c0021043cd16d1fa7f23a020590a75cf7a8b7a9ecb28e5205a`; gateway audit hashes `f06f7c5e1ed65c730fac3dfb45a4c2a01e588bebc3bbb28da40a3b5808898187` / `f37a1a306859c9e72562e3d2c15278a2c559645c6fa36c998b86ee9dced73558`. This is unauthenticated controlled-registry and cross-VM image-transfer evidence only. Authenticated host-vault broker/realm behavior, Windows, and M7 signatures/upgrade/rollback/external review remain open. Reproduction assets and logs are under the listed `/private/tmp/rheic-vm-acceptance-20261107/` directory; only owned sandboxes and the temporary host endpoint were used.
+
+**P-13 environment lifecycle merge — 2026-11-07.** CLI PR [#49](https://github.com/rheic/sandboxes-cli/pull/49) was rebased on current main (`0790ea4d4884ccaffd4d6654e4a708f247e547d6`) and merged as `cc74301b9fc00f3d0de652f2b1195615627df2dc`. Post-merge CI run `42377058033` passed all 11 jobs, including Windows build/test, race, lint, vulnerability scan, and SBOM. Fresh standalone macOS race tests, vet, tidy, strict lint (0 issues), govulncheck (no findings), formatting, and three 30-second fuzz targets passed. Evidence logs and hashes are in `/tmp/rheic-env-lifecycle-20261107/`. This closes the CLI implementation slice for `env create/run/exec/rm`; it does not establish owned-VM behavior or complete P-13. Credential bindings, prune, full schema/kit/host-command integration, reconciliation, live VM acceptance and same-version Docker runtime parity remain open. Docker `sbx v0.50.1` has no `env apply` or `env ls`; we retain the observed command set. CLI PR #54 for MCP vault headers remains open: CI is green, but standalone CLI resolution still points to SDK `v0.0.20`, which predates the merged SDK implementation. Publishing the needed SDK tag is still behind M7 release gates; merging this dependency-incompatible CLI change would break standalone builds.
+
+**UTM owned-VM access probe — 2026-11-07.** Started and stopped only the project Windows ARM64 VM `DDA9995F-B755-4C79-9C42-B818B383FB2B` (`Quoiner-Prod-Windows-ARM64-20261103`). UTM reported it started, but IP discovery failed with OSStatus `-2700` because the QEMU guest agent is absent; guest command execution therefore could not run. The VM was stopped after the probe. This is an environment/tooling blocker, not Windows WHP acceptance evidence. Prior Linux UTM attempts have the same missing-agent limitation; live registry and cross-VM acceptance remain unverified.
+
+**M7 follow-up — 2026-11-07.** The daemon legacy-schema migration test passes freshly on macOS/arm64 under `GOWORK=off go test -race -count=1 ./internal/store` (raw `/tmp/rheic-m7-store-upgrade-20261107.log`, SHA-256 `d7f85877f0516db2bffce2d7ecd765d7521300a08ee9f6c48ce0253dbb5dfec2`). This covers old-schema data preservation during forward migration only; it does not cover old/new daemon binary upgrade and rollback. The CLI README also confirms `make dev-bundle` is state-only unless a containerd socket and runtime assets are explicitly configured. No product guest runtime artifacts are currently wired through that default bundle, so this build path cannot produce live VM evidence.
+
+**MCP + OAuth refresh metadata — 2026-11-07.** Смержено и протегировано с письменным approval владельца: локальные MCP stdio контракты и вызовы — API `v0.0.18` (PR #16), SDK `v0.0.18` (PR #16), daemon #49 (fail-closed stdio manager, trusted approval), CLI #50 (`rsbx mcp`, approval terminal проверяется до резолва host-команды; fix Windows Test). Presence-only refresh metadata для `AccountService.Status` — API `v0.0.19` (PR #17, `refresh_present`/`refresh_coordinated`), SDK `v0.0.19` (PR #17, `AccountCredentialStatus`/`StatusDetail`), daemon #50 (`VaultSink.HasRefreshToken` с clear полезной нагрузки, `Service.AccountRefreshMetadata`; локально race/vet/strict lint, в CI один flaky `TestCommandSourceHidesProviderErrorsUnlessRequested` в servicesecrets на ubuntu, воспроизвелся только в первом прогоне и зелёный при rerun — не связан с изменением, требует отдельного разбора), CLI #51 (`rsbx diagnose` показывает координацию refresh). Все merge-only через зелёный CI. Остаются открытыми: MCP remote/OCI transports, VM identity transport для broker (требует решения владельца по security-контракту), gateway stale-socket/run-dir adversarial races, независимый security review и M7 gates.
+
+**P-13 аргументные ресурсы — 2026-11-06.** CLI PR [#43](https://github.com/rheic/sandboxes-cli/pull/43), commit `7e5d168`, теперь ограничивает суммарный объём `--env-args-file` и `--env-arg` восемью MiB и количество значений — 20 000. Это закрывает неограниченное накопление множества небольших входных файлов внутри статического preview; regression tests проверяют оба лимита. `GOWORK=off make check test lint vuln`, `go mod tidy -diff`, Windows/amd64 build и test-package compile прошли. 30-секундный `FuzzParseArgumentValues` завершился после 12 929 649 executions; лог `/tmp/rheic-p13-env-args-bounds-fuzz-20261106.log`, SHA-256 `a379a7dd800ce2130d2cfc4d5150d2856683feb4fd6bed2ccbf565e7113b8b95`. CI run `42233593858` прошёл все 11 jobs, включая Windows Test/Build, vuln/SBOM и lint. PR открыт без ревью. Это ограничение входов, не runtime parity; весь P-13 остаётся частичным.
+
+> Текущее имя организации и бренда — **Rheic**, canonical CLI — **`rsbx`**. Переименование восьми Go-модулей завершено и опубликовано под `github.com/rheic/*`; исторические записи ниже сохраняют исходные имена и evidence без переписывания.
+
+> Текущее состояние на 2026-11-06: последние опубликованные module tags по GitHub — API `v0.0.15`, core `v0.0.11`, gateway `v0.0.13`, runtime `v0.0.22`, SDK `v0.0.15`, daemon `v0.0.32`, CLI `v0.0.34`, guest `v0.0.4`. Это inventory тегов, не повторный standalone test matrix. Свежая проверка всех восьми `origin/main` выполнена 2026-11-06; два найденных `govulncheck` findings в runtime/daemon воспроизведены на текущих `main` и устранены только в PR branches обновлением `klauspost/compress` до `v1.20.2`. PRs runtime #30 / daemon #46 CI-green, но ожидают review; опубликованные main/tags остаются затронуты до merge и выпуска новых tags. Другие открытые PR без review: API #14 (dynamic secret source contract, API `v0.0.16` не опубликован), runtime #29, daemon #45 (security-sensitive), CLI #42 и CLI #43. CLI #43 (`aa9bfdd`) также проверяет объявленные `args` (`default`/`required`, enum, RE2 pattern), поддерживает precedence `--env-args-file`/`--env-arg`, однократную `${{ env.args.NAME }}` подстановку и `${{ env.projectDir }}`/`${{ env.fileDir }}` по любым YAML-значениям, YAML-типизацию unquoted scalar, redaction preview и bounded two-pass parsing с SHA-256 change check. Совокупный объём аргументных файлов и CLI значений ограничен 8 MiB, число значений — 20 000; preview отслеживает интерполяцию args и скрывает затронутые metadata-поля. CI run `42236268906` прошёл все 11 jobs для актуального head `aa9bfdd`, включая Windows, lint, vuln и SBOM; предыдущие checkpoints также зелёные. PR review ожидается. Apply/lifecycle, kits, state reconciliation и runtime parity остаются открыты. Upstream gvproxy PR [#765](https://github.com/containers/gvisor-tap-vsock/pull/765) остаётся открытым и требует upstream review. Windows runtime не подключён к production `runtime.Backend`, Linux KVM не квалифицирован; независимый security review, signatures/provenance, clean-room rebuild, upgrade/rollback и полный platform parity остаются открытыми. Детальный план остатка: [docs/EXECUTION-PLAN.md](docs/EXECUTION-PLAN.md).
 
 > Security review follow-up: host-to-guest copies whose source is identified inside a workspace now use an `os.Root`-anchored traversal; hard-linked files and absolute symlinks in this path are rejected. A local concurrent symlink-swap test, CLI command race tests, vet and strict lint passed; cross-platform and broader adversarial validation remain open. Live policy changes persist desired rules and unknown state before reload; a reported reload failure attempts to stop the VM and gateway. The gateway supervisor watches an owner lease; the patched gvproxy independently watches a supervisor lease. Local macOS live tests passed for normal lifecycle/reload, owner kill, supervisor kill while the owner remained alive, and rejection of the older gvproxy binary. Runtime, gateway and daemon race tests, vet and strict lint passed in the local workspace. The previously failing upstream DNS tests now use a controlled resolver and ephemeral port; 39/39 Ginkgo cases and three additional DNS tests passed under `-race`. This validates fixture-based forwarding, not external system DNS. `GOWORK=off` gateway tests passed, but daemon compilation failed: its tagged core/runtime/API dependencies do not contain the uncommitted workspace changes and go.sum is incomplete. Full VM fault injection, cross-platform behavior, tagged module releases and independent security review remain open. Do not treat either security gate as closed.
 
@@ -10,13 +37,15 @@
 
 > The unused gateway `policy.Evaluate` placeholder now always denies when no engine is configured; it is not an authoritative policy-check implementation. CLI `policy check` still simulates stored rules locally and must not be described as a gateway decision. A gateway-backed check and shared enforcement conformance are still required before closing the review finding.
 
-> Release train, 2026-10-31: the nine module PRs were marked ready, merged, and tagged in dependency order. Published releases: API `v0.0.3`, core `v0.0.4`, gateway `v0.0.3`, runtime `v0.0.6`, SDK `v0.0.4`, daemon `v0.0.7`, CLI `v0.0.6`. Each merge produced a green independent `main` CI run; SDK/daemon/CLI were validated against published API/SDK tags with `GOWORK=off`, no `replace` in module manifests. `policy check` was corrected to evaluate a single IPv4 destination and to default an empty rule protocol to TCP, matching gateway enforcement; daemon tests now isolate account logout from host keychain availability, and invalid deny rules are rejected rather than silently dropped. M7 product gates (macOS+Linux suite, SBOM/NOTICE, signatures, upgrade/rollback, independent security review) remain open; module releases are not a full Docker Sandboxes parity claim. Review cleanup 2026-10-31: локальные незакоммиченные снапшоты в `sandboxes-runtime`, `sandboxes-gateway` и `sandboxes-cli` проверены против `origin/main` и сброшены как полностью перекрытые merge-ами release train (единственное уникальное содержимое — README-заметка TUI — восстановлена в `KLORQ/sandboxes-cli#2`); локальные `main` приведены к `origin/main`; уникальные изменения остались только в `sandboxes-guest` (CI pin, PR `KLORQ/sandboxes-guest#1`). Локальный `modules/go.work` development replacement сохранён.
+> Release train, 2026-10-31: the nine module PRs were marked ready, merged, and tagged in dependency order. Published releases: API `v0.0.3`, core `v0.0.4`, gateway `v0.0.3`, runtime `v0.0.6`, SDK `v0.0.4`, daemon `v0.0.7`, CLI `v0.0.6`. Each merge produced a green independent `main` CI run; SDK/daemon/CLI were validated against published API/SDK tags with `GOWORK=off`, no `replace` in module manifests. `policy check` was corrected to evaluate a single IPv4 destination and to default an empty rule protocol to TCP, matching gateway enforcement; daemon tests now isolate account logout from host keychain availability, and invalid deny rules are rejected rather than silently dropped. M7 product gates (macOS+Linux suite, SBOM/NOTICE, signatures, upgrade/rollback, independent security review) remain open; module releases are not a full Docker Sandboxes parity claim. Review cleanup 2026-10-31: локальные незакоммиченные снапшоты в `sandboxes-runtime`, `sandboxes-gateway` и `sandboxes-cli` проверены против `origin/main` и сброшены как полностью перекрытые merge-ами release train (единственное уникальное содержимое — README-заметка TUI — восстановлена в `quoiner/sandboxes-cli#2`); локальные `main` приведены к `origin/main`; уникальные изменения остались только в `sandboxes-guest` (CI pin, PR `quoiner/sandboxes-guest#1`). Локальный `modules/go.work` development replacement сохранён.
 
 Дата: 2026-10-30. Статус: **единый исполнимый план**, не отчёт о готовности. Объект исследования: Docker Sandboxes `sbx v0.50.1` на macOS 27.0 ARM64. Консолидированные результаты реверс-инжиниринга: [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md). Правила проекта и агентов: [AGENTS.md](AGENTS.md).
 
-Разрешение владельца задачи на изучение установленной версии, использование результатов в Klorq и распространение Klorq зафиксировано в этом плане. Ограничения: не извлекать и не публиковать чужие секреты/персональные данные, не копировать проприетарный код или брендинг, использовать synthetic credentials и контролируемые endpoints.
+Рабочие практики coding-агента, адаптированные из изученного `agentic-playbook` (2026-11-02), зафиксированы в [docs/AGENTIC-WORKFLOW.md](docs/AGENTIC-WORKFLOW.md). Единым долговременным источником статуса и следующей работы остаются этот план и [docs/EXECUTION-PLAN.md](docs/EXECUTION-PLAN.md); отдельный kanban не заводится.
 
-**Цель продукта: Klorq — функциональный клон Docker Sandboxes без запланированных различий в пользовательском поведении.** Сценарии, грамматика, значения по умолчанию, ограничения, ошибки, состояния и lifecycle должны совпадать с документированным и проверенным `sbx` на соответствующей платформе и версии. Согласованное имя нашей команды — `ksbx` вместо `sbx`. Проприетарный код и брендинг не копируем; внутреннюю архитектуру реализуем самостоятельно. Совместимость заявляем только после одинаковых проверок на одной платформе. Все текущие расхождения — незавершённые требования, а не целевые особенности Klorq.
+Разрешение владельца задачи на изучение установленной версии, использование результатов в Rheic и распространение Rheic зафиксировано в этом плане. Ограничения: не извлекать и не публиковать чужие секреты/персональные данные, не копировать проприетарный код или брендинг, использовать synthetic credentials и контролируемые endpoints.
+
+**Цель продукта: Rheic — функциональный клон Docker Sandboxes без запланированных различий в пользовательском поведении.** Сценарии, грамматика, значения по умолчанию, ограничения, ошибки, состояния и lifecycle должны совпадать с документированным и проверенным `sbx` на соответствующей платформе и версии. Текущее имя CLI — `rsbx`; `sbx` остаётся именем Docker Sandboxes. Проприетарный код и брендинг не копируем; внутреннюю архитектуру реализуем самостоятельно. Совместимость заявляем только после одинаковых проверок на одной платформе. Все текущие расхождения — незавершённые требования, а не целевые особенности Rheic.
 
 ## 1. Что считается готовым
 
@@ -28,30 +57,32 @@
 - `implementation`: `absent` | `partial` | `implemented`
 - `validation`: `not-run` | `pass` | `fail` | `blocked`
 
-`verified-parity` — не статус строки, а результат общего fixture на Docker baseline и Klorq на одной платформе с сохранённым evidence. Отсутствие runner/tenant/credentials = `blocked`, не `pass`.
+`verified-parity` — не статус строки, а результат общего fixture на Docker baseline и Rheic на одной платформе с сохранённым evidence. Отсутствие runner/tenant/credentials = `blocked`, не `pass`.
 
 ## 2. Текущая правда
 
 | Блок | Состояние | Доказательство |
 |---|---|---|
-| Klorq CLI + containerd/nerdbox VM | implemented | `klorq/`, historical E2E |
+| Rheic CLI + containerd/nerdbox VM | implemented | `rheic/`, historical E2E |
 | Mountless/direct workspace + cp | implemented subset | E2E; fresh Docker baseline mountless recheck |
 | IPv4 TCP/UDP egress policy, revision, audit, revoke | implemented (PoC gateway) | gateway v2 evidence |
 | TCP publish create-time | implemented | manual/E2E |
-| Docker Engine в Klorq guest | implemented (security review open) | Docker 29.9.2, overlayfs on a 10 GiB ext4 `/var/lib/docker`; auto label profile and capability set documented in §16.4; live `docker run hello-world`; independent security review remains open. |
-| Registry pulls/auth в microVM | absent/blocked | host-side credential exchange primitives exist but have no guest/network integration; gateway rejects unsupported domain rules; private pulls unsupported, registry DNS under default-deny unproven |
+| Docker Engine в Rheic guest | implemented (opt-in `--docker` profile); security validation open | Opt-in privileged profile (CAP_SYS_ADMIN/NET_ADMIN/NET_RAW), ext4 `/var/lib/docker` volume, image-label auto-detect, dockerd restart on start and volume-link validation are on `main` (daemon/runtime PRs #11/#12/#14/#33; verified in source). Live E2E on historical released tags passed (`docker info`, `docker run hello-world`, stop/start, cleanup). The former broad rootfs cgroup/capability patch is removed and must not be reintroduced without ADR. Guest-only cgroups/least-privilege analysis, isolation negative tests, 27+-layer images (этап 8), broader image matrix and independent security review remain required; nested Docker is not the default profile. |
+| Registry pulls/auth в microVM | partial; Docker Hub scoped pull and push protocol implementation on feature branch | synthetic TLS forward broker covers private pull, manifest push, blob upload/finalize/cancel, pinned authorities, scope checks and deny controls; standalone daemon gates pass. Owned-VM acceptance, other registries, live domain-policy and same-platform `sbx` comparison, independent review and M7 remain open; do not claim production parity |
 | Docker baseline | observed pass | 29.7.2 overlayfs; pull/run/build/compose; no host socket |
-| Secrets | partial | registry credentials and service secrets are host-keychain-only with non-secret indexes and sandbox cleanup; registry auth is not verified and service-secret guest injection/proxying is not implemented |
-| Install and account sign-in | partial | Docker distributes an installable macOS package; `ksbx login` supports Docker device OAuth and validated `--username`/`--password-stdin` PAT login, with `ksbx logout` handling owned local credentials. Klorq has a local workspace dev bundle, but no released installer; live Docker authorization/browser parity is unverified. |
-| OAuth/MCP/clone/templates/kits/env/agents/TUI | absent | план ниже |
+| Secrets | partial; P-04 backend, daemon service and CLI acceptance passed on feature branches | released daemon remains fail-closed; isolated owned-VM tests passed controlled request, cross-VM denial, broker loss/restart, token rotation, daemon Create/Stop/Start/Exec/revoke/Delete and CLI secret/run/exec/stop/start/revoke/rm and owned-daemon SIGKILL/recovery; host OS/power crash cleanup, OAuth account token expiry/refresh lifecycle, independent security review, formal PR review and release remain pending; owned runtime process-group loss/recovery is covered by new acceptance below |
+| Install and account sign-in | partial | Docker distributes an installable macOS package; `qsbx login` supports Docker device OAuth and validated `--username`/`--password-stdin` PAT login, with `qsbx logout` handling owned local credentials. Rheic has a local workspace dev bundle, but no released installer; live Docker authorization/browser parity is unverified. |
+| TUI dashboard | partial | `rsbx tui` is a read-only SDK client with Rheic terminal mark; interactive parity, accessibility and cross-platform terminal behavior remain unverified |
+| OAuth/MCP/clone/templates/kits/env/agents | partial | Env CLI PR #49 merged (`cc74301`), post-merge CI green; P-13 live parity remains open. MCP remote + host-vault API/SDK/daemon changes are merged and released (SDK `v0.0.20`, CLI `v0.0.40`). Production trusted approval provider and MCP policy enforcement remain blockers. Details below. |
+| Windows WHPX runtime | partial scaffold | protected QEMU pipe/process owner exists on a feature branch; backend, guest services, workspaces, disk lifecycle and native Windows VM validation remain open |
 | L7/IPv6/DNS/TLS/QUIC bypass | absent | security gate open |
 | Cloud/governance/audit/RBAC | absent/blocked | нет tenant/budget |
 
-Ключевое различие: Docker baseline в cached `docker/sandbox-templates:codex-docker` полностью прошёл `docker info`, `pull`, `run`, `build`, `compose version`; это **не** доказывает, что Klorq guest engine это умеет. В Klorq остаются cgroup/capabilities/unshare, registry DNS/policy и credential broker.
+Ключевое различие: Docker baseline в cached `docker/sandbox-templates:codex-docker` полностью прошёл `docker info`, `pull`, `run`, `build`, `compose version`; это **не** доказывает, что Rheic guest engine это умеет. В Rheic остаются cgroup/capabilities/unshare, registry DNS/policy и credential broker.
 
 ## 3. Пробелы, которые план обязан закрыть
 
-1. Klorq nested Docker: capabilities/crun, `unshare`, storage/network profile и registry через policy. Целевой пользовательский default — как у проверенного `sbx`; unsafe patch удалён. Guest-scoped profile, доказательство минимальных capabilities и negative isolation tests необходимы до включения совместимого поведения.
+1. Rheic nested Docker: capabilities/crun, `unshare`, storage/network profile и registry через policy. Целевой пользовательский default — как у проверенного `sbx`; unsafe patch удалён. Guest-scoped profile, доказательство минимальных capabilities и negative isolation tests необходимы до включения совместимого поведения.
 2. Durable control plane: daemon, SQLite, operation journal, reconcile, idempotency, crash recovery; текущий JSON+flock этого не даёт.
 3. Credentials: keychain, sentinel proxy, TLS/redirect/DNS binding, OAuth/PKCE/refresh/revoke, registry auth; host-only guarantee только для поддерживаемых механизмов.
 4. MCP: remote/local stdio/OCI, static/dynamic, OAuth/headers, policy/revoke, host process lifecycle, SSRF.
@@ -70,7 +101,7 @@
 CLI/TUI (Cobra + tcell v3; dashboard is a separate client view)
   │ local gRPC over Unix socket / named pipe
   ▼
-klorqd (control plane)
+rheicd (control plane)
   ├─ operation journal + SQLite + reconciler
   ├─ runtime adapter (containerd Go client → nerdbox/libkrun)
   ├─ network supervisor (gateway, policy, DNS, proxy, ports)
@@ -98,14 +129,14 @@ Host trust boundary: VM, host gateway/proxy, keychain, MCP stdio, lifecycle hook
 
 | Репозиторий/модуль | Ответственность | Зависит от |
 |---|---|---|
-| `github.com/KLORQ/sandboxes-api` | protobuf, OpenAPI, generated Go, version/capability, typed errors. Только контракт, без бизнес-логики. | protobuf/runtime |
-| `github.com/KLORQ/sandboxes-go-sdk` | официальный Go SDK: typed sub-clients, auth, retries, idempotency, operations/wait, streams, pagination, fake client. | api |
-| `github.com/KLORQ/sandboxes-core` | домен и сценарии: lifecycle, state machine, operation journal, workspace rules, policy model, порты. Без SQLite/containerd/HTTP/os/exec. | api |
-| `github.com/KLORQ/sandboxes-runtime` | containerd/nerdbox, VM lifecycle, workspace mounts, OCI images, templates, kits. Реализует порты core. | api, core |
-| `github.com/KLORQ/sandboxes-gateway` | policy enforcement, DNS, TCP/UDP, HTTP/CONNECT/TLS, audit, revoke; отдельный процесс. На старте здесь же credential injection. | api, core |
-| `github.com/KLORQ/sandboxes-daemon` | composition root: локальный gRPC API, SQLite/migrations, operation journal, reconciler, супервизор, MCP. Секретов в открытом виде не хранит. | api, core, runtime, gateway |
-| `github.com/KLORQ/sandboxes-cli` | binary `ksbx`: CLI + TUI, `ksbx run`, completion, JSON/YAML, diagnostics. Только через Go SDK. | go-sdk |
-| `github.com/KLORQ/sandboxes-guest` | guest init/agent, exec/PTY, files, Docker bootstrap. | api (guest subset) |
+| `github.com/rheic/sandboxes-api` | protobuf, OpenAPI, generated Go, version/capability, typed errors. Только контракт, без бизнес-логики. | protobuf/runtime |
+| `github.com/rheic/sandboxes-go-sdk` | официальный Go SDK: typed sub-clients, auth, retries, idempotency, operations/wait, streams, pagination, fake client. | api |
+| `github.com/rheic/sandboxes-core` | домен и сценарии: lifecycle, state machine, operation journal, workspace rules, policy model, порты. Без SQLite/containerd/HTTP/os/exec. | api |
+| `github.com/rheic/sandboxes-runtime` | containerd/nerdbox, VM lifecycle, workspace mounts, OCI images, templates, kits. Реализует порты core. | api, core |
+| `github.com/rheic/sandboxes-gateway` | policy enforcement, DNS, TCP/UDP, HTTP/CONNECT/TLS, audit, revoke; отдельный процесс. На старте здесь же credential injection. | api, core |
+| `github.com/rheic/sandboxes-daemon` | composition root: локальный gRPC API, SQLite/migrations, operation journal, reconciler, супервизор, MCP. Секретов в открытом виде не хранит. | api, core, runtime, gateway |
+| `github.com/rheic/sandboxes-cli` | binary `rsbx`: CLI + TUI, `rsbx run`, completion, JSON/YAML, diagnostics. Только через Go SDK. | go-sdk |
+| `github.com/rheic/sandboxes-guest` | guest init/agent, exec/PTY, files, Docker bootstrap. | api (guest subset) |
 
 Правила зависимостей:
 
@@ -122,7 +153,7 @@ Host trust boundary: VM, host gateway/proxy, keychain, MCP stdio, lifecycle hook
 
 ### 5.2 SDK family: правила и границы
 
-SDK — отдельный продукт, а не «тонкая обёртка над gRPC». Ориентиры: Docker публикует OpenAPI и один официальный TypeScript SDK для cloud, остальные языки используют REST; NVIDIA OpenShell генерирует несколько SDK из protobuf, добавляет curated-слой и testkit. Klorq использует гибрид: **local — Go SDK, cloud — OpenAPI + TypeScript SDK, остальные языки — по спросу**.
+SDK — отдельный продукт, а не «тонкая обёртка над gRPC». Ориентиры: Docker публикует OpenAPI и один официальный TypeScript SDK для cloud, остальные языки используют REST; NVIDIA OpenShell генерирует несколько SDK из protobuf, добавляет curated-слой и testkit. Rheic использует гибрид: **local — Go SDK, cloud — OpenAPI + TypeScript SDK, остальные языки — по спросу**.
 
 Обязательные правила:
 
@@ -156,7 +187,7 @@ SDK — отдельный продукт, а не «тонкая обёртка
 
 Локальные checkout-ы модулей лежат в `modules/<repo>`; каждый подкаталог — отдельный git-репозиторий. Каталог `modules/` исключён из план-репозитория через `.git/info/exclude`.
 
-На 2026-10-30 `modules/go.work` связывает восемь checkout-ов: `sandboxes-api`, `sandboxes-go-sdk`, `sandboxes-core`, `sandboxes-runtime`, `sandboxes-gateway`, `sandboxes-daemon`, `sandboxes-cli`, `sandboxes-guest`. Это подтверждает только наличие module manifest, не полноту реализации. Ранее подготовленная README-заметка о TUI-runtime (commit `c7ea1a3`) была потеряна при squash-merge CLI-PR и восстановлена отдельным docs-PR `KLORQ/sandboxes-cli#2` (ветка `docs/L21-tui-runtime-note`). TUI dependency и реализация ещё отсутствуют.
+На 2026-10-30 `modules/go.work` связывает восемь checkout-ов: `sandboxes-api`, `sandboxes-go-sdk`, `sandboxes-core`, `sandboxes-runtime`, `sandboxes-gateway`, `sandboxes-daemon`, `sandboxes-cli`, `sandboxes-guest`. Это подтверждает только наличие module manifest, не полноту реализации. Ранее подготовленная README-заметка о TUI-runtime (commit `c7ea1a3`) была потеряна при squash-merge CLI-PR и восстановлена отдельным docs-PR `quoiner/sandboxes-cli#2` (ветка `docs/L21-tui-runtime-note`). TUI dependency и реализация ещё отсутствуют.
 
 ```go
 go 1.27
@@ -206,18 +237,18 @@ type SandboxInterface interface {
 
 ### 5.5 Состояние репозиториев (2026-10-29, обновлено 2026-10-31)
 
-Все восемь репозиториев созданы в `https://github.com/KLORQ`, **public**, ветка `main`, стартовый тег `v0.0.1`. Release train 2026-10-31: девять модульных PR смержены и протегированы в порядке зависимостей; каждый merge дал зелёный независимый CI на `main`; SDK/daemon/CLI проверены против опубликованных тегов API/SDK с `GOWORK=off`, без `replace`.
+Все восемь репозиториев созданы в `https://github.com/QUOINER`, **public**, ветка `main`, стартовый тег `v0.0.1`. Release train 2026-10-31: девять модульных PR смержены и протегированы в порядке зависимостей; каждый merge дал зелёный независимый CI на `main`; SDK/daemon/CLI проверены против опубликованных тегов API/SDK с `GOWORK=off`, без `replace`.
 
 | Репозиторий | Опубликованный тег | Содержание |
 |---|---|---|
-| `KLORQ/sandboxes-api` | `v0.0.3` | protobuf/OpenAPI, generated Go, registry credential RPC, buf drift check |
-| `KLORQ/sandboxes-go-sdk` | `v0.0.4` | gRPC client, events, typed errors, registry credential service, sessions, policy/ports services |
-| `KLORQ/sandboxes-core` | `v0.0.4` | lifecycle, journal ports, reconciliation port, workspace/network metadata |
-| `KLORQ/sandboxes-runtime` | `v0.0.6` | M0 pins/patches + containerd lifecycle + network attach + exec adapters |
-| `KLORQ/sandboxes-gateway` | `v0.0.3` | per-sandbox gvproxy manager, policy config, verified reload ACK, supervisor lease, registryauth primitives |
-| `KLORQ/sandboxes-daemon` | `v0.0.7` | SQLite, journal, reconcile, watch, gRPC, runtime + gateway wiring, exec streams, OAuth/PAT account flow |
-| `KLORQ/sandboxes-cli` | `v0.0.6` | binary `ksbx`: run/create/ls/get/start/stop/rm/wait/exec/cp/ports/policy/prune/diagnose/login/logout/secret/completion |
-| `KLORQ/sandboxes-guest` | `v0.0.1` | command, guest info types |
+| `quoiner/sandboxes-api` | `v0.0.3` | protobuf/OpenAPI, generated Go, registry credential RPC, buf drift check |
+| `quoiner/sandboxes-go-sdk` | `v0.0.4` | gRPC client, events, typed errors, registry credential service, sessions, policy/ports services |
+| `quoiner/sandboxes-core` | `v0.0.4` | lifecycle, journal ports, reconciliation port, workspace/network metadata |
+| `quoiner/sandboxes-runtime` | `v0.0.6` | M0 pins/patches + containerd lifecycle + network attach + exec adapters |
+| `quoiner/sandboxes-gateway` | `v0.0.3` | per-sandbox gvproxy manager, policy config, verified reload ACK, supervisor lease, registryauth primitives |
+| `quoiner/sandboxes-daemon` | `v0.0.7` | SQLite, journal, reconcile, watch, gRPC, runtime + gateway wiring, exec streams, OAuth/PAT account flow |
+| `quoiner/sandboxes-cli` | `v0.0.6` | binary `ksbx`: run/create/ls/get/start/stop/rm/wait/exec/cp/ports/policy/prune/diagnose/login/logout/secret/completion |
+| `quoiner/sandboxes-guest` | `v0.0.1` | command, guest info types |
 
 Во всех репозиториях есть Apache-2.0 `LICENSE`, `.gitignore`, `.golangci.yml`, `Makefile` и CI workflow (`gofmt`, `go vet`, `golangci-lint config verify`, strict `golangci-lint`, `go test -race`, `govulncheck`). Локальный `go.work` живёт в отдельном workspace-каталоге и не коммитится.
 
@@ -247,7 +278,7 @@ type SandboxInterface interface {
 | `govulncheck ./...` | CI-pinned v1.9.0 blocked во всех 8 модулях: DNS не разрешает `vuln.go.dev`; уязвимости не оценены этим запуском |
 | Fuzz smoke | добавлены `sandboxes-runtime/internal/manifest.FuzzParseManifest` (ветка `feature/M0-fuzz-runtime-manifest`) и `sandboxes-api.FuzzCreateRequestWire` (ветка `feature/API-fuzz-protobuf-framing`); CI запускает каждый fuzz target в одном package; 30 s runs pass (273,371 и 2,709,587 executions), без crash; остальные запланированные parser/fuzz targets отсутствуют |
 
-CI follow-up (закрыт 2026-10-31): все восемь модульных CI теперь пинят Go 1.27.3 с `GOTOOLCHAIN=local` (см. «Toolchain follow-up» ниже; для `sandboxes-guest` — PR `KLORQ/sandboxes-guest#1`). Остаётся открытым: фиксация digest build image согласно AGENTS.md.
+CI follow-up (закрыт 2026-10-31): все восемь модульных CI теперь пинят Go 1.27.3 с `GOTOOLCHAIN=local` (см. «Toolchain follow-up» ниже; для `sandboxes-guest` — PR `quoiner/sandboxes-guest#1`). Остаётся открытым: фиксация digest build image согласно AGENTS.md.
 
 Raw check outputs: `/private/tmp/klorq-module-validation-20261030.log`, SHA-256 `802c49771fff794a1dba9aa59b4958294743be097a798f0d6dbe4400b3c278f8`; pinned golangci v2.14.0, tagged mode `/private/tmp/klorq-golangci-2.14-gowork-off-20261030.log`, SHA-256 `5ef685018efd047f3c32c674d6cc8416fc8149db8e99773dfe1cae35853c11ca`; tagged vet `/private/tmp/klorq-vet-gowork-off-20261030.log`, SHA-256 `6e0db55014d6fd1a4ae657cbb69baa4e40cd0d35852f90993fa1e8346415cca9`; govulncheck v1.9.0 `/private/tmp/klorq-govulncheck-1.9-20261030.log`, SHA-256 `098786cec66786295f008f4200408b16bf89c8e82440326e059a436327679337`; final tagged race JSON `/private/tmp/klorq-race-final-20261030.log`, SHA-256 `c918efe5fe4250b672cae4334189592c1c84a18af14511a50c203adbc3f38fa2`; Unix socket probe `/private/tmp/klorq-daemon-socket-probe-20261030.log`, SHA-256 `17ec353fbcfa1357116d0f3d18351855b348638fbc94fd46560e5817375ad4b7`; runtime CI fuzz `/private/tmp/klorq-runtime-ci-fuzz-20261030.log`, SHA-256 `065ac51cc540636caa370c4861605dca3757f11c6743439bfb94efaaaf7f79ee`; API CI fuzz `/private/tmp/klorq-api-ci-fuzz-20261030.log`, SHA-256 `a8fdcab3e5b8e6285168b16ed16c10c8e520ddbce7d4e09ba070110ebb892cdf`; API lint/race/vet/tidy `/private/tmp/klorq-api-checks-20261030.log`, SHA-256 `a41ce1b69d054e4c42dd3963e34c79757ecfb9c9216b16016a2e7a03629c4aa5`. Полный release gate не закрыт: требуется повторить vulnerability scan при доступе к DB, SBOM/license audit и daemon lifecycle/race suite на runner, разрешающем Unix sockets; остальные parser/fuzz targets ещё предстоит добавить по backlog.
 
@@ -324,6 +355,8 @@ M3.1.6 verification: on macOS ARM64, gateway race tests, vet, strict golangci-li
 
 M3.1.7: the internal daemon broker derives a pull-only scope from the request URL and configured registry before credential lookup, then validates the trusted realm and challenge. A controlled TLS fixture covers a successful exchange, wrong method/registry/scope/realm, a different sandbox and a subsequent exchange after logout. Bearer tokens remain host secrets; logout prevents future exchanges but does not revoke already-issued tokens. The broker still requires trusted caller identity, network policy and verified transport and is not connected to VM traffic.
 
+M3.1.15 initial implementation snapshot, 2026-11-04: daemon feature branch `feat/P-04-registry-guest-integration` wired Docker Hub pulls into the guest Docker profile through the per-sandbox service channel and a pull-only `dockerd --registry-mirror`. Host-only credentials were excluded; exact sandbox and all-sandboxes grants were selected by trusted lifecycle code. Registry, auth realm, and the single official blob redirect authority `production.cloudfront.docker.com` used HTTPS transports pinned to freshly resolved public IPs and checked against effective sandbox egress policy; bearer authorization was removed on cross-origin redirect. Logout deleted the host credential, so subsequent broker token exchanges failed closed; an already in-flight authorized transfer could finish. Synthetic lifecycle tests covered sandbox-scoped credential selection, mirror startup, host-only exclusion, route persistence and domain-allow/CIDR-deny precedence. Redirect tests covered cross-origin bearer stripping, 304 preservation and unsafe target rejection. Full daemon race suite, vet, strict lint, govulncheck, module tidy and standalone compile passed on Go 1.27.3 darwin/arm64. Raw race output `/tmp/rheic-registry-integration-daemon-race.log`, SHA-256 `0a02fbc9eb9ca9da742b64cf6dbb7a3385095487a05d46d26f7ab174f5878a62`. No owned VM private-image pull was run. The pull-only scope in this snapshot is superseded by the later **Docker Hub auth-forward and registry writes** entry, which adds synthetic-tested push protocol handling; live pull/push acceptance, independent review/release and M7 security review remain open. Pushed as draft daemon PR #42, based on P-04 service-secret PR #41; all CI jobs passed. No release tag or parity claim.
+
 M3.1.8: daemon startup no longer removes an unrecognized existing socket path after a failed liveness probe. It rejects existing files, sockets and dangling symlinks; ordinary shutdown removes the listener's own socket. Stale socket recovery, including adversarial replacement races during shutdown, remains unimplemented and needs an ownership-safe design. This change does not connect guest traffic or change registry access.
 
 M3.1.9: gateway has an opt-in host token transport pinned to an exact HTTPS realm and explicit host-configured IP prefixes. It verifies TLS hostname and certificates, ignores proxy environment, re-resolves on each connection, and dials only a checked resolved IP. Controlled local TLS tests include positive control, disallowed IP, wrong TLS hostname, untrusted certificate, wrong endpoint/Host and changed DNS answer; daemon broker fixture uses this transport. Race, vet, strict lint and govulncheck pass on Go 1.27.3. No production caller selects this transport yet; guest identity, guest network enforcement, revocation, policy distribution and live VM pull remain unimplemented. Prefix configuration must itself be authorized; an overly broad prefix weakens its destination restriction.
@@ -340,7 +373,7 @@ M3.1.12: the manager no longer reports policy reload success merely after sendin
 
 M3.1.13: gateway config and process-log files are opened without following final-component symlinks and checked through their descriptors for regular-file type, private permissions and a single hardlink before writing. Tests verify symlink and hardlink targets stay unchanged, with a regular-file positive control; the live gvproxy lifecycle still passes. This does not establish race-safe resolution of parent directories, resistance to hardlinks added after the check, or safe opening of gvproxy's separate audit file.
 
-**M2.4/M3.1 registry security contract — user selected Docker-compatible behavior on 2026-10-30:** target documented Docker user-visible behavior on local macOS, without claiming identical internal design. Each sandbox has its own persistent Docker Engine and no host Docker socket. A sandbox may use only registry credentials bound to its host-established sandbox identity; guest headers, source addresses, sentinel values and a guest-supplied sandbox name do not establish that identity. Host-only credentials are usable by host template/kit pulls, never by guests; all-sandboxes and named-sandbox grants permit guest registry access according to their scope. The Docker documentation describes both pull and push: a grant to push permits an agent to modify an authorized remote registry. Docker Hub's Docker-account login session is distinct from `docker login`; a Klorq account/provider integration and migration away from the current registry-only `ksbx login` remain unimplemented.
+**M2.4/M3.1 registry security contract — user selected Docker-compatible behavior on 2026-10-30:** target documented Docker user-visible behavior on local macOS, without claiming identical internal design. Each sandbox has its own persistent Docker Engine and no host Docker socket. A sandbox may use only registry credentials bound to its host-established sandbox identity; guest headers, source addresses, sentinel values and a guest-supplied sandbox name do not establish that identity. Host-only credentials are usable by host template/kit pulls, never by guests; all-sandboxes and named-sandbox grants permit guest registry access according to their scope. The Docker documentation describes both pull and push: a grant to push permits an agent to modify an authorized remote registry. Docker Hub's Docker-account login session is distinct from `docker login`; a Rheic account/provider integration and migration away from the current registry-only `ksbx login` remain unimplemented.
 
 Credential resolution and upstream auth stay on the host, and guest traffic cannot select arbitrary registry, identity, token realm, service or repository scope. The registry host must also pass network policy; upstream TLS certificates and hostname are verified. External auth endpoints require exact explicit HTTPS host/path authorization, with no userinfo/query/fragment; built-in Docker Hub relationships and same-host rules require explicit implementation and tests. All-sandboxes grant timing, named-sandbox updates, logout, already-issued tokens and in-flight transfer behavior must be version-bound against Docker before declaring behavioral parity. In particular, no assertion that Docker never exposes derived tokens follows solely from its statement that stored credentials remain on the host.
 
@@ -348,28 +381,30 @@ Candidate implementation: a host-owned per-VM gateway channel associates request
 
 M3.1.14: gateway has an isolated manifest PUT scope parser producing repository push-only scope and rejecting blob uploads, other methods, unsafe URLs and invalid repository paths. It is not wired to token exchange or transport; the existing transport still rejects all writes. Pull URL validation also rejects opaque URLs and inconsistent raw fragments. Go 1.27.3 race, vet, strict lint and govulncheck pass. Two selected tests: `/private/tmp/ksbx-evidence-pvslwhvi/registry-push-scope.txt` SHA-256 `34b37b069c035927793f04bd339924967442c322d8ea73275b75dc78288c1b12`; 30-second manifest-scope fuzz run, 5,221,617 executions, `/private/tmp/ksbx-evidence-pvslwhvi/fuzz-manifest-push.txt` SHA-256 `f46c0348cbc15a2452ec1c79639e7c2486c777ef96584a018007f4489e494046`. OCI Distribution 1.1.1 specifies upload sessions with registry-provided `Location`, optional query parameters and potentially separate host; safe session tracking and destination authorization remain unimplemented: https://github.com/opencontainers/distribution-spec/blob/v1.1.1/spec.md#pushing-blobs.
 
+**Registry push transport gap — 2026-11-04 (historical, superseded).** Code inspection found that the then-current guest helper rejected HTTP `CONNECT` with 405 (`modules/sandboxes-daemon/cmd/rheic-proxy-helper/main.go`) and the general secret proxy stripped guest `Authorization` before forwarding (`internal/secretproxy/proxy.go`). Docker Hub pull used a loopback Docker registry mirror; this did not establish a host-side HTTPS interception path for `dockerd` push auth. Docker documents push through a host proxy but does not publicly specify its TLS/auth interception boundary. The separate host-side HTTPS credential-injection implementation and synthetic upload tests are recorded below under **Docker Hub auth-forward and registry writes**. The old pull-only scope remains relevant for previously released binaries; it is not the current feature-branch implementation. Push still lacks owned-VM acceptance and independent security review.
+
 M4 OAuth foundation: daemon has internal provider-independent S256 PKCE/state helpers with random transaction values, HTTPS authorization endpoint validation, loopback IP/port redirect validation, duplicate callback rejection and atomic single-use successful callbacks. An isolated code exchange and refresh client sends requests to a host-configured HTTPS endpoint, rejects redirects, bounds response size and checks bearer token type; a successful callback is bound to the client ID, redirect and one code exchange. Tests use a synthetic local TLS provider; daemon race, vet, strict lint and govulncheck pass (two previously reported module-only advisories remain). Fresh five selected tests: `/private/tmp/ksbx-evidence-pvslwhvi/oauth-exchange-refresh.txt`, SHA-256 `a8d4a871fd38e45a34acda2a665dfc01798725be1ce6a0cd4ed547df893d5457`; concurrent replay test also passed 25 race repetitions. This is not an integrated OAuth flow: browser launch, automatic refresh and secure storage, issuer/token-endpoint binding, provider registration and CLI/RPC wiring remain absent; the later L14-OA-04 step adds an internal IPv4 callback listener only. The exchange helper requires the caller to supply an authorized endpoint and TLS-verifying transport; it must not be exposed to untrusted configuration. No Docker OAuth client registration or interoperable Docker account session has been established. Native app guidance: https://www.rfc-editor.org/rfc/rfc8252 and https://www.rfc-editor.org/rfc/rfc9700.
 
 ### 5.6.1 OAuth parity plan — L14 / AG / API
 
-**Baseline and scope.** On macOS arm64, original `sbx v0.50.1 ddb0268d7124b9cf98955d0b08ffd71a0dfcebe4` help distinguishes Docker account `sbx login`/`logout` from provider `sbx secret set openai --oauth`; the latter is global-only locally. `sbx logout` help says it stops running local sandboxes and offers `--force` to skip confirmation; actual binary runtime ordering is still unprobed. Docker Hub login is a Device Authorization Grant that obtains a Hub PAT, not the loopback PKCE flow used by some providers. Docker CLI source at commit `8c8a77521af82b08bf3499cafb4c0e2e7b024936` confirms its public client ID, Auth0 device/token/revoke endpoints, `openid offline_access`, Docker Hub audience, and Hub `desktop-generate` PAT endpoint. The same public client ID is present in the installed `sbx v0.50.1` binary. This is Docker's client registration, not a Klorq client registration; no Klorq OAuth app is needed for Docker account login. Docker documentation also describes host-side OpenAI OAuth, in-guest Claude login mediated by the host proxy, host keychain and proxy-managed credentials. Cloud account credentials remain a separate product flow. The source of these observations, hashes and caveats are in `docs/REVERSE-ENGINEERING.md` §8. Documentation: https://docs.docker.com/ai/sandboxes/install/, https://docs.docker.com/reference/cli/sbx/login/, https://docs.docker.com/ai/sandboxes/configuration/credentials/, https://docs.docker.com/ai/sandboxes/agents/codex/, https://docs.docker.com/ai/sandboxes/agents/claude-code/.
+**Baseline and scope.** On macOS arm64, original `sbx v0.50.1 ddb0268d7124b9cf98955d0b08ffd71a0dfcebe4` help distinguishes Docker account `sbx login`/`logout` from provider `sbx secret set openai --oauth`; the latter is global-only locally. `sbx logout` help says it stops running local sandboxes and offers `--force` to skip confirmation; actual binary runtime ordering is still unprobed. Docker Hub login is a Device Authorization Grant that obtains a Hub PAT, not the loopback PKCE flow used by some providers. Docker CLI source at commit `8c8a77521af82b08bf3499cafb4c0e2e7b024936` confirms its public client ID, Auth0 device/token/revoke endpoints, `openid offline_access`, Docker Hub audience, and Hub `desktop-generate` PAT endpoint. The same public client ID is present in the installed `sbx v0.50.1` binary. This is Docker's client registration, not a Rheic client registration; no Rheic OAuth app is needed for Docker account login. Docker documentation also describes host-side OpenAI OAuth, in-guest Claude login mediated by the host proxy, host keychain and proxy-managed credentials. Cloud account credentials remain a separate product flow. The source of these observations, hashes and caveats are in `docs/REVERSE-ENGINEERING.md` §8. Documentation: https://docs.docker.com/ai/sandboxes/install/, https://docs.docker.com/reference/cli/sbx/login/, https://docs.docker.com/ai/sandboxes/configuration/credentials/, https://docs.docker.com/ai/sandboxes/agents/codex/, https://docs.docker.com/ai/sandboxes/agents/claude-code/.
 
 **Research gates.** Before selecting a Docker account implementation, determine through documented provider registration or authorized controlled probes the permitted public-client registration, exact grant, issuer/endpoints, scopes, callback, renewal and Docker Hub credential exchange. Treat public device-login SDK, `docker login`, and `sbx login` as separate flows until proven equivalent; do not reuse a third-party confidential client secret or assert Docker account support from generic PKCE. For agent providers separately establish permitted client integration, scopes, token semantics and proxy interception; version-pin agents and sandbox images. Without a dedicated test account and isolated own state, do not perform real sign-in/logout or inspect existing keychain entries. No implementation may depend on copying Docker-owned code or branding.
 
 | ID | Requirement and module ownership | Research | Implementation | Validation |
 |---|---|---|---|---|
-| L14-OA-01 | `sandboxes-cli`: `ksbx login` Docker-account device flow and `ksbx logout`; keep registry credentials under the separately documented registry command with migration and no silent overwrites. Match browser and `--username`/`--password-stdin` modes documented by `sbx`; `--help` exits 0. | partial | partial: Docker public client, browser device OAuth, confirmed logout and validated PAT stdin are wired; one-time-code/Enter UX remains open | synthetic provider/Hub auth and CLI fakes; no real provider |
-| L14-OA-02 | `sandboxes-cli` + SDK: provider `ksbx secret set <service> --oauth`, scope/precedence, headless errors; account and provider commands never silently substitute each other. | partial | planned | Docker help/docs only |
-| API-OA-01 | `sandboxes-api`: versioned begin/status/cancel/logout/refresh metadata RPCs, typed machine errors and operation lifecycle; no token/verifier/code in RPC responses or logs. Contract/source-hash tests, compatibility migration and tagged dependency order. | partial | partial: blocking Login and Logout RPCs only; status/cancel/refresh metadata absent | SDK bufconn + daemon fail-closed RPC tests |
+| L14-OA-01 | `sandboxes-cli`: canonical `rsbx login` Docker-account device flow and `rsbx logout`; keep registry credentials under the separately documented registry command with migration and no silent overwrites. Match browser and `--username`/`--password-stdin` modes documented by `sbx`; `--help` exits 0. | partial | partial: Docker public client, browser device OAuth, confirmed logout and validated PAT stdin are wired; one-time-code/Enter handoff is implemented, while live provider parity remains open | synthetic provider/Hub auth and CLI fakes; no real provider |
+| L14-OA-02 | `sandboxes-cli` + SDK: provider `rsbx secret set <service> --oauth`, scope/precedence, headless errors; account and provider commands never silently substitute each other. | partial | partial: host OpenAI login/storage, fixed `api.openai.com` OAuth broker, built-in Codex API-key-before-OAuth selection, and interactive secret provider picker work on feature branches; global `secret rm openai` also clears OAuth while sandbox scope remains API-key-only. Docker Kits v2 envelope and nested OAuth declaration subset parse and cross API/SDK, but daemon rejects generic declarations until CONNECT/TLS interception, resource routing, credential-file injection, and scoped vault lifecycle are wired | original `sbx v0.50.1` synthetic kit passes `kit validate --offline`; selector/credentials unit and race tests pass; no generic OAuth runtime parity; independent security review open |
+| API-OA-01 | `sandboxes-api`: versioned begin/status/cancel/logout/refresh metadata RPCs, typed machine errors and operation lifecycle; no token/verifier/code in RPC responses or logs. Contract/source-hash tests, compatibility migration and tagged dependency order. | partial | partial: device Login stream, credential-presence Status, blocking Login and Logout; refresh metadata absent | SDK bufconn + daemon fail-closed RPC tests; status exposes presence only, not validity |
 | L14-OA-03 | daemon OAuth provider adapters: trusted immutable issuer, authorization/token endpoints, client registration and scope mapping; native auth code + S256 PKCE where provider supports it, device grant only for providers that document it; defend mix-up and downgrade; no guest-provided endpoints or credentials. | partial | partial: PKCE plus bounded Docker device grant, built-in Docker public client, Hub PAT exchange; only trusted daemon config | synthetic local TLS flow; real provider E2E not run |
-| L14-OA-04 | Browser handoff and loopback: bind exclusive ephemeral IP loopback before opening browser; exact callback host/path/method, random state, one-shot code, timeout/cancellation, bounded requests, cleanup on every exit; manual URL fallback. | researched | partial: PKCE loopback + macOS browser and device verification URL; manual fallback absent | synthetic callback/device tests; browser not opened |
+| L14-OA-04 | Browser handoff and loopback: bind exclusive ephemeral IP loopback before opening browser; exact callback host/path/method, random state, one-shot code, timeout/cancellation, bounded requests, cleanup on every exit; manual URL fallback. | researched | partial: PKCE loopback + macOS browser; device login displays a copy/paste URL and verification code, while PKCE manual fallback remains absent | synthetic callback/device tests; browser not opened |
 | L14-OA-05 | Host vault: account/provider/scope namespace, OS keychain, token expiry metadata, rotation and deletion; no secret in SQLite, VM, argv, logs, artifacts or snapshots; fail closed on vault errors. Docker's documented headless Linux fallback is a parity requirement; reconcile any conflict with the host-broker/keychain rules in `AGENTS.md` through an explicit security decision before implementation. | Docker docs partial | partial: OAuth tokens, ownership fingerprint and PAT use native vault; opt-in macOS roundtrip | fake vault pass; earlier macOS synthetic keychain pass; Linux/Windows unverified |
-| L14-OA-06 | Token lifecycle: expiry-aware bounded refresh, per-credential single-flight, atomic refresh-token rotation, restart recovery, invalid_grant/revoked handling, no duplicate refresh or secret-bearing errors; distinguish provider revocation from local deletion. | partial | partial: refresh manager/coordinator primitives exist; account logout revokes first and retains retryable local state on provider failure; daemon restart recovery is absent | synthetic tests; process crash/invalid_grant and real revocation unknown |
-| L14-OA-07 | `sandboxes-gateway` + daemon broker: host-established VM identity, allowed service/domain/method/phase and org/local policy, sentinel injection, upstream TLS/DNS/redirect controls, prevent wrong-host/cross-sandbox leakage. Passthrough is separate explicit opt-in with a different guarantee. | partial | not wired | fake services + two owned VMs needed |
+| L14-OA-06 | Token lifecycle: expiry-aware bounded refresh, per-credential single-flight, atomic refresh-token rotation, restart recovery, invalid_grant/revoked handling, no duplicate refresh or secret-bearing errors; distinguish provider revocation from local deletion. | partial | partial: expiry-aware refresh persists rotated tokens and expiry; shared in-process coordinator serializes managers; invalid_grant deletes unusable local tokens while transient failures retain retryable state; account flow is not wired and crash-safe provider rotation is unresolved | synthetic expired/fresh token, rotation/reinit, invalid_grant and transient-failure tests; real provider and process-crash behavior unknown |
+| L14-OA-07 | `sandboxes-gateway` + daemon broker: host-established VM identity, allowed service/domain/method/phase and org/local policy, sentinel injection, upstream TLS/DNS/redirect controls, prevent wrong-host/cross-sandbox leakage. Passthrough is separate explicit opt-in with a different guarantee. | partial | Docker Hub pull/push now uses a sandbox-scoped TLS forward broker; general agent OAuth broker and live VM policy still open | synthetic pull/push contract and negative controls pass; owned VM and same-platform `sbx` comparison remain open |
 | L14-OA-08 | Agent adapters: Codex host-first login; Claude/other supported agents' guest initiation and callback relay where documented; support multiple sessions without exposing refresh/access tokens, explicitly track exceptions. | docs partial | absent | pinned agent contract fixtures needed |
-| L14-OA-09 | Docker Hub integration: use the authorized Docker account session for host template and scoped guest pulls/pushes with registry/network policy, without host Docker socket; map revocation and logout behavior. | docs/source partial | partial: generates/stores PAT for host-only and all-sandboxes scopes; pulls/pushes still disconnected | synthetic PAT flow only; guest broker E2E absent |
-| L14-OA-10 | Logout/revoke: inspect effective behavior safely; stop only owned affected sandboxes when required by accepted UX, close active streams where enforceable, erase exact owned vault entry, cancel refresh and audit without secrets; report partial cleanup. | help/source partial, runtime unknown | partial: CLI confirmation/--force stops local running sandboxes; deletes fingerprint-matched OAuth PAT and revokes refresh token | CLI fakes + synthetic revocation; no live `sbx` comparison |
-| L14-OA-11 | `sandboxes-go-sdk`: curated typed auth/status API, context deadlines/cancel, fake client and reconnect; no token return by default, no internal daemon imports. | planned | partial: typed blocking account Login/Logout; no status/refresh/watch | bufconn service tests; reconnect not applicable to current unary contract |
+| L14-OA-09 | Docker Hub integration: use the authorized Docker account session for host template and scoped guest pulls/pushes with registry/network policy, without host Docker socket; map revocation and logout behavior. | docs/source partial | partial: PAT host/all-sandboxes scopes; Docker Hub guest TLS broker implements scoped pull and push methods on the feature branch | synthetic PAT and registry pull/push contract controls pass; no owned VM private-image pull/push or same-platform `sbx` runtime comparison; PR review open |
+| L14-OA-10 | Logout/revoke: inspect effective behavior safely; stop only owned affected sandboxes when required by accepted UX, close active streams where enforceable, erase exact owned vault entry, cancel refresh and audit without secrets; report partial cleanup. | help/source partial, runtime unknown | partial: account logout asks confirmation/`--force`; service/OAuth/registry `secret rm` supports tested aliases, target metadata preflight, exact scope invalidation, confirmation and `--force`; no-name `secret rm` has an interactive selector; `--all` inventories supported Rheic credentials; custom-secret removal remains open | CLI fakes + synthetic route-revocation tests + non-mutating target-existence probes; no live credential removal/revocation comparison |
+| L14-OA-11 | `sandboxes-go-sdk`: curated typed auth/status API, context deadlines/cancel, fake client and reconnect; no token return by default, no internal daemon imports. | planned | partial: typed blocking Login/Logout, device handoff and credential-presence status; no refresh/watch | bufconn + stream cancellation/status tests; reconnect not applicable to current contract |
 | C09-OA-01 | Cloud auth/storage/token scope, billing/test tenant and cloud SDK: independent from local implementation; no claim based on local tests. | docs partial | absent | budgeted test tenant only |
 
 L14-OA-01 local step: `ksbx secret set/rm --registry` now accesses existing scoped registry entries; `ksbx login/logout` and help are separate account commands but return an explicit unimplemented error for actual use. No migration of keychain contents is needed. This does not implement general secret management or Docker's full removal semantics. CLI race, vet, strict lint and govulncheck pass (two module-only advisories); four selected race tests `/private/tmp/ksbx-evidence-pvslwhvi/cli-clone-grammar.txt` SHA-256 `eab6dc3f16e05a382cb22fbd5fa8369ac3482d0558fd3ee0b05b88dd77b977f4`. Fresh local `ksbx login --help` exits 0.
@@ -380,7 +415,7 @@ L14-OA-04 local step: an internal callback listener binds an ephemeral IPv4 loop
 
 L14-OA-03/04 additional local step: internal `Authorize` composes PKCE, loopback callback, code exchange and an injected host token sink. A synthetic local TLS provider verifies that the exchanged verifier matches the challenge; one fresh race test `/private/tmp/ksbx-evidence-pvslwhvi/oauth-flow.txt` SHA-256 `e78439e7fe490f4180fda3a8adb525240e3b38cfbbb9342bc205f9923812a02e`. Daemon race/vet/strict lint and govulncheck pass with two existing module-only advisories. The opener and sink are interfaces, not a real browser or keychain integration; issuer binding, registered provider, refresh lifecycle, cancellation of a blocked opener and API/CLI wiring remain unimplemented. This internal test does not establish Docker login or parity.
 
-L14-OA-05/06 local step: OAuth vault sink stores one record per host-selected provider and records expiry; token string formatting and vault errors are redacted. A single `TokenManager` serializes concurrent refreshes, stores rotated refresh tokens and fails closed when expiry is unknown; state-validated authorization denial terminates the callback. Four fresh race tests, including a synthetic TLS flow through a fake vault and 20 concurrent refresh callers, passed: `/private/tmp/ksbx-evidence-pvslwhvi/oauth-vault-refresh.txt` SHA-256 `a01f872ee1e130820a0ac022c72bf923e434346210e9ae3b9b2846b9a86eacb9`. Daemon race/vet/strict lint/govulncheck pass; two module-only advisories remain. Multiple manager instances/processes are not coordinated, logout can race refresh, crash-safe rotation and native keychain integration are unverified, and no user-facing OAuth or Docker account flow is enabled.
+L14-OA-05/06 local step: OAuth vault sink stores one record per host-selected provider and records expiry; token string formatting and vault errors are redacted. A single `TokenManager` serializes concurrent refreshes, stores rotated refresh tokens and fails closed when expiry is unknown; state-validated authorization denial terminates the callback. Four fresh race tests, including a synthetic TLS flow through a fake vault and 20 concurrent refresh callers, passed: `/private/tmp/ksbx-evidence-pvslwhvi/oauth-vault-refresh.txt` SHA-256 `a01f872ee1e130820a0ac022c72bf923e434346210e9ae3b9b2846b9a86eacb9`. Daemon race/vet/strict lint/govulncheck pass; two module-only advisories remain. Managers coordinate only when they share the injected coordinator; separate processes and crash-safe refresh-token rotation are not coordinated. The later native follow-up covers keychain roundtrip, but no user-facing OAuth or Docker account flow is enabled.
 
 L14-OA-03/06 follow-up: authorization and token endpoints are now bound to the transaction; managers sharing an explicitly injected bounded coordinator serialize refresh and local logout for the same provider. Seven fresh selected race tests passed, including two managers, concurrent refresh, logout during refresh, unbound endpoint, denial and fake-vault flow: `/private/tmp/ksbx-evidence-pvslwhvi/oauth-coordinated-refresh.txt` SHA-256 `72080aebd34196aef11f36293e6a9520537c28962bfadef10f2b855ae8f7e929`; refresh/logout race tests also passed 20 repetitions. Daemon race/vet/strict lint/govulncheck pass; the module-only advisories remain. Coordination requires all managers to share the same coordinator and does not protect separate processes; provider issuer binding, upstream revocation, keychain integration into a user-facing flow, actual browser, API/CLI, crash-safe refresh rotation and Docker provider registration remain open. No real account access or Docker OAuth parity is claimed.
 
@@ -388,11 +423,13 @@ L14-OA-05 native follow-up: OAuth vault sink can use the existing OS keychain ad
 
 L14-OA-04 browser/loopback follow-up: a macOS browser opener passes a validated HTTPS URL via osascript stdin, not process argv; other OSes explicitly report unsupported. The loopback binder falls back from IPv4 to IPv6, with failure-path selection verified by a test. Five selected race tests covering browser URL validation, fallback selection, endpoint binding and coordinated refresh/logout passed: `/private/tmp/ksbx-evidence-pvslwhvi/oauth-final-components.txt` SHA-256 `41c6e41553a8655e6cc2bc9098da0b0d69cd5a5b3422ff61048239ee6bcb88d9`. Daemon race/vet/strict lint/govulncheck pass, with two module-only advisories. Actual browser launch, IPv6 socket operation, provider-specific issuer trust and end-to-end CLI invocation remain unverified; opener is not connected to user commands.
 
-L14-OA-01/03/05/06/09/10/11 implementation step: added account Login/Logout RPCs, optional typed SDK account service without changing the root `Client` interface, and `ksbx login/logout` calls. The daemon supports trusted PKCE and Docker's Device Authorization Grant using the same embedded public client ID as Docker CLI and the installed `sbx`; it opens Docker's verified completion URL, handles rate limiting, and exchanges the access token for a Hub PAT. PAT creation requires HTTP 201 as in Docker CLI. The JWT username is used only as keychain metadata; the PAT endpoint remains the authorization check. OAuth tokens, PAT, and a non-authenticating PAT fingerprint stay in the native host vault. Login rejects existing OAuth or registry credentials before opening a browser or minting a PAT. Logout revokes the upstream refresh token before deleting local state; a failed revoke retains retryable credentials, while an unconfigured revoke endpoint is reported after local cleanup. Partial PAT storage failures preserve the refresh token/fingerprint for `ksbx logout`; if the provider creates a PAT but the local vault cannot store its fingerprint, remote PAT cleanup is not established. CLI logout confirms, and `--force` stops only running sandboxes listed by the connected local daemon before logout. Docker CLI source recheck at commit `8c8a77521af82b08bf3499cafb4c0e2e7b024936` confirms the client ID, device grant, Hub audience, PAT exchange endpoint and source logout help contract; exact references and file hashes are in `docs/REVERSE-ENGINEERING.md` §8. Synthetic service coverage includes device grant → PAT → both keychain scopes → no-overwrite/no-extra-PAT → failed-revoke retry → local cleanup → successful upstream revoke; API/SDK tests cover account RPC, and CLI tests cover confirmation/force stop. Fresh `go test -race -count=1 ./...` passed before this provider-default correction in API, SDK, CLI and daemon; rerun checks on the final tree. Docker docs also specify `--username/--password-stdin`; that noninteractive path remains open. Klorq does not need a separate Docker OAuth registration; cloud auth remains separate. Remaining gates: exact one-time-code/Enter/cancel UX, Docker PAT stdin, API status/cancel lifecycle, refresh manager restart recovery, `secret --oauth` provider adapters, platform vault/browser tests, actual provider comparison, and connected registry/guest broker. No full Docker Sandboxes parity claim.
+L14-OA-06 expiry/error follow-up, 2026-11-02: synthetic TLS provider tests prove a fresh token skips refresh, an actually expired token refreshes, rotated access/refresh tokens and expiry persist across `TokenManager` reconstruction, `invalid_grant` returns a typed sign-in-required error and removes only the locally unusable credential, while transient provider failure retains retryable local state. Provider response details are redacted. The daemon full suite passed under race, gofmt, vet, strict lint and govulncheck; raw output `/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-security-followup-final.log`, SHA-256 `8d9b33642e80a8ae0e6adc8eaf99acef1a72d75f2f92d1484c52d6133e96826d`. CI for daemon commit `367b0044c44ef3613724f53354c4e2d46997802a` passed run [41441148651](https://github.com/quoiner/sandboxes-daemon/actions/runs/41441148651). This is synthetic manager/vault evidence: no real provider flow, process crash during refresh-token rotation or user-facing account lifecycle is established.
+
+L14-OA-01/03/05/06/09/10/11 implementation step: added account Login/Logout RPCs, optional typed SDK account service without changing the root `Client` interface, and `ksbx login/logout` calls. The daemon supports trusted PKCE and Docker's Device Authorization Grant using the same embedded public client ID as Docker CLI and the installed `sbx`; it opens Docker's verified completion URL, handles rate limiting, and exchanges the access token for a Hub PAT. PAT creation requires HTTP 201 as in Docker CLI. The JWT username is used only as keychain metadata; the PAT endpoint remains the authorization check. OAuth tokens, PAT, and a non-authenticating PAT fingerprint stay in the native host vault. Login rejects existing OAuth or registry credentials before opening a browser or minting a PAT. Logout revokes the upstream refresh token before deleting local state; a failed revoke retains retryable credentials, while an unconfigured revoke endpoint is reported after local cleanup. Partial PAT storage failures preserve the refresh token/fingerprint for `ksbx logout`; if the provider creates a PAT but the local vault cannot store its fingerprint, remote PAT cleanup is not established. CLI logout confirms, and `--force` stops only running sandboxes listed by the connected local daemon before logout. Docker CLI source recheck at commit `8c8a77521af82b08bf3499cafb4c0e2e7b024936` confirms the client ID, device grant, Hub audience, PAT exchange endpoint and source logout help contract; exact references and file hashes are in `docs/REVERSE-ENGINEERING.md` §8. Synthetic service coverage includes device grant → PAT → both keychain scopes → no-overwrite/no-extra-PAT → failed-revoke retry → local cleanup → successful upstream revoke; API/SDK tests cover account RPC, and CLI tests cover confirmation/force stop. Fresh `go test -race -count=1 ./...` passed before this provider-default correction in API, SDK, CLI and daemon; rerun checks on the final tree. Docker docs also specify `--username/--password-stdin`; that noninteractive path remains open. Rheic does not need a separate Docker OAuth registration; cloud auth remains separate. Remaining gates: exact one-time-code/Enter/cancel UX, Docker PAT stdin, API status/cancel lifecycle, process-crash refresh-token rotation recovery, `secret --oauth` provider adapters, platform vault/browser tests, actual provider comparison, and connected registry/guest broker. No full Docker Sandboxes parity claim.
 
 **Execution order and acceptance.** (1) Reproduce original CLI help/errors and obtain version-bound, controlled provider behavior; record output/hash and all cleanup. (2) Design API and split login vs registry commands; implement fake-provider vertical slice from CLI through SDK/API/daemon. (3) Harden provider config, callback, issuer binding, TLS/redirects, keychain and refresh rotation; verify restart and concurrent cancellation. (4) Implement trusted VM-channel + policy broker before agent integration; reject cross-sandbox, mismatched host/port, DNS rebind, redirect, IPv6/QUIC/DoH and replay, each with a positive control. (5) Implement named provider adapters only after permitted registration and pinned behavior; integrate Docker Hub and guest Docker separately. (6) Run owned macOS live comparison, then platform-specific runners. A passing fake test is not OAuth parity; independent security review, contract/fuzz/race/fault checks, canary absence in guest/log/snapshot, actual browser completion and cleanup are release gates.
 
-Docker account OAuth correction and final local verification: the public client ID and device flow are built into Docker CLI and present in the installed `sbx` binary, so no Klorq registration is required. PAT endpoint now requires the observed HTTP 201 response; OAuth pending/denied fixtures use Auth0's observed 403. Final daemon `go test -race -count=1 ./...`, `go vet ./...`, strict golangci-lint and config verification pass. Race output: `/private/tmp/ksbx-oauth-round-20261030-r1/sandboxes-daemon-race-final4.txt`, SHA-256 `70667f61a350a799b0a55c12fe4a398ec820711d42ad0334e81d61a96a497eae`; lint output: `/private/tmp/ksbx-oauth-round-20261030-r1/daemon-lint-final4.txt`, SHA-256 `e92606b0bf483111dff0a120c315ea165821348f31365020e2468a0059095c47`. OAuth browser handoff opens automatically; it still lacks Docker's one-time code/Enter/cancel prompt. Private-image pulls remain disconnected from the guest broker.
+Docker account OAuth correction and final local verification: the public client ID and device flow are built into Docker CLI and present in the installed `sbx` binary, so no Rheic registration is required. PAT endpoint now requires the observed HTTP 201 response; OAuth pending/denied fixtures use Auth0's observed 403. Final daemon `go test -race -count=1 ./...`, `go vet ./...`, strict golangci-lint and config verification pass. Race output: `/private/tmp/ksbx-oauth-round-20261030-r1/sandboxes-daemon-race-final4.txt`, SHA-256 `70667f61a350a799b0a55c12fe4a398ec820711d42ad0334e81d61a96a497eae`; lint output: `/private/tmp/ksbx-oauth-round-20261030-r1/daemon-lint-final4.txt`, SHA-256 `e92606b0bf483111dff0a120c315ea165821348f31365020e2468a0059095c47`. OAuth browser handoff opens automatically; it still lacks Docker's one-time code/Enter/cancel prompt. Private-image pulls remain disconnected from the guest broker.
 
 **Comparison fixture.** Use unique owned sandbox names, temporary workspace/state and synthetic provider plus controlled TLS endpoints; normalise only random IDs, ports and time. Capture CLI exit/status and process lifecycle, not secrets, callback URLs, codes, tokens, personal IDs or browser history. Scenarios: no session, valid/expired/revoked session, cancellation, bad state/replay, duplicate response, port collision, untrusted CA, wrong issuer/token endpoint, denied consent, concurrent login/refresh/logout, daemon/gateway crash, network outage, vault failure, restart and isolated cleanup. Browser login with a real Docker/OpenAI account requires a dedicated test account and explicitly confirmed isolated keychain/state; `sbx logout` is not a safe diagnostic against the user's current session. Record unsupported/unknown scenarios instead of manufacturing parity.
 
@@ -408,7 +445,7 @@ M0 baseline частично закрыт: `sandboxes-runtime/build/manifest.yam
 
 ### 5.7 CLI contract: `ksbx`
 
-`ksbx` — единственный canonical user-facing prefix для команд Klorq (Klorq SandBoxes). В примерах и пользовательской документации Klorq команды всегда начинаются с `ksbx`; `sbx` пишется только для оригинального Docker Sandboxes CLI или в отдельно обозначенном разделе compatibility alias. Репозиторий остаётся `sandboxes-cli`.
+`ksbx` — единственный canonical user-facing prefix для команд Rheic (Rheic SandBoxes). В примерах и пользовательской документации Rheic команды всегда начинаются с `ksbx`; `sbx` пишется только для оригинального Docker Sandboxes CLI или в отдельно обозначенном разделе compatibility alias. Репозиторий остаётся `sandboxes-cli`.
 
 Основная грамматика:
 
@@ -433,7 +470,7 @@ ksbx exec [-it] <sandbox> -- <command>
 Compatibility:
 
 - `sbx` alias создаётся только если Docker `sbx` не найден и пользователь согласился; docs показывают его отдельно, не как основной путь.
-- Docker plugin, если нужен, называется `docker-klorq` и вызывается `docker klorq`; `docker sbx` не перехватываем.
+- Docker plugin, если нужен, называется `docker-rheic` и вызывается `docker rheic`; `docker sbx` не перехватываем.
 
 В M1 реализованы `create/ls/get/start/stop/rm/wait`; `run` реализован для shell (create/reuse + start + attach/detach), `exec` — non-interactive и interactive PTY. Agent images, kits/templates и дополнительные workspace остаются в M2/M6.
 
@@ -448,7 +485,7 @@ import (
     "context"
     "os"
 
-    "github.com/KLORQ/sandboxes-cli/internal/commands"
+    "github.com/quoiner/sandboxes-cli/internal/commands"
 )
 
 func main() {
@@ -466,7 +503,7 @@ func main() {
 
 ```proto
 syntax = "proto3";
-package klorq.v1;
+package rheic.v1;
 
 service SandboxService {
   rpc Create(CreateRequest) returns (Operation);
@@ -595,7 +632,7 @@ type Backend interface {
 }
 ```
 
-nerdbox adapter использует containerd Go client, отдельный namespace `klorq`, runtime `io.containerd.nerdbox.v1`, EROFS rootfs, virtiofs, vsock TTRPC, policy gateway; не shell-out на `ctr` в production.
+nerdbox adapter использует containerd Go client, отдельный namespace `rheic`, runtime `io.containerd.nerdbox.v1`, EROFS rootfs, virtiofs, vsock TTRPC, policy gateway; не shell-out на `ctr` в production.
 
 ### 6.6 Network policy compiler and dialer
 
@@ -657,6 +694,83 @@ type Gateway interface {
 
 Remote HTTP, local stdio, OCI host execution; static/dynamic; OAuth/DCR/custom headers; SSRF checks; server/tool/resource/prompt policy. Local stdio runs on host — документировать как trusted integration, не VM-isolated.
 
+Checkpoint 2026-11-07 (supersedes earlier checkpoints below): API PR
+[#16](https://github.com/rheic/sandboxes-api/pull/16) is at `c1d5a8c`; the
+corrected MCP policy contract passed all 10 CI jobs in run `42315885239`, and
+review remains pending. The previous head `b12e910` also passed all 10 CI
+jobs (run `42312624488`). Candidate API
+`v0.0.18` contains `MCPCall`, redacted listing, local stdio registration and
+removal, bounded payloads, and approval RPCs that accept only a one-use
+challenge ID; that ID is not proof of consent. SDK commit `7a340de` adds
+`Call/List/Register/Remove` and approval wrappers without a caller-supplied
+approval boolean. Daemon commits `839f10e`, `d6a56c3`, `e749d5d`, and `dde995c`
+implement registry and process lifecycle, bounded frames, and a trusted
+approval-provider interface. No production OS-backed provider is configured,
+so registration and calls fail closed. CLI commits `732455e`, `be06548`,
+`e2010d9`, and `5ac97d2` (based on CLI `origin/main` `749df78`) add
+`mcp ls/add/call/rm` through the existing command parser and completion tree; the
+terminal prompt is a preflight, not consent evidence. Workspace checks are
+green, but standalone downstream checks/CI wait for reviewed and tagged API
+`v0.0.18`, then SDK `v0.0.18`. No runtime parity is established.
+
+Docker `sbx v0.50.1` MCP help separately lists
+`add/auth/inspect/load/ls/rm/unload`; it has no `mcp call` command. The
+requested Rheic `mcp call` is therefore an explicit CLI extension backed by
+`MCPCall`, not a claimed command-line parity feature. API, SDK, daemon and CLI
+implementation slices now exist on local branches. Production execution
+remains unavailable until a trusted OS-backed provider is wired into the
+daemon; same-version MCP tool invocation and stdio lifecycle have not been
+runtime-probed.
+The proposed inventory omits the signed-in identity that Docker's v0.50.1
+help says it displays. Treat this parity/security difference as a release
+blocker until a safe display contract is decided and runtime behavior is
+compared.
+
+**P-13 environment lifecycle checkpoint — updated 2026-11-07.** CLI PR
+[#49](https://github.com/rheic/sandboxes-cli/pull/49) was rebased, merged as
+`cc74301b9fc00f3d0de652f2b1195615627df2dc`, and passed all 11 post-merge CI
+jobs in run `42377058033`. `env create/run/exec/rm` are implemented for the
+validated schema subset. `env run` checks name/agent/workspace and reuses an
+existing match without re-provisioning; `env exec` supports default
+current-directory config, optional `--`, and exec flags; `env rm` confirms
+interactively and supports explicit force. It leaves global credential
+bindings untouched. Standalone race/static/vulnerability checks and three
+30-second fuzz targets passed on macOS; raw logs and hashes are in
+`/tmp/rheic-env-lifecycle-20261107/`. Environment-scoped credentials,
+prune-bindings, full schema (kits/host-commands/MCP/cloud), state
+reconciliation, live VM and same-version runtime fixture remain open. No tag
+was created; this is not full P-13 or Docker runtime parity.
+
+**MCP dependency checkpoint — updated 2026-11-07.** Docker `sbx v0.50.1` exposes
+`mcp add/auth/inspect/load/ls/rm/unload`; it has no `mcp call`. Rheic has local
+API/SDK/daemon/CLI implementation commits, but only API PR #16 is pushed. The
+daemon process manager uses Unix process groups and Windows Job Objects; its
+trusted approval-provider interface has no production OS implementation and
+therefore denies execution by default. Host stdio servers have full host
+permissions and are not VM-isolated. No server was registered or invoked
+outside synthetic test fixtures. Hashes and scope are in
+`docs/REVERSE-ENGINEERING.md`; no same-version runtime comparison or parity
+claim has been made.
+
+MCP dependency order from the verified baseline:
+
+1. Obtain review for API PR #16, merge it, and publish `sandboxes-api v0.0.18`
+   only after release gates. CI is green, but review is absent; do not merge or
+   tag it yet.
+2. After the API tag exists, run standalone checks for SDK commit `7a340de`,
+   push and open the SDK PR, then merge/tag SDK `v0.0.18` only after green CI
+   and review.
+3. Implement a production OS-backed trusted approval provider. RPC booleans
+   and challenge IDs alone are forbidden as consent evidence; keep execution
+   fail-closed while no provider exists.
+4. After SDK `v0.0.18` is tagged, submit daemon and CLI branches in dependency
+   order. Include standalone checks, CI, review, and release notes before any
+   tags. Docker remote/OCI, auth, inspect, load/unload, gateway integration,
+   OAuth and identity display remain separate parity work.
+5. Run positive/negative MCP contract fixtures, cleanup/fault cases, supported
+   OS process-tree runtime tests, same-version baseline comparison, and
+   independent security review before marking P-39 or any M7 gate complete.
+
 ### 6.9 Cloud client
 
 ```go
@@ -688,7 +802,7 @@ CI: `gofmt -l`, `go vet`, `golangci-lint config verify`, strict `golangci-lint r
 
 ## 7. Полный функциональный backlog
 
-Ниже — закрытая матрица; каждая строка обязана получить implementation/validation evidence. `status` — текущее состояние Klorq, не Docker.
+Ниже — закрытая матрица; каждая строка обязана получить implementation/validation evidence. `status` — текущее состояние Rheic, не Docker.
 
 ### 7.1 Local L01–L23
 
@@ -807,8 +921,8 @@ CI: `gofmt -l`, `go vet`, `golangci-lint config verify`, strict `golangci-lint r
 ## 12. Definition of Done
 
 - [ ] Все L01–L23, C01–C12, GOV/AUD/CLD/API/AG/KIT IDs имеют implementation и validation status.
-- [ ] Docker baseline и Klorq проходят общий contract corpus на macOS ARM64 и Linux; Windows — отдельно.
-- [ ] Klorq nested Docker: load/pull/run/build/compose, no host socket, store persistence.
+- [ ] Docker baseline и Rheic проходят общий contract corpus на macOS ARM64 и Linux; Windows — отдельно.
+- [ ] Rheic nested Docker: load/pull/run/build/compose, no host socket, store persistence.
 - [ ] Credential canary не попадает в VM/log/snapshot; OAuth fake provider; revoke.
 - [ ] MCP policy/revoke/host stdio; clone; v1/v2/v3 kits; sbxenv TCK.
 - [ ] Network positive controls для TCP/UDP/DNS/HTTP/HTTPS/IPv6; no tested bypass; independent review.
@@ -821,7 +935,7 @@ CI: `gofmt -l`, `go vet`, `golangci-lint config verify`, strict `golangci-lint r
 До M0/M2 оценка недостоверна. Ориентир после spike: M0–M1 3–4 недели, M2–M3 4–6, M4–M5 4–6, M6 3–4, M7 3–5, M8 5–8, M9 3–5. Это не обязательство; внешние runner/tenant/audit зависят от доступных сред.
 
 
-L14-OA-01 headless login step: added Docker's documented `ksbx login --username USER --password-stdin` path. CLI bounds input to 2048 bytes, accepts one line, clears the full input buffer and does not print credentials. An optional SDK capability and `LoginWithPAT` RPC pass bytes to the daemon; daemon validates against the fixed HTTPS Docker Hub `/v2/auth/token` endpoint using a direct TLS transport with redirects disabled, discards the short-lived bearer, refuses existing account/registry credentials, and stores PAT only in registry keychain scopes plus a non-authenticating ownership fingerprint. Synthetic transport tests cover request binding, rejected credentials, malformed responses, both scopes, no-overwrite and CLI stdin parsing. Focused race tests passed in API/SDK/CLI/daemon using temporary compatibility dependency versions because API `v0.0.3` and SDK `v0.0.4` tags are not yet published; all `go.mod` files were restored afterward. Raw race outputs: API `api-race-final.txt` SHA-256 `193ee83beb655119951de29fe15100daa497d0f9ec4796ed886064e172788b52`; SDK `sdk-race-final.txt` `91d8eed41a6a8d6d522227e994393ddf658687e40d68f95758300eb556dcd8a6`; CLI `cli-race-final.txt` `d98c31fb2583b9f38f498092bcd1b885084c78ed136b4f38f801c1985eacf608`; daemon `daemon-race-final.txt` `2126d5b690566b8d45d3c2b6bdf97403da2402647256b718241fe723854982e7` under `/private/tmp/ksbx-pat-auth-check/`. No real Docker credentials or provider account used. Remaining: one-time-code/Enter UX, API status/cancel lifecycle, refresh manager restart recovery, `secret --oauth` adapters, platform vault/browser tests, actual provider comparison, and guest broker integration. All four affected module race suites, `go vet`, and strict `golangci-lint` passed. `govulncheck` remains red on the installed Go 1.27.0 toolchain: standard-library findings are fixed upstream in Go 1.27.2/1.27.3; it also reports imported-package/module advisories without reachable code paths. CI toolchain/build-image pin must be advanced to a patched Go 1.27 release before the vulnerability gate can pass.
+L14-OA-01 headless login step: added Docker's documented `ksbx login --username USER --password-stdin` path. CLI bounds input to 2048 bytes, accepts one line, clears the full input buffer and does not print credentials. An optional SDK capability and `LoginWithPAT` RPC pass bytes to the daemon; daemon validates against the fixed HTTPS Docker Hub `/v2/auth/token` endpoint using a direct TLS transport with redirects disabled, discards the short-lived bearer, refuses existing account/registry credentials, and stores PAT only in registry keychain scopes plus a non-authenticating ownership fingerprint. Synthetic transport tests cover request binding, rejected credentials, malformed responses, both scopes, no-overwrite and CLI stdin parsing. Focused race tests passed in API/SDK/CLI/daemon using temporary compatibility dependency versions because API `v0.0.3` and SDK `v0.0.4` tags are not yet published; all `go.mod` files were restored afterward. Raw race outputs: API `api-race-final.txt` SHA-256 `193ee83beb655119951de29fe15100daa497d0f9ec4796ed886064e172788b52`; SDK `sdk-race-final.txt` `91d8eed41a6a8d6d522227e994393ddf658687e40d68f95758300eb556dcd8a6`; CLI `cli-race-final.txt` `d98c31fb2583b9f38f498092bcd1b885084c78ed136b4f38f801c1985eacf608`; daemon `daemon-race-final.txt` `2126d5b690566b8d45d3c2b6bdf97403da2402647256b718241fe723854982e7` under `/private/tmp/ksbx-pat-auth-check/`. No real Docker credentials or provider account used. Remaining: one-time-code/Enter UX, API status/cancel lifecycle, process-crash refresh-token rotation recovery, `secret --oauth` adapters, platform vault/browser tests, actual provider comparison, and guest broker integration. All four affected module race suites, `go vet`, and strict `golangci-lint` passed. `govulncheck` remains red on the installed Go 1.27.0 toolchain: standard-library findings are fixed upstream in Go 1.27.2/1.27.3; it also reports imported-package/module advisories without reachable code paths. CI toolchain/build-image pin must be advanced to a patched Go 1.27 release before the vulnerability gate can pass.
 
 
 **Первая стадия: local Docker Sandboxes clone.** Приёмка: `ksbx login` авторизует Docker account через браузер Docker; `ksbx run [agent] [path]` создаёт или повторно использует sandbox, подключает workspace и интерактивно запускает агента; отдельный Docker daemon внутри microVM выполняет pull/run/build без host Docker socket; sandbox сохраняется между остановками. Авторизация model provider выполняется отдельно согласно выбранному агенту. Существующие реализации login и гостевого Docker частичны: обязательны живой изолированный provider E2E, агент/attach и исправление guest cgroup/unshare, registry broker и network policy до заявления о готовности стадии. Baseline: https://docs.docker.com/ai/sandboxes/get-started/ и https://docs.docker.com/ai/sandboxes/usage/.
@@ -834,11 +948,11 @@ L14-OA-01 headless login step: added Docker's documented `ksbx login --username 
 
 **L-exec comparison, 2026-10-30:** macOS arm64, установленный `sbx v0.50.1 ddb0268d7124b9cf98955d0b08ffd71a0dfcebe4`, binary SHA-256 `a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`. Для уникального заведомо отсутствующего имени `sbx exec <name> true` вернул 125 и `sandbox ... not found`; свежесобранный `ksbx` вернул 2 и `unknown command: exec`. Raw baseline `/private/tmp/ksbx-sbx-exec-missing.txt`, SHA-256 `284a103a5ccde305a4a737b49b934fb959d766d8ad5ef2849bb4981c06a6871b`. Исследование: observed; implementation: absent на уровне CLI; validation: fail для этого fixture. Реальная VM не создавалась; поведение активной сессии при stop/rm и тестирование Docker остаются неизвестными для данного запуска и требуют отдельного VM-теста.
 
-**Local Mac execution authorized, 2026-10-30:** пользователь разрешил запуск VM на своём Mac с изолированными временными каталогами; правило integration tests в AGENTS.md обновлено. `sbx create --no-progress --cpus 2 --memory 2g --pull missing shell` с уникальным собственным именем не завершился за 150 секунд; причина неизвестна, реальный guest exec и Docker info не выполнены. Проверка по собственному имени до и после теста, включая `sbx ls`, подтвердила отсутствие sandbox; попытка cleanup вернула not found. Sanitized raw `/private/tmp/klorq-probe-7b32067a570158be.log`, SHA-256 `4f684b4c9b8dca3b6d4cbaec8085e5724af16fd590c60451cd8f3bd6d3f607bf`. Свежие ksbx и daemon отдельно запускались в временном state-only режиме: `run` и `exec` отсутствуют, оба exit 2; собственный daemon завершён, сокет удалён. Это не проверка Klorq VM. Для неё требуется настроить собственные containerd socket и nerdbox bundle; host Docker socket не используется.
+**Local Mac execution authorized, 2026-10-30:** пользователь разрешил запуск VM на своём Mac с изолированными временными каталогами; правило integration tests в AGENTS.md обновлено. `sbx create --no-progress --cpus 2 --memory 2g --pull missing shell` с уникальным собственным именем не завершился за 150 секунд; причина неизвестна, реальный guest exec и Docker info не выполнены. Проверка по собственному имени до и после теста, включая `sbx ls`, подтвердила отсутствие sandbox; попытка cleanup вернула not found. Sanitized raw `/private/tmp/klorq-probe-7b32067a570158be.log`, SHA-256 `4f684b4c9b8dca3b6d4cbaec8085e5724af16fd590c60451cd8f3bd6d3f607bf`. Свежие ksbx и daemon отдельно запускались в временном state-only режиме: `run` и `exec` отсутствуют, оба exit 2; собственный daemon завершён, сокет удалён. Это не проверка Rheic VM. Для неё требуется настроить собственные containerd socket и nerdbox bundle; host Docker socket не используется.
 
-**Local Mac baseline recheck, 2026-10-30:** по просьбе пользователя повторили создание оригинального `sbx v0.50.1` с более длительным ожиданием: уникальный собственный mountless `shell` sandbox создан успешно после скачивания `docker/sandbox-templates:shell-docker` (2 CPU, 2 GiB). Guest shell сохранил exit 7; `docker info` подтвердил Docker Engine 29.9.2; `docker run --rm hello-world` успешно скачал arm64 image и выполнил контейнер; после `sbx stop` команда `sbx exec` автоматически запустила sandbox и завершилась успешно. Удалён только созданный экспериментом sandbox; повторный exec вернул not found. Raw `/private/tmp/klorq-probe-e7c68ef138ad5b1c.log`, SHA-256 `5d7e8f518aafc416249102e6940697430d3dda5126dff908a47afd4084896517`. Это baseline оригинала, не свидетельство работоспособности Klorq VM и не подтверждение авторизации приватных registry.
+**Local Mac baseline recheck, 2026-10-30:** по просьбе пользователя повторили создание оригинального `sbx v0.50.1` с более длительным ожиданием: уникальный собственный mountless `shell` sandbox создан успешно после скачивания `docker/sandbox-templates:shell-docker` (2 CPU, 2 GiB). Guest shell сохранил exit 7; `docker info` подтвердил Docker Engine 29.9.2; `docker run --rm hello-world` успешно скачал arm64 image и выполнил контейнер; после `sbx stop` команда `sbx exec` автоматически запустила sandbox и завершилась успешно. Удалён только созданный экспериментом sandbox; повторный exec вернул not found. Raw `/private/tmp/klorq-probe-e7c68ef138ad5b1c.log`, SHA-256 `5d7e8f518aafc416249102e6940697430d3dda5126dff908a47afd4084896517`. Это baseline оригинала, не свидетельство работоспособности Rheic VM и не подтверждение авторизации приватных registry.
 
-**Local Klorq VM probe, 2026-10-30:** собраны shim и vminitd из чистого зафиксированного nerdbox `28c86e8e16c62a08079531ebe99e24a7bdad3d62`; kernel и другие компоненты rootfs взяты из существующего локального bundle, поэтому полная воспроизводимая сборка ещё не доказана. Отдельный временный containerd и текущие ksbx/daemon успешно создали mountless Alpine VM; `ctr tasks exec` внутри неё вернул 7, `ksbx stop`/`start` прошли, повторный guest exec вернул 0. Тестовые container/task и процессы удалены; временное runtime state очищено. Raw `/private/tmp/ksbx-vm-build.nF07oa/runtime-lifecycle.log`, SHA-256 `479ba60ede7cbfc2b31203c5fa4dd6940a4b2e936940ddb464eda68f5e18e6e4`. Первая попытка boot выявила несовместимость macOS `mkfs.erofs` default 16 KiB с guest kernel; явный `-b4096` исправил временный image, рецепт добавлен в runtime build README. Изолированная проба с `ksbx exec` вернула 2, поскольку CLI-команды нет. Live test не проверяет network policy, агент, guest Docker или registry broker; после неуспешного runtime create обнаружен оставшийся container, удалённый по точному собственному ID в ходе cleanup — автоматический безопасный rollback остаётся открытым.
+**Local Rheic VM probe, 2026-10-30:** собраны shim и vminitd из чистого зафиксированного nerdbox `28c86e8e16c62a08079531ebe99e24a7bdad3d62`; kernel и другие компоненты rootfs взяты из существующего локального bundle, поэтому полная воспроизводимая сборка ещё не доказана. Отдельный временный containerd и текущие ksbx/daemon успешно создали mountless Alpine VM; `ctr tasks exec` внутри неё вернул 7, `ksbx stop`/`start` прошли, повторный guest exec вернул 0. Тестовые container/task и процессы удалены; временное runtime state очищено. Raw `/private/tmp/ksbx-vm-build.nF07oa/runtime-lifecycle.log`, SHA-256 `479ba60ede7cbfc2b31203c5fa4dd6940a4b2e936940ddb464eda68f5e18e6e4`. Первая попытка boot выявила несовместимость macOS `mkfs.erofs` default 16 KiB с guest kernel; явный `-b4096` исправил временный image, рецепт добавлен в runtime build README. Изолированная проба с `ksbx exec` вернула 2, поскольку CLI-команды нет. Live test не проверяет network policy, агент, guest Docker или registry broker; после неуспешного runtime create обнаружен оставшийся container, удалённый по точному собственному ID в ходе cleanup — автоматический безопасный rollback остаётся открытым.
 
 **Live runtime Executor, 2026-10-30:** добавлен opt-in `TestLiveExec`, требующий явно указанную уже созданную собственную VM. В отдельном временном containerd на macOS ARM64 тест непосредственно вызвал `ctr.Backend.Exec`, проверил отдельные stdout/stderr и код 7; `go test -race -count=1 -run ^TestLiveExec$ -v ./ctr` прошёл, одна выбранная проверка. Временные task/container/containerd удалены и отсутствие проверено. Raw `/private/tmp/ksbx-exec-live.kLJoCb/evidence.log`, SHA-256 `ff9bf05174c725768fabce97b863addd2d5b82770d766c7afca0172de7fcda98`. Полный runtime race, vet, strict lint и govulncheck также прошли; их стандартный запуск пропускает opt-in live test. CLI/API/SDK, интерактивный ввод/TTY, Docker в guest и безопасный ownership-aware rollback по-прежнему не реализованы. Существование контейнера по одному имени не доказывает владение: конкурентное создание/замена между проверкой и удалением запрещает безусловный rollback.
 
@@ -867,7 +981,7 @@ L14-OA-10 logout follow-up: if the registry credential store is unavailable, Doc
 
 **Run and interactive exec end-to-end, 2026-10-31:** `ksbx run` is now implemented for the shell agent: it creates a sandbox (or reuses `--name`), starts a stopped sandbox, attaches through the interactive exec session, and prints only the sandbox ID for `--detach`. The workspace defaults to the current directory; one explicit PATH is supported, and a reused sandbox whose stored workspace differs from an explicitly requested path is rejected rather than silently mounted differently. `--image` overrides the new-sandbox image. Agent images (`claude`, `codex`, …), kits/templates, additional/read-only workspaces, the Docker reuse prompt and `--rm` are still absent and are rejected or omitted explicitly. Auto-generated names use `<agent>-<8 hex>`; the original `sbx` prints a UUID and a different progress format, so output parity is not claimed. The command is documented in `sandboxes-cli` and routed through the public SDK only.
 
-Interactive exec is wired from the additive `ExecSession` RPC through daemon service/runtime native containerd executor to typed SDK `Sessions` and CLI `exec -i/-t/-it`. Live macOS ARM64 evidence on an owned Alpine VM: `exec -t` reported a TTY (`stdin-tty`); `exec -it` started at 25×90, propagated a SIGWINCH resize to 41×101, read `hello-tty`, and returned guest output; `run --detach`/`run --name` reused the sandbox, and a PTY `run --name` attach printed `run-attach-ok` at 30×100 and exited 0. Cleanup removed only the owned sandbox and verified resources were gone; this final run used the rebuilt final source; the runtime shim/kernel/EROFS were reused from the existing local patched bundle rather than a clean-room build, and no network policy, registry auth or guest Docker was exercised. Raw log: `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-final-e2e.log` SHA-256 `8e052a34459c0d277b50648f3a1b75a2c7e8b1c8dbb42464c30c7af04030959c` (script `ksbx-final-e2e.py` SHA-256 `f71446f1c1c57d575b8b7f5bf2dac4b7cc940e82890480388abb78c21662b648`). An earlier pass on the immediately preceding build is `ksbx-run-e2e.log` SHA-256 `bb45f111dc58ee704c14461d4db0e00c73cdef7dbcbcb0ac98f386b74f493387`; the `ksbx-run-e2e-first.log` SHA-256 `ba863978121b07eb36e09f541d2af76a597939802c7c2fcd1c081bf5e8762cc0` additionally records a harness-induced PTY timeout (an unscripted guest `read`, not a product assertion). A controlled original `sbx v0.50.1` (binary SHA-256 `a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`) comparison created its own uniquely named shell sandbox: `exec -t` was `stdin-tty`, `exec -it` matched the 25×90 → 41×101 resize and `hello-tty` input, and `sbx run --name NAME -- -c 'printf reattach-ok'` reattached and printed `reattach-ok` (with its own terminal-title escapes). In this non-TTY probe `sbx run --name NAME` without `--detach` failed with `inspect exec: context deadline exceeded`; Klorq closes stdin and exits instead, an observed difference rather than a parity claim. Raw: `sbx-compare.log` SHA-256 `00d1ea227533d28192f8a05d35931e29ffc536914046dc3a25d1783b543e5d57`; the owned sandbox was removed and `sbx ls` confirmed only the pre-existing unrelated sandbox remained.
+Interactive exec is wired from the additive `ExecSession` RPC through daemon service/runtime native containerd executor to typed SDK `Sessions` and CLI `exec -i/-t/-it`. Live macOS ARM64 evidence on an owned Alpine VM: `exec -t` reported a TTY (`stdin-tty`); `exec -it` started at 25×90, propagated a SIGWINCH resize to 41×101, read `hello-tty`, and returned guest output; `run --detach`/`run --name` reused the sandbox, and a PTY `run --name` attach printed `run-attach-ok` at 30×100 and exited 0. Cleanup removed only the owned sandbox and verified resources were gone; this final run used the rebuilt final source; the runtime shim/kernel/EROFS were reused from the existing local patched bundle rather than a clean-room build, and no network policy, registry auth or guest Docker was exercised. Raw log: `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-final-e2e.log` SHA-256 `8e052a34459c0d277b50648f3a1b75a2c7e8b1c8dbb42464c30c7af04030959c` (script `ksbx-final-e2e.py` SHA-256 `f71446f1c1c57d575b8b7f5bf2dac4b7cc940e82890480388abb78c21662b648`). An earlier pass on the immediately preceding build is `ksbx-run-e2e.log` SHA-256 `bb45f111dc58ee704c14461d4db0e00c73cdef7dbcbcb0ac98f386b74f493387`; the `ksbx-run-e2e-first.log` SHA-256 `ba863978121b07eb36e09f541d2af76a597939802c7c2fcd1c081bf5e8762cc0` additionally records a harness-induced PTY timeout (an unscripted guest `read`, not a product assertion). A controlled original `sbx v0.50.1` (binary SHA-256 `a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`) comparison created its own uniquely named shell sandbox: `exec -t` was `stdin-tty`, `exec -it` matched the 25×90 → 41×101 resize and `hello-tty` input, and `sbx run --name NAME -- -c 'printf reattach-ok'` reattached and printed `reattach-ok` (with its own terminal-title escapes). In this non-TTY probe `sbx run --name NAME` without `--detach` failed with `inspect exec: context deadline exceeded`; Rheic closes stdin and exits instead, an observed difference rather than a parity claim. Raw: `sbx-compare.log` SHA-256 `00d1ea227533d28192f8a05d35931e29ffc536914046dc3a25d1783b543e5d57`; the owned sandbox was removed and `sbx ls` confirmed only the pre-existing unrelated sandbox remained.
 
 Fresh selected race tests: CLI 11 tests (`cli-selected.txt` SHA-256 `0b0c921918c62775e04ffc0903761ed9871c8a5714bb89418b7a011b275a9abe`), SDK 3 (`sdk-selected.txt` `df499bd94518494d24f25185a32c84cabe0968d6586aef4febdbd8701db4a60a`), daemon 2 top-level (11 including subtests, `daemon-selected.txt` `64165eb8798afc78cc8b921497f539996eb7f66da7573822f4a8bc2fc8b3810c`), runtime 7 (`runtime-selected.txt` `07bda6d4c604503749e12400fb9fb6eb51b5e0cb454d2f6f874504ef0c52e8bb`). Full `go test -race -count=1 ./...` passed for all eight modules; CLI and SDK `go vet` and strict `golangci-lint` reported 0 issues. `ksbx` binary (final source) SHA-256 `b840b9c997636b062ed6355dedf400dc3c38b561cddb2f38a6830e89edb82477`, daemon SHA-256 `7f27880276b5f9e676df203c33945c9abc4d78ea852dda96dc3fdbc3f1231b92`; Go 1.27.3, containerd 2.4.2, nerdbox shim `8f4013541ebf8d9b1eabf037f1878786868aadc9463b64dfd53da0c2630dcd01`, kernel `1c7099d62034c59fbc037aa57f66f4e24c406c65da946bfa5894bb471953f243`, EROFS `4cf6b84bbc8d0635a24a354942c36e3711226ad588675b5772a279c670a37a8f`. These checks used local workspace checkouts with temporary versioned replacements because API `v0.0.3` and SDK `v0.0.4` tags are still unpublished; module manifests were not modified. Remaining gaps: agent images and registry auth for them, `ksbx run` prompt/reuse parity, `--rm`, extra/RO workspaces, kit/template, env/user/signal and 127 semantics, crash/signal terminal restore, and guest Docker. No full Docker Sandboxes parity claim.
 
@@ -891,7 +1005,7 @@ Fresh selected race tests: CLI 27 (`cli-lifecycle-selected.txt` SHA-256 `51b7ff8
 
 **`ksbx cp` files/directories, 2026-10-31:** added a host↔sandbox copy command using the existing interactive exec transport, with no new RPC. Exactly one side is `SANDBOX:PATH` (absolute guest path); sessions are non-TTY. Host→guest builds a USTAR stream (GNU atime/ctime fields are misread by the pinned Alpine BusyBox tar as a path prefix) and extracts it in the sandbox under the target parent; guest→host runs guest `tar -cf -` and parses the stream on the host. Host extraction uses `os.Root` and rejects absolute/`..` paths, symlinks, hard links and special entries; it bounds the archive to 100000 entries and 4 GiB, sanitizes modes, replaces existing targets only after a safe unlink, and treats an existing host directory as a container. Host source symlinks/special files are rejected; `--follow-link` is not implemented.
 
-Live macOS ARM64 E2E with owned sandboxes: host file → guest read `hello-cp`; host directory tree → guest read `nested-cp`; guest file → host exact path; guest directory → existing host directory; file → existing host directory. All cp calls exited 0, the sandbox was removed, and two additional owned sandboxes were removed by `rm --all --force`; no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-cp-final.log` SHA-256 `a44f1f0e5e965d54d8e835629d18e30c31e7ec19ee418a4316f15794a8560984` (script `ksbx-cp-final.py` SHA-256 `75febe28c4561c799190f7de2631ffa79d8b8ab09bf982cd670de9e057aa1716`). Read-only original `sbx cp --help` baseline confirms `SRC DST`, one `SANDBOX:PATH`, directory-into-existing-directory semantics and `-L/--follow-link`; captured in `sbx-cp-help.log` SHA-256 `3b04521c61038b7239f39f7ec634109595043bbcaac63e3c432ebcf3f87fa2a1`. Klorq now detects an existing guest directory and places the source inside it, and supports top-level `-L/--follow-link` in both directions; nested followed links and the Docker workspace-symlink boundary are still absent, as are ownership/xattrs/sparse files.
+Live macOS ARM64 E2E with owned sandboxes: host file → guest read `hello-cp`; host directory tree → guest read `nested-cp`; guest file → host exact path; guest directory → existing host directory; file → existing host directory. All cp calls exited 0, the sandbox was removed, and two additional owned sandboxes were removed by `rm --all --force`; no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-cp-final.log` SHA-256 `a44f1f0e5e965d54d8e835629d18e30c31e7ec19ee418a4316f15794a8560984` (script `ksbx-cp-final.py` SHA-256 `75febe28c4561c799190f7de2631ffa79d8b8ab09bf982cd670de9e057aa1716`). Read-only original `sbx cp --help` baseline confirms `SRC DST`, one `SANDBOX:PATH`, directory-into-existing-directory semantics and `-L/--follow-link`; captured in `sbx-cp-help.log` SHA-256 `3b04521c61038b7239f39f7ec634109595043bbcaac63e3c432ebcf3f87fa2a1`. Rheic now detects an existing guest directory and places the source inside it, and supports top-level `-L/--follow-link` in both directions; nested followed links and the Docker workspace-symlink boundary are still absent, as are ownership/xattrs/sparse files.
 
 Fresh selected race tests: 8 cp-helper tests (`cli-cp-selected.txt` SHA-256 `52d682b9d8ec9b0e30afe38da221608502a788e5e065b2499f3f531fa0d37293`). Final `ksbx` binary SHA-256 `502b03c518614210520d8722a75cd1ae8b4c7cc54ac714e035a1fe523a1b3bab`, daemon `62882a1adb46749b3521ac79cf6fe150caf3ca322574193c70c8d7f0bfea21e3`; the daemon binary hash changed from the previous run only because it was rebuilt from the same source. The copy path was tested with the existing local patched runtime bundle; no network policy or guest Docker was exercised. Remaining cp gaps: `--follow-link`, exact Docker destination/workspace boundary parity, guest-to-guest, ownership/xattrs/sparse files, and platform-specific path rules. No full Docker Sandboxes parity claim.
 
@@ -911,7 +1025,7 @@ Live macOS ARM64 E2E: created an owned sandbox with a RW and a RO workspace; `ge
 
 **TCP port publishing and listing, 2026-10-31:** the local API now has `Port{host, guest, protocol}`, `CreateRequest.ports` and `Sandbox.ports`; SQLite persists a migrated `ports` JSON column. The service accepts up to 32 unique host ports with non-zero host/guest and only `tcp`, passes them through `runtime.Config`/`Handle`, and the gateway adapter renders them as gvproxy `forwards`. Ports are reapplied on `Start` and on exec auto-start. CLI `create`/`run` accept repeated `--publish HOST:GUEST[/tcp]`; `ksbx ports SANDBOX` lists table/json/yaml; `ls`/`get` include ports. API source SHA-256 is `073217a8024463135b38052e64c2503e0e37a4b16fc23ee8abc368eacbe04b1e`.
 
-Live macOS ARM64 E2E with the patched gvproxy, real owned VM and two owned ports: created a sandbox with `--publish 18080:8080`; `ports` showed `18080 8080 tcp` and JSON matched; a guest one-shot `nc` server was reachable from the host at `127.0.0.1:18080` returning `port-ok`; after `stop`/`start` the same forward worked again; sandbox removed and no containerd/daemon/shim/gvproxy processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-ports-final.log` SHA-256 `1274c507d2943974e1b3cf4369dd074dc0d0bb700322372b1f8b3b77a1647d6a` (script `ksbx-ports-final.py` SHA-256 `c58f217fd2152ae6d643e2f36b628708a4512e25e9606684fe3dfa8775e27c91`). Read-only `sbx ports --help` baseline documents dynamic publish/unpublish, ephemeral host ports, tcp/udp/tcp4/tcp6/udp4/udp6 and IPv4/IPv6 loopback; captured in `sbx-ports-help.log` SHA-256 `7034ad2953713787e75a344275646cdd04df88208f7abe523372e5c4f8f673d8`. Klorq implements only create-time TCP `HOST:GUEST`, explicit host port and list; dynamic `ports --publish/--unpublish`, UDP, IPv6, ephemeral/public bindings and revoke are absent.
+Live macOS ARM64 E2E with the patched gvproxy, real owned VM and two owned ports: created a sandbox with `--publish 18080:8080`; `ports` showed `18080 8080 tcp` and JSON matched; a guest one-shot `nc` server was reachable from the host at `127.0.0.1:18080` returning `port-ok`; after `stop`/`start` the same forward worked again; sandbox removed and no containerd/daemon/shim/gvproxy processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-ports-final.log` SHA-256 `1274c507d2943974e1b3cf4369dd074dc0d0bb700322372b1f8b3b77a1647d6a` (script `ksbx-ports-final.py` SHA-256 `c58f217fd2152ae6d643e2f36b628708a4512e25e9606684fe3dfa8775e27c91`). Read-only `sbx ports --help` baseline documents dynamic publish/unpublish, ephemeral host ports, tcp/udp/tcp4/tcp6/udp4/udp6 and IPv4/IPv6 loopback; captured in `sbx-ports-help.log` SHA-256 `7034ad2953713787e75a344275646cdd04df88208f7abe523372e5c4f8f673d8`. Rheic implements only create-time TCP `HOST:GUEST`, explicit host port and list; dynamic `ports --publish/--unpublish`, UDP, IPv6, ephemeral/public bindings and revoke are absent.
 
 Selected race tests: CLI 5 (`cli-ports-selected.txt` SHA-256 `d9237c5c3fe5e9a2a444eb2ee2c0cb4736843e83f0220588d7a6c678afc04aef`), daemon service/network/store 5 top-level (`daemon-ports-selected.txt` `343a4231eca040992eac4e6ffc8747169f29a81445bdc3e580da4b68977fca6f`), runtime 1 (`runtime-ports-selected.txt` `7f27bd893c8916e6ec28abd47c8bd7b570701aa330062201a1fa1df2c203d15e`), SDK 1 (`sdk-ports-selected.txt` `c252ed8e0d58802ba1619e36c52fe5d054f30e983effd8fa57d2b41b1afb961f`). E2E binaries were `ksbx` `c18237d0b064d5b60ef2ef4fc04fc57e0a7c435765f0b4255939a225853ae63c` and daemon `d999066d4d9d548ba0a77120f46961c24107e4c2e367ab9162a57117bfc30d5c`; lint-only refactors rebuilt the current binaries as `ksbx` `fa0c6071d34f08b02de8a580be323acc77e95ca9d9877dad9e55ebf0a1f074f0` and daemon `3118243348bbd24fc5695890772cf46f2d4d2c64ea744f34f286ac31277d277b`. Remaining: dynamic publish/unpublish, UDP/IPv6/public/ephemeral host bindings, conflict detection beyond duplicate create-time host ports, revocation, agents/kits/templates, exact Docker JSON, user names, signals/127, guest Docker and registry/network policy. No full Docker Sandboxes parity claim.
 
@@ -919,7 +1033,7 @@ Selected race tests: CLI 5 (`cli-ports-selected.txt` SHA-256 `d9237c5c3fe5e9a2a4
 
 **Create-time IPv4 egress policy, 2026-10-31:** the API now carries `NetworkRule{protocol, cidr, port}` allow/deny lists on `CreateRequest` and `Sandbox`; SQLite persists migrated `allow_rules`/`deny_rules` JSON; the service validates at most 64 IPv4 CIDR rules per list with tcp/udp and non-domain CIDRs, includes them in idempotency, and passes them through runtime `Config`/`Handle` to the gateway adapter, which maps them to gvproxy policy rules. `Start` and exec auto-start reapply them. CLI `create`/`run` accept repeated `--allow-network CIDR[:PORT]` and `--deny-network CIDR[:PORT]` (optional `udp:` prefix); `ls`/`get` expose rules. API source SHA-256 is `d01a1c2cbe57bd2d1cb7e3f6ee37963123a554d5a44f2acc73cd8402b38e9775`.
 
-Live macOS ARM64 E2E with patched gvproxy, real VM and a controlled host HTTP fixture: a sandbox created with `--allow-network 0.0.0.0/0:18081` reached the fixture through `192.168.127.254:18081` and returned `egress-ok`; a sibling sandbox with no allow rule failed with `Connection refused`; the allowed sandbox still reached the fixture after `stop`/`start`; both sandboxes removed and no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-egress-final.log` SHA-256 `a7e67e95603c8eb7e7581eab99e0c2a4803171c400ea482162611128932db1e3` (script `ksbx-egress-final.py` SHA-256 `b8f974511abcb536b4dbd672143fcecc9f561cf059a4c376ccea31e5632a9ead`). Read-only `sbx policy --help` baseline shows global/sandbox allow/deny/list/remove, approvals, profiles, check, log and refresh; captured in `sbx-policy-help.log` SHA-256 `1db73eb8fdddb66fb8100ea2028b348ddb86575443989ba796153c6d52fa0956`. Klorq implements only create-time IPv4 CIDR allow/deny plus inspection; domains/wildcards, dynamic policy commands, approvals, profiles, check/log/refresh, policy change/revoke and IPv6 are absent.
+Live macOS ARM64 E2E with patched gvproxy, real VM and a controlled host HTTP fixture: a sandbox created with `--allow-network 0.0.0.0/0:18081` reached the fixture through `192.168.127.254:18081` and returned `egress-ok`; a sibling sandbox with no allow rule failed with `Connection refused`; the allowed sandbox still reached the fixture after `stop`/`start`; both sandboxes removed and no processes remained. Raw `/private/tmp/ksbx-stage1-evidence.LNFzt5/ksbx-egress-final.log` SHA-256 `a7e67e95603c8eb7e7581eab99e0c2a4803171c400ea482162611128932db1e3` (script `ksbx-egress-final.py` SHA-256 `b8f974511abcb536b4dbd672143fcecc9f561cf059a4c376ccea31e5632a9ead`). Read-only `sbx policy --help` baseline shows global/sandbox allow/deny/list/remove, approvals, profiles, check, log and refresh; captured in `sbx-policy-help.log` SHA-256 `1db73eb8fdddb66fb8100ea2028b348ddb86575443989ba796153c6d52fa0956`. Rheic implements only create-time IPv4 CIDR allow/deny plus inspection; domains/wildcards, dynamic policy commands, approvals, profiles, check/log/refresh, policy change/revoke and IPv6 are absent.
 
 Selected race tests: CLI 3 (`cli-egress-selected.txt` SHA-256 `40b49373d994c4d46c54fb7a53567bc5d2489a916eeaaa556926d7dd2cb0fa0a`), daemon service/store/network 4 top-level (`daemon-egress-selected.txt` `39d3f4232c9009fe20488494974dac4a98f67c13dad1018430015a9e30ae9f9d`), runtime 1 (`runtime-egress-selected.txt` `4b8c268139ea74df844472521c2c9966c493b07f2e489e6c8e23bf3ec15f7682`), SDK 1 (`sdk-egress-selected.txt` `dbc46fa5794807b3e758c90c626d9d2c872281b04fd0f2ca031db52892e22c6d`). E2E binaries were `ksbx` `2d1e70682636bb2509b4288cf37fe86e0b22b9497e90a2663ba0d17bb91375c5` and daemon `cd6a0c9731828b15a4f92a579b1042b25db6c748fb941411e96cbb539448738d`; lint-only refactors rebuilt the current binaries as `ksbx` `70c43b610ab10e19fa55b597dda25965845673eb89f2a02022897543b049997f` and daemon `7428fc9ad715db5481c487c66815e98b30c3b14d6701a9cabb4488fb621ecda1`. Remaining: dynamic policy/approval/profile/log, domain/DNS-policy enforcement, IPv6, user names, signals/127, agents/kits/templates, exact Docker JSON, guest Docker and registry/network broker. No full Docker Sandboxes parity claim.
 
@@ -961,23 +1075,23 @@ Live macOS ARM64 E2E with patched gvproxy, real VM and a guest `nc` listener: be
 
 **Security scan and SBOM audit, 2026-10-31:** govulncheck v1.9.0 (CI-pinned) на Go 1.27.3 против `origin/main` всех восьми модулей с `GOWORK=off`: 0 достижимых уязвимостей в каждом модуле; api/sdk/runtime/daemon/cli дополнительно сообщают 2 advisory в обязательном модуле `golang.org/x/net` без достижимых вызовов (согласуется с ранее зафиксированными GO-2026-6866/GO-2026-6860). License audit (`go-licenses` v1.6.0): все зависимости Apache-2.0/MIT/BSD-3-Clause; у `modernc.org/mathutil` инструмент не обнаружил файл лицензии в module cache (upstream BSD-3-Clause — требуется ручная проверка для NOTICE). SBOM (cyclonedx-gomod v1.9.0) сгенерирован для каждого модуля: api 6, sdk 7, core 0, runtime 46, gateway 0, daemon 61, cli 10, guest 0 компонентов. Raw: `/tmp/klorq-govulncheck-main-20261031.log` SHA-256 `5efbf8fa9572339003a308d9c5edfd83f6f1e7156335388dfbd4e3c2b964cda3`; `/tmp/klorq-licenses-main-20261031.log` SHA-256 `383898d5f69aa7e6ea938f060a72a0d24f31d33a0a2d41b6b6dfe9e80dd6c69b`; SBOM в `/tmp/klorq-sbom/*.bom.json` с хэшами в review-заметке агента. Сканируется опубликованный `main`; feature-ветки sdk/daemon против опубликованных тегов не резолвятся — ожидаемо, они целятся в следующий release train. Это закрывает ручной gate «SBOM/license audit не запускался», но не M7-гейты продукта.
 
-**License confirmation, 2026-10-31:** все 9 LICENSE (8 модулей + `klorq/`) — канонический полный текст Apache-2.0 (Version 2.0, January 2004, 191 строка). License audit зависимостей: только Apache-2.0/MIT/BSD-3-Clause; `modernc.org/mathutil` — сторонняя зависимость с upstream BSD-3-Clause (файл лицензии не обнаружен инструментом в module cache, требуется ручная проверка для NOTICE). Корень план-репозитория намеренно без LICENSE по правилу §1 AGENTS.md. NOTICE-файлы добавлены во все восемь модульных репозиториев через PR: api #2, sdk #2, core #2, runtime #6, gateway #4, daemon #4, cli #3, guest #2 (ветки `chore/notice`).
+**License confirmation, 2026-10-31:** все 9 LICENSE (8 модулей + `rheic/`) — канонический полный текст Apache-2.0 (Version 2.0, January 2004, 191 строка). License audit зависимостей: только Apache-2.0/MIT/BSD-3-Clause; `modernc.org/mathutil` — сторонняя зависимость с upstream BSD-3-Clause (файл лицензии не обнаружен инструментом в module cache, требуется ручная проверка для NOTICE). Корень план-репозитория намеренно без LICENSE по правилу §1 AGENTS.md. NOTICE-файлы добавлены во все восемь модульных репозиториев через PR: api #2, sdk #2, core #2, runtime #6, gateway #4, daemon #4, cli #3, guest #2 (ветки `chore/notice`).
 
 **Release train 2, 2026-10-31:** после review cleanup и license confirmation смержены 10 PR (8× NOTICE в `chore/notice`, guest CI pin, cli TUI docs) и опубликованы patch-релизы всех восьми модулей: API `v0.0.4`, SDK `v0.0.5`, core `v0.0.5`, runtime `v0.0.7`, gateway `v0.0.4`, daemon `v0.0.8`, CLI `v0.0.7`, guest `v0.0.2`. В gateway/daemon/cli/guest подняты version-константы до тега. Pre-flight: gofmt/build/vet/test зелёные на всех восьми; CI зелёный на каждом PR; squash-коммиты и тексты релизов не содержат AI-упоминаний (единственный co-author trailer — собственный аккаунт владельца). M7-гейты продукта (SBOM в CI, подписи, upgrade/rollback, independent security review) остаются открытыми; это модульные релизы, не parity claim.
 
 **Released ksbx vs original sbx parity audit, 2026-10-31:** tested released `ksbx` v0.0.6 / `sandboxesd` v0.0.7 against `sbx` v0.50.1 on macOS ARM64, with owned sandboxes and temporary workspaces. Full behavioral matrix (31 findings, evidence, matched behaviors, untested surface) is in `docs/REVERSE-ENGINEERING.md` §“ksbx v0.0.6 vs Docker sbx v0.50.1”. Highest-impact discrepancies: opposite default network policy (sbx allow-all network/filesystem vs ksbx deny-all network-only), missing service-secret broker, agents/kits/templates/Docker Engine, 2 CPU/1 GiB Alpine defaults vs 14 CPU/18 GiB Ubuntu template, non-persistent `run -e`, single-file RO workspaces rejected, divergent policy/ports/help/version/JSON contracts, and exec 126 vs 127 for a non-executable path. Raw evidence: `/private/tmp/ksbx-parity-audit.LMdiIC/evidence/` manifest SHA-256 `5db875a028ef6e95031020384a5501467320820f79009279fd55b91ecf671a81`; all owned sandboxes removed, `my-sandbox` untouched, runtime processes stopped. This audit supersedes earlier partial parity claims; no full Docker Sandboxes parity claim.
 
-**Parity report/checklist:** [PARITY.md](PARITY.md) contains the full seven-module release baseline comparison and the prioritized fix checklist.
+**Parity report/checklist:** [docs/PARITY.md](docs/PARITY.md) contains the full seven-module release baseline comparison and the prioritized fix checklist.
 
-**Parity fix batch 1, 2026-10-31:** merged CLI PR #4 (P-12 single-file RO workspaces, live VM verified), CLI PR #5 (P-30 non-empty help), and runtime PR #7 (P-15/P-16 exec 127/stdout start-error semantics, later live verified); `main` CI is green for CLI and runtime. Checklist/status is in [PARITY.md](PARITY.md). Next candidate is P-10 `run -e` persistence; P-01/P-02 default network policy is blocked on an explicit security decision. Patch tags are not yet published.
+**Parity fix batch 1, 2026-10-31:** merged CLI PR #4 (P-12 single-file RO workspaces, live VM verified), CLI PR #5 (P-30 non-empty help), and runtime PR #7 (P-15/P-16 exec 127/stdout start-error semantics, later live verified); `main` CI is green for CLI and runtime. Checklist/status is in [docs/PARITY.md](docs/PARITY.md). Next candidate is P-10 `run -e` persistence; P-01/P-02 default network policy is blocked on an explicit security decision. Patch tags are not yet published.
 
-**Parity fix batch 2, 2026-10-31:** released P-10 create-time environment across API v0.0.5, SDK v0.0.6, runtime v0.0.8, daemon v0.0.9, CLI v0.0.8. Env is baked into the runtime spec (not SQLite), visible to exec, survives stop/start, and exec overrides win. Released-tag E2E rechecked P-12 (read-only file workspaces), P-30 (help), and P-15/P-16 (`/etc/passwd` exit 127 with the OCI message on stdout). Evidence `/private/tmp/ksbx-release-env-evidence.8KTKls` manifest `e65c1b90b0a280e1b476c87a2588a5a6d4405021991934dccee1ad3f27d8157f`. Checklist updated in `PARITY.md`.
+**Parity fix batch 2, 2026-10-31:** released P-10 create-time environment across API v0.0.5, SDK v0.0.6, runtime v0.0.8, daemon v0.0.9, CLI v0.0.8. Env is baked into the runtime spec (not SQLite), visible to exec, survives stop/start, and exec overrides win. Released-tag E2E rechecked P-12 (read-only file workspaces), P-30 (help), and P-15/P-16 (`/etc/passwd` exit 127 with the OCI message on stdout). Evidence `/private/tmp/ksbx-release-env-evidence.8KTKls` manifest `e65c1b90b0a280e1b476c87a2588a5a6d4405021991934dccee1ad3f27d8157f`. Checklist updated in `docs/PARITY.md`.
 
-**Parity fix batch 3, 2026-10-31:** released CLI v0.0.9 with P-17/P-19 ports alignment and partial P-18 (sbx JSON/table fields, `tcp4`/`udp4`, guest-only unpublish). Live E2E: explicit/ephemeral publish, table/JSON, bare-guest unpublish; evidence `/private/tmp/ksbx-ports-evidence.D28gQ5` manifest `ae33617d2fbd2702f381212d193b0f16dfc15aab2153ef0ba0a70b969ba7dfd7`. Host-IP/tcp6/udp6 publishing remains open. Checklist updated in `PARITY.md`.
+**Parity fix batch 3, 2026-10-31:** released CLI v0.0.9 with P-17/P-19 ports alignment and partial P-18 (sbx JSON/table fields, `tcp4`/`udp4`, guest-only unpublish). Live E2E: explicit/ephemeral publish, table/JSON, bare-guest unpublish; evidence `/private/tmp/ksbx-ports-evidence.D28gQ5` manifest `ae33617d2fbd2702f381212d193b0f16dfc15aab2153ef0ba0a70b969ba7dfd7`. Host-IP/tcp6/udp6 publishing remains open. Checklist updated in `docs/PARITY.md`.
 
 ## 14. План закрытия оставшихся parity-расхождений
 
-Дата: 2026-10-31. Основание: [PARITY.md](PARITY.md) и released baseline API
+Дата: 2026-10-31. Основание: [docs/PARITY.md](docs/PARITY.md) и released baseline API
 v0.0.5 / core v0.0.5 / gateway v0.0.4 / runtime v0.0.8 / SDK v0.0.6 /
 daemon v0.0.9 / CLI v0.0.9. Уже закрыты P-10, P-12, P-15, P-16, P-17, P-19,
 P-30; P-18 закрыт частично.
@@ -1009,7 +1123,7 @@ P-30; P-18 закрыт частично.
 | D8 | cp metadata | sanitize; preserve mode/owner/xattrs; partial allowlist | partial allowlist после security review | P-37 |
 | D9 | Command families | local only; local + cloud; full TUI | local first, cloud/TUI отдельно | P-39 |
 
-D1 — главный блокер: текущий Klorq default-deny сознательно отличается от
+D1 — главный блокер: текущий Rheic default-deny сознательно отличается от
 `sbx` allow-all. Вариант C даёт совместимость по явному выбору, не ослабляя
 дефолт; вариант A требует отдельного security acceptance.
 
@@ -1158,7 +1272,7 @@ cp 3–5 дней; Docker ADR 2–3 дня (+2–4 недели, если go); M
 - Contract PR (если меняется API) + implementation PR + tests.
 - `gofmt/vet/golangci-lint/govulncheck/race` зелёные; fuzz для parser.
 - Live fixture на owned resource; cleanup; raw evidence + SHA-256.
-- PARITY.md и PLAN.md обновлены; статус research/implementation/validation.
+- docs/PARITY.md и PLAN.md обновлены; статус research/implementation/validation.
 - Security invariant не ослаблен; negative test имеет positive control.
 
 ### 14.6 Риски
@@ -1222,7 +1336,7 @@ DNS) и filesystem/HTTP policy остаются открытыми.
 | D2 | Policy v1 scope | network; network+filesystem; +HTTP | network+filesystem v1, HTTP позже | P-03/P-21 блокированы |
 | D2b | Domain/DNS policy | DNS только для allow-доменов; allow DNS всем; deny DNS | allow для доменов + explicit resolver | P-02 блокирован |
 | D4 | Service secrets | registry-only; registry+service broker | оба, с отдельным review | P-04/P-38 блокированы |
-| D4b | Injection path | env/argv (запрещено); host proxy; MCP/hook | host proxy/MCP, не env/argv | нельзя проектировать broker |
+| D4b | Injection path | env/argv (запрещено); host proxy; MCP/hook | host proxy/MCP, не env/argv | secret env reference removal implemented in daemon PR #44; broader MCP/hook open |
 | D5 | Agents/kits | shell-only; один пилот; все агенты | shell + один пилот | P-05/P-39 частично |
 | D6 | Guest Docker | no-go; dedicated privileged profile; host socket (нельзя) | **go: nested dockerd, dedicated profile, no host socket** | P-06 открыт |
 | D7 | Ports scope | loopback IPv4; +host IP; +IPv6 | loopback host-IP + IPv6 реализованы (loopback-only); public без approval запрещён | P-18 реализован, live E2E PASS 2026-11-01 |
@@ -1232,7 +1346,7 @@ DNS) и filesystem/HTTP policy остаются открытыми.
 
 ### 15.2 Доступы и ресурсы
 
-- **GitHub:** подтвердить, что я продолжаю merge/tag/release в `KLORQ/*`;
+- **GitHub:** подтвердить, что я продолжаю merge/tag/release в `quoiner/*`;
   branch protection/reviewers; доступ к Actions.
 - **Docker Hub:** scoped pull token или подтверждение rate-limit политики;
   токен — через env, не в чате.
@@ -1335,7 +1449,7 @@ D4 secrets:
 D5 agents:
 - built-ins in v0.50.1: claude, codex, copilot, cursor, devin, docker-agent,
   droid, gemini, kiro, opencode, shell.
-- **kimi в v0.50.1 отсутствует**; официального `docker/sandbox-templates:kimi-docker` нет. Собран pinned image recipe `agents/kimi/Dockerfile` (Python 3.13 slim + kimi-cli==0.43); CLI PR #10 добавляет embedded agent registry (`internal/agent/registry.yaml`) с available/preview/unsupported статусами и агентом kimi. Live local image прошёл `kimi --version`. После включения public packages в org settings KLORQ пакет пересоздан workflow и стал public: `ghcr.io/klorq/sandbox-kimi:0.43.0`, digest `sha256:b81684d2216bfa6b5a99872ee3917cf6e25e039bf5a61d47171ebcaaf0a46203`; anonymous pull работает. CLI v0.0.12 выпущен; released E2E `run -d kimi` + `exec kimi --version` прошёл. Остальные агенты/kits остаются открытыми.
+- **kimi в v0.50.1 отсутствует**; официального `docker/sandbox-templates:kimi-docker` нет. Собран pinned image recipe `agents/kimi/Dockerfile` (Python 3.13 slim + kimi-cli==0.43); CLI PR #10 добавляет embedded agent registry (`internal/agent/registry.yaml`) с available/preview/unsupported статусами и агентом kimi. Live local image прошёл `kimi --version`. После включения public packages в org settings RHEIC пакет пересоздан workflow и стал public: `ghcr.io/rheic/sandbox-kimi:0.43.0`, digest `sha256:b81684d2216bfa6b5a99872ee3917cf6e25e039bf5a61d47171ebcaaf0a46203`; anonymous pull работает. CLI v0.0.12 выпущен; released E2E `run -d kimi` + `exec kimi --version` прошёл. Остальные агенты/kits остаются открытыми.
 - **DeepSeek Harness (dsh)** — новый агент вне sbx-parity (в v0.50.1 отсутствует): open-source harness DeepSeek, web UI `npx @deepseek-ai/dsh web` внутри guest, UI выставляется через D7 ports на loopback. Детали и открытые вопросы — в §16.4 «D5 новый агент».
 
 D7 ports:
@@ -1381,17 +1495,17 @@ where it is built-in.
 
 **D5 kimi release 2026-11-01:** CLI v0.0.12, public image, live released E2E passed. Evidence `/private/tmp/ksbx-kimi-release-evidence.H2FXas`, manifest `6900715dd3e8b08cb147cc2980c2ee4541547945322dde7dd1705b26f955fbe1`. Codex/gemini/opencode preview; other agents/kits pending.
 
-**D7 ports update 2026-11-01 (live E2E PASS):** на ветках `feature/d7-ports-host-ip-ipv6` добавлен additive `Port.host_ip` через API/core/SDK/runtime/gateway/daemon/CLI. CLI принимает `[[HOST_IP:]HOST_PORT:]GUEST[/tcp|udp|tcp4|udp4|tcp6|udp6]`, bracketed IPv6 (`[::1]:HOST:GUEST`), ephemeral host port на выбранном loopback IP; gateway рендерит `127.0.0.1`/`[::1]` и `udp:` forwards, dynamic services reconciler ключует `protocol|local`. Non-loopback/public bind явно fail-closed до отдельного approval. Проверки через workspace: race tests, vet, strict golangci-lint, go mod tidy — зелёные; protobuf regeneration idempotent, source SHA-256 `1cd784ec5f8a4f7d82c77a154f246442ab35808b17a3dc0f775e82f3a2101d1e`. Raw checks: `/tmp/klorq-d7-checks-20261101.log` SHA-256 `9e7ea3fc4346f398c503aec0058b1b82d77fd46ee04ea4cd4728dc75951bfd56`; govulncheck (fresh): `/tmp/klorq-d7-govulncheck-20261101.log` SHA-256 `0130f43bcd33e765556411a319d5fe40895d6ff1ea09bf244be1af423bce90d2`. **Live owned VM E2E пройден** (sandbox `d7ports750bb965`, uniquely named, cleanup проверен): create-time tcp4 `127.0.0.1` и tcp6 `[::1]`, dynamic udp4/udp6, dynamic tcp4/tcp6 publish+unpublish, ephemeral `[::1]:8086/tcp6`, workspace marker, stop/start и TCP после рестарта, rm без остатков. Result `/tmp/klorq-d7-live-result.json` SHA-256 `8e770548e07dbe39ea85b0219c57c246d0b582eb6ec297a6b572b6f8ec6643f6`, live log SHA-256 `ed88c6480fd01ae8424a939bd47b6a16ba084f3d1f461f3231af45e7af2d3cc2`, evidence `/tmp/klorq-d7-live-evidence-d7ports750bb965`. Ограничения: guest UDP listener должен биндиться на `0.0.0.0` (BusyBox `nc -u` фиксирует первого peer-а — особенность guest-инструмента, не Klorq); host `[::1]` udp6 доставляет в guest IPv4 `192.168.127.3`; guest IPv6 listener/data path не заявлен.
+**D7 ports update 2026-11-01 (live E2E PASS):** на ветках `feature/d7-ports-host-ip-ipv6` добавлен additive `Port.host_ip` через API/core/SDK/runtime/gateway/daemon/CLI. CLI принимает `[[HOST_IP:]HOST_PORT:]GUEST[/tcp|udp|tcp4|udp4|tcp6|udp6]`, bracketed IPv6 (`[::1]:HOST:GUEST`), ephemeral host port на выбранном loopback IP; gateway рендерит `127.0.0.1`/`[::1]` и `udp:` forwards, dynamic services reconciler ключует `protocol|local`. Non-loopback/public bind явно fail-closed до отдельного approval. Проверки через workspace: race tests, vet, strict golangci-lint, go mod tidy — зелёные; protobuf regeneration idempotent, source SHA-256 `1cd784ec5f8a4f7d82c77a154f246442ab35808b17a3dc0f775e82f3a2101d1e`. Raw checks: `/tmp/klorq-d7-checks-20261101.log` SHA-256 `9e7ea3fc4346f398c503aec0058b1b82d77fd46ee04ea4cd4728dc75951bfd56`; govulncheck (fresh): `/tmp/klorq-d7-govulncheck-20261101.log` SHA-256 `0130f43bcd33e765556411a319d5fe40895d6ff1ea09bf244be1af423bce90d2`. **Live owned VM E2E пройден** (sandbox `d7ports750bb965`, uniquely named, cleanup проверен): create-time tcp4 `127.0.0.1` и tcp6 `[::1]`, dynamic udp4/udp6, dynamic tcp4/tcp6 publish+unpublish, ephemeral `[::1]:8086/tcp6`, workspace marker, stop/start и TCP после рестарта, rm без остатков. Result `/tmp/klorq-d7-live-result.json` SHA-256 `8e770548e07dbe39ea85b0219c57c246d0b582eb6ec297a6b572b6f8ec6643f6`, live log SHA-256 `ed88c6480fd01ae8424a939bd47b6a16ba084f3d1f461f3231af45e7af2d3cc2`, evidence `/tmp/klorq-d7-live-evidence-d7ports750bb965`. Ограничения: guest UDP listener должен биндиться на `0.0.0.0` (BusyBox `nc -u` фиксирует первого peer-а — особенность guest-инструмента, не Rheic); host `[::1]` udp6 доставляет в guest IPv4 `192.168.127.3`; guest IPv6 listener/data path не заявлен.
 
 **D7 release 2026-11-01:** released across API/core/gateway/runtime/SDK/daemon/CLI (CLI v0.0.14, daemon v0.0.13). Released-tag live E2E: TCP4 127.0.0.1:18090 and TCP6 [::1]:18091 both served the guest response; cleanup verified. Evidence `/private/tmp/ksbx-d7-release-evidence.ZlRSUr`, manifest `a82e2a4b73ac88d7ff1836e9bfa418612af8585447e0bb3ff5e3f18e45368e19`. D6 is next.
 
-**D6 research start 2026-11-01:** pulled `docker/sandbox-templates:codex-docker` (3.1 GB, digest `sha256:982f4518e7e5544e92a23e7fb7eaca9cd5ce9c7178782155a628c92ed723d9de`); image contains Docker Engine 29.9.2 client/server (`dockerd`, `docker`, `containerd`), runs as `agent` with `sudo` and `docker` groups, entrypoint `tini -- codex`. Klorq baseline with the multi-layer image failed before boot: `mount source "/dev/vdc2" ... fstype erofs ... invalid argument`. A flattened single-layer `ksbx/codex-flat:0.1` boots in Klorq. In the guest, `sudo` is blocked by `no_new_privileges`; root `dockerd` starts but fails with `Devices cgroup isn't mounted`, and mounting cgroup2 is denied without `CAP_SYS_ADMIN`. Next: a dedicated privileged profile (cgroup/device capabilities), flattening/import path, then start dockerd and test `docker run`/`build`, quotas and security. This is the D6 runtime blocker.
+**D6 research start 2026-11-01:** pulled `docker/sandbox-templates:codex-docker` (3.1 GB, digest `sha256:982f4518e7e5544e92a23e7fb7eaca9cd5ce9c7178782155a628c92ed723d9de`); image contains Docker Engine 29.9.2 client/server (`dockerd`, `docker`, `containerd`), runs as `agent` with `sudo` and `docker` groups, entrypoint `tini -- codex`. Rheic baseline with the multi-layer image failed before boot: `mount source "/dev/vdc2" ... fstype erofs ... invalid argument`. A flattened single-layer `ksbx/codex-flat:0.1` boots in Rheic. In the guest, `sudo` is blocked by `no_new_privileges`; root `dockerd` starts but fails with `Devices cgroup isn't mounted`, and mounting cgroup2 is denied without `CAP_SYS_ADMIN`. Next: a dedicated privileged profile (cgroup/device capabilities), flattening/import path, then start dockerd and test `docker run`/`build`, quotas and security. This is the D6 runtime blocker.
 
 **D6 blocker update 2026-11-01:** multi-layer codex image fails nerdbox erofs mount; flattened image boots, but dockerd needs a privileged cgroup/device profile. No D6 code released yet; next is runtime `Privileged`/cgroup profile + daemon/CLI plumbing, then live nested Docker.
 
 **D6 partial implementation 2026-11-01:** released `--docker` profile across API v0.0.8, runtime v0.0.11, SDK v0.0.9, daemon v0.0.14, CLI v0.0.15. Profile adds CAP_SYS_ADMIN/CAP_NET_ADMIN/CAP_NET_RAW (not host devices), mounts cgroup2, remounts `/proc/sys` rw, starts `dockerd --storage-driver=vfs` as root. Live owned VM with flattened codex image: `docker info` showed Docker 29.9.2/vfs; `docker run --rm hello-world` succeeded. Workaround: multi-layer codex image fails nerdbox erofs mount; flattened single-layer image works. Still open: auto-start based on `com.docker.sandboxes.start-docker=true`, publish flattened image, restart/stop startup, Docker data quota, overlayfs instead of vfs, security review. Evidence `/private/tmp/ksbx-d6-priv-evidence.JQLwqe`, manifest `6885c392ee47cb83c986fc650d6ba91352601528fdb1b8f7450fb4e5c1b35572`.
 
-**D6 ready variant 2026-11-01:** released CLI v0.0.16 / daemon v0.0.15. `ksbx run -d codex` now resolves the public flattened image `ghcr.io/klorq/sandbox-codex:0.1` (digest `sha256:a20eb5b7b1e9c2e89354ef3fa8c3db523859476ce412635a763878213cb879cc`, public), auto-enables the Docker profile, starts nested dockerd (29.9.2, vfs), and restarts dockerd after stop/start. Live released-tag E2E: `docker info` (vfs, cgroupfs/cgroup v2), `docker run --rm hello-world`, `codex --version` (`codex-cli 0.165.0`), stop/start + docker info again; cleanup verified. Evidence `/private/tmp/ksbx-d6-ready-evidence.Y9JNxh`, manifest `9120d38e75081726c63acb4bd12ae905cf333cba5c674dc3615c58438bc06636`. Remaining hardening: generic image-label auto-detection (codex is auto), quota, overlayfs, security review.
+**D6 ready variant 2026-11-01:** released CLI v0.0.16 / daemon v0.0.15. `ksbx run -d codex` now resolves the public flattened image `ghcr.io/rheic/sandbox-codex:0.1` (digest `sha256:a20eb5b7b1e9c2e89354ef3fa8c3db523859476ce412635a763878213cb879cc`, public), auto-enables the Docker profile, starts nested dockerd (29.9.2, vfs), and restarts dockerd after stop/start. Live released-tag E2E: `docker info` (vfs, cgroupfs/cgroup v2), `docker run --rm hello-world`, `codex --version` (`codex-cli 0.165.0`), stop/start + docker info again; cleanup verified. Evidence `/private/tmp/ksbx-d6-ready-evidence.Y9JNxh`, manifest `9120d38e75081726c63acb4bd12ae905cf333cba5c674dc3615c58438bc06636`. Remaining hardening: generic image-label auto-detection (codex is auto), quota, overlayfs, security review.
 
 **D6 sbx defaults 2026-11-01:** CLI v0.0.17 makes codex default to `sbx-compat` egress and the Docker profile; explicit `--policy-profile` still wins. With daemon v0.0.15 this provides the ready codex path: public flattened image, auto Docker, nested dockerd 29.9.2 (vfs), restart on start. Remaining: generic image-label detection, quota, overlayfs (kernel/vfs fallback), security review.
 
@@ -1408,11 +1522,13 @@ where it is built-in.
 
 **D6 multi-layer diagnosis 2026-11-01:** original codex image has 19 EROFS layers, all generated with 4096-byte blocks (`dump.erofs`). Controlled tests: 2- and 4-layer images boot; 8, 16 and 17-layer images fail at `/dev/vdc1`/`/dev/vdc2` with `erofs invalid argument`. Root cause is the nerdbox multi-layer EROFS/GPT mount path (effective supported chain is small/≤4), not block size or image content. Public codex remains flattened single-layer; generic images with >4 layers need flatten/merge or a nerdbox fix.
 
-**D6 final 2026-11-01:** released CLI v0.0.18 / daemon v0.0.18 / runtime v0.0.12, verified on released tags. Ext4 `/var/lib/docker` (`/dev/vdd`, 2 GiB test), overlayfs, Docker 29.9.2, `docker run --rm hello-world`, `codex --version` (`codex-cli 0.165.0`), stop/start, volume removal and cleanup PASS. Codex image is public flattened `ghcr.io/klorq/sandbox-codex:0.1`; default egress remains deny-all (use `--policy-profile sbx-compat` for pulls). Evidence `/private/tmp/ksbx-d6-final-evidence.tmza9H`, manifest `fa1b7085ec5891116bb5ab57be748231aa0be2a201f8ca0a2d9d66dc8a1d6255`. Residual: generic multi-layer images still require flattening; nerdbox multi-layer/GPT path is not fixed.
+**D6 final 2026-11-01:** released CLI v0.0.18 / daemon v0.0.18 / runtime v0.0.12, verified on released tags. Ext4 `/var/lib/docker` (`/dev/vdd`, 2 GiB test), overlayfs, Docker 29.9.2, `docker run --rm hello-world`, `codex --version` (`codex-cli 0.165.0`), stop/start, volume removal and cleanup PASS. Codex image is public flattened `ghcr.io/rheic/sandbox-codex:0.1`; default egress remains deny-all (use `--policy-profile sbx-compat` for pulls). Evidence `/private/tmp/ksbx-d6-final-evidence.tmza9H`, manifest `fa1b7085ec5891116bb5ab57be748231aa0be2a201f8ca0a2d9d66dc8a1d6255`. Residual: generic multi-layer images still require flattening; nerdbox multi-layer/GPT path is not fixed.
 
 **Nerdbox shim RE 2026-11-01:** shim is `github.com/containerd/nerdbox v0.2.5` (Go, source available). `internal/shim/task/mount.go` uses `gptLayerThreshold = 8`: up to 8 plain EROFS mounts become raw virtio disks; more are packed into one GPT VMDK and mounted as `/dev/vdX1..n`. This matches the failure at `/dev/vdc1/2`. GPT generation is in `internal/erofs/gpt.go`; `gptUseZeroExtents=true` by default, with a source comment to flip it if libkrun lacks ZERO-extent support. A local rebuilt shim (both ZERO=true and false) failed before guest boot with `krun_start_enter -22`, so the patch cannot be validated without the matching signed libkrun/build; flattened single-layer remains the safe workaround.
 
 **D6 GPT multi-layer fix 2026-11-01:** H1 reproduced with signed ZERO-extents shim; H2 (`gptUseZeroExtents=false`) reproduced the same `/dev/vdc1` failure, so ZERO is not the cause. H3 fix: raise nerdbox `gptLayerThreshold` from 8 to 128, keeping 9/19 layers on raw virtio disks; 9-layer and 19-layer codex images boot, markers read, Docker/codex PASS. Patch `patches/nerdbox-gpt-threshold.patch`, builder `scripts/build-nerdbox-shim.sh`; evidence `/private/tmp/ksbx-gpt-evidence.rD9H9G` manifest `1e2fd83951c793bc037d62b63321669b44726995d955a549dde36d0a216573b7`. Product delivery of the patched shim remains.
+
+**Docker source re-audit 2026-11-03:** Current `modules/sandboxes-runtime/build/README.md` says nested Docker is blocked and records removal of the former broad cgroup/capability patch because it exposed the guest cgroup filesystem writable to every workload. The earlier §16.4 tagged-release E2E remains historical evidence only. Reader-facing Docker docs now distinguish host Docker account sign-in from guest Docker Engine, warn that `--docker` is not cleared for current source, and link the open acceptance work. No new Docker runtime validation was performed for this documentation change.
 
 ### 16.5 Parity batch 2026-11-01: D2/D2b/D4-storage/D5/P-37
 
@@ -1431,7 +1547,7 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
   reapply. Domain enforcement is DNS-bound in patched gvproxy: matching names
   resolve, others REFUSED, resolved IPs enter a bounded cache, and TCP/UDP
   connect checks the rule. Filesystem/HTTP rules and IPv6 CIDRs remain open.
-- **D2b settings:** strict `~/.config/klorq/settings.toml`
+- **D2b settings:** strict `~/.config/rheic/settings.toml`
   (`dns_upstream`, `default_policy_profile`, `default_cpus`,
   `default_memory_mib`, `docker_volume_size`), CLI `settings`, daemon startup
   consumption. DNS/existing gateways need restart; new sandboxes use profile
@@ -1444,7 +1560,7 @@ runtime `v0.0.13`, SDK `v0.0.10`, daemon `v0.0.19`, CLI `v0.0.19`.
   create-time env. Values never appear in SQLite/logs/argv. This is explicit env
   injection, not an sbx-style host proxy, so P-04/P-38 remain partial.
 - **D5:** codex/kimi available with public digest pins; dsh preview image
-  `ghcr.io/klorq/sandbox-dsh-preview@sha256:f37c7065…` (MIT upstream, anonymous)
+  `ghcr.io/rheic/sandbox-dsh-preview@sha256:f37c7065…` (MIT upstream, anonymous)
   with auto loopback port and detached entrypoint; local kits with host-side
   git workspace seeds and fail-closed signatures/MCP. Gemini/opencode remain
   preview.
@@ -1676,7 +1792,7 @@ parity остаются открытыми.
   global rules работает, отсутствующий sandbox → typed not found, cleanup
   (sandbox rm, daemon stop, socket) проверен. Evidence
   `/private/tmp/klorq-pc-smoke`: daemon `9554e563…`, ksbx `53427686…`,
-  smoke log `2066f168…` (SHA-256 выше в PARITY.md).
+  smoke log `2066f168…` (SHA-256 выше в docs/PARITY.md).
 - Ограничения: check — симуляция stored rules, не running-gateway decision;
   domain target матчится только доменными rules (CIDR-only allow-all
   профиль deny'ит доменные check'и); gateway-backed проверка DNS binding,
@@ -1690,7 +1806,7 @@ gvproxy-egress-policy-v2.patch` + manifest) — перенос в релиз ж�
 в released ветки, worktree можно удалить владельцем после проверки.
 
 **Runtime SNI patch release, 2026-11-01 (вечер).** Выпущен experimental
-gvproxy egress patch v2 как runtime v0.0.14 (PR KLORQ/sandboxes-runtime#14,
+gvproxy egress patch v2 как runtime v0.0.14 (PR quoiner/sandboxes-runtime#14,
 CI green): SNI-bound domain TCP authorization, DNS A/AAAA только через
 настроенный upstream с TCP-retry для усечённых UDP-ответов, bounded CNAME
 (≤16) и expiry binding'ов по минимальному TTL (TTL=0 не создаёт grant,
@@ -1708,7 +1824,7 @@ domain-reload на patched binary зафиксированы ранее в эт�
 domain egress с патчем v0.0.14 выявил регресс M0: forwarder оценивал policy
 после host NAT (audit видел 127.0.0.1), доменные правила не матчились,
 egress не работал end-to-end. Исправлено в runtime v0.0.15
-(PR KLORQ/sandboxes-runtime#15, CI green): решения/audit/tracking по
+(PR quoiner/sandboxes-runtime#15, CI green): решения/audit/tracking по
 guest-visible адресу до NAT (TCP и UDP), regression test
 `TestTCPPolicyEvaluatesBeforeNAT`, patch пересобран из pinned upstream
 (applies + builds clean), manifest hash обновлён.
@@ -1731,10 +1847,10 @@ IPv6 и сравнение с sbx не выполнены; exec-транспор
 Не sbx parity claim.
 
 **Domain egress v3, rebinding/TTL матрица и audit rule IDs, 2026-11-01
-(ночь, продолжение).** Выпущены runtime v0.0.16 (PR KLORQ/sandboxes-runtime#16),
-gateway v0.0.9 (PR KLORQ/sandboxes-gateway#9), daemon v0.0.26
-(PR KLORQ/sandboxes-daemon#22, версия #23) и CLI v0.0.32
-(PR KLORQ/sandboxes-cli#33). Изменения:
+(ночь, продолжение).** Выпущены runtime v0.0.16 (PR quoiner/sandboxes-runtime#16),
+gateway v0.0.9 (PR quoiner/sandboxes-gateway#9), daemon v0.0.26
+(PR quoiner/sandboxes-daemon#22, версия #23) и CLI v0.0.32
+(PR quoiner/sandboxes-cli#33). Изменения:
 
 - gvproxy patch: policy DNS отвечает с реальным TTL из upstream, TLS-поток
   авторизуется по SNI, привязанному к разрешённому адресу; deny приоритетен;
@@ -1763,7 +1879,7 @@ TTL=2 истёк → DENIED, повторный resolve → ALLOWED; rebind на
 `03-gvproxy-v7.patch` hash `f16f2275…`).
 
 **Gateway loss recovery + CNAME live, 2026-11-02.** Выпущен gateway v0.0.10
-(PR KLORQ/sandboxes-gateway#10) и daemon v0.0.27: gateway manager замечает
+(PR quoiner/sandboxes-gateway#10) и daemon v0.0.27: gateway manager замечает
 неожиданный выход процесса, сообщает о потере через `OnExit`, удаляет свои
 unixgram/api sockets и различает штатный stop. Daemon по этому событию
 останавливает sandbox (`sandbox stopped after gateway loss`), поэтому
@@ -1782,19 +1898,42 @@ malformed TLS fail-closed. Evidence
 `09-gateway-loss-audit.jsonl`).
 
 **Proxy channel phases 1–3 (transport), 2026-11-02.** Выпущены runtime
-v0.0.18 (патч nerdbox shim: аннотация `io.klorq.proxy`, порт через
+v0.0.18 (патч nerdbox shim: аннотация `io.rheic.proxy`, порт через
 `krun_add_vsock_port2`; live echo guest→host на owned VM, host CID 2,
 порты 1025/1026 reserved), runtime v0.0.19 (`Config.ProxyPort/ProxySocket`
 → аннотация при create) и daemon v0.0.29 (broker: unix-сокет 0600,
 per-VM токен, инъекция секрета, стриминг; guest helper: loopback→vsock,
 токен, отказ CONNECT, `/dev/vsock` из `/proc/misc`). Тесты покрывают
 инъекцию секрета, path/method, 403 на неверный токен.
-`${proxy:service}` **остаётся fail-closed**: нет start-path (создание
-broker/токена, монтирование и запуск helper) и env-контракта. Evidence
+В опубликованных версиях `${proxy:service}` **остаётся fail-closed**. Рабочие ветки ниже добавляют start-path и env-контракт, но до verification/live acceptance/review/release это не считается реализованной parity. Evidence
 shim: `/private/tmp/ksbx-proxy-channel-evidence.462ff6f0`.
 
+**Follow-up P-04 broker socket hardening, 2026-11-02 (implementation locally verified; release pending).** В daemon branch
+`feature/P-04-enable-secret-proxy` broker больше не удаляет существующий путь
+перед `net.Listen`: требует абсолютный Unix-socket path короче 104 байт,
+реальный приватный каталог, его owner UID должен совпадать с daemon euid, и
+отсутствие уже существующего объекта. Добавлены
+регрессионные тесты на сохранность существующего файла и отказ для каталога с
+правами доступа группы/остальных. Эти изменения прошли итоговый CI-equivalent прогон вместе с тремя модулями; они не выпущены и сами по себе не закрывают P-04.
+
+**Реализация `${proxy:service}` в feature branches прошла локальный CI-equivalent прогон.** Вместо
+token-файла helper запрашивает 32-byte token через bootstrap route на своём
+уникальном per-VM vsock→Unix-сокете при каждом запросе. Token остаётся в памяти
+daemon и helper; нигде не записывается в argv/env/SQLite/host-файл. Broker
+socket создаётся только в коротком приватном каталоге owner daemon UID, существующий
+путь не удаляется. Runtime монтирует статический Linux ARM64 helper read-only и
+запускает его init-командой; service name — единственное сохраняемое proxy
+metadata. Реальный credential повторно читается из keychain на Create/Start,
+применяется только broker-ом и немедленно обновляется/отзывается в активных
+broker-ах при secret set/rm. Перед каждым запросом broker проверяет sandbox
+network policy; host DNS обязан разрешать только публичные unicast адреса с TLS
+hostname verification. HTTP method/path/query scopes пока не ограничиваются; request body имеет лимит 64 MiB, response body общего size cap не имеет, отдельный audit log отсутствует. CLI передаёт proxy reference для подготовки канала,
+daemon удаляет его до runtime env и на exec подставляет placeholder + provider
+base URL. Начальная реализация ограничивает sandbox одним service и образами с
+`/bin/sh`; runtime/daemon/CLI изменения и тесты написаны, прошли `make check/test/lint/vuln` в `GOWORK=off`, runtime fuzz smoke 30s и Linux ARM64 helper cross-build. Backend live acceptance и cross-VM deny позже прошли на owned VM; также подтверждены in-flight cancellation при broker stop и fail-closed после guest helper termination (см. § P-04 backend live acceptance). Отдельно протестированы нативный keychain round-trip, отмена in-flight запроса при credential revoke и broker process kill/recovery. Service-level daemon Create/Stop/Start/Exec/revoke/Delete acceptance теперь прошёл (см. ниже). Owned full-daemon SIGKILL/recovery и CLI-to-daemon acceptance теперь пройдены (см. evidence ниже). Actual host OS/power crash cleanup, OAuth account token expiry/refresh lifecycle and independent/formal review remain open. Parity остаётся partial.
+
 **Create failure cleanup, 2026-11-02.** runtime v0.0.17
-(PR KLORQ/sandboxes-runtime#17) и daemon v0.0.28: если `ctr run` создал
+(PR quoiner/sandboxes-runtime#17) и daemon v0.0.28: если `ctr run` создал
 контейнер и упал (например, snapshotter не смог отформатировать слой),
 runtime удаляет частичный контейнер и возвращает исходную ошибку. До фикса
 имя sandbox оставалось занятым, и повторный `create` падал с
@@ -1806,3 +1945,1421 @@ guest IPv4-only; ECH и domain-only UDP отклоняются; DoT/QUIC бло�
 flow deny, а не детекцией протокола. Gateway restart теперь переводит
 sandbox в `stopped`, а не восстанавливает сеть без restart. Не sbx parity
 claim.
+
+**P-04 release preparation evidence, 2026-11-02.** Runtime PR [#20](https://github.com/quoiner/sandboxes-runtime/pull/20), daemon PR [#29](https://github.com/quoiner/sandboxes-daemon/pull/29), and CLI PR [#34](https://github.com/quoiner/sandboxes-cli/pull/34) are open. Required CI passed on the then-current heads after adding pinned CycloneDX SBOM generation and artifact uploads. `GOWORK=off go mod tidy` left all module manifests unchanged; `go list -m all` completed. CycloneDX module SBOMs and hashes are under `/private/tmp/ksbx-P04-evidence-20261102-0146/manifest.json`. License checks passed runtime and CLI; daemon `go-licenses` cannot classify `modernc.org/mathutil` because its cached module omits a recognized license file, but daemon `NOTICE` contains BSD-3-Clause and the CycloneDX SBOM reports BSD-3-Clause. `govulncheck` found no reachable vulnerabilities and reported two existing vulnerabilities with no affected call paths. User reviewed and accepted the implementation in chat, but all PRs are authored by the same GitHub account, so formal GitHub approvals remain unavailable from that author. Later helper/vsock fixes and test updates have fresh CI and artifact-matched live evidence below; daemon service, CLI flow, and owned-daemon SIGKILL/recovery acceptance are complete; host OS/power crash cleanup, OAuth account token expiry/refresh lifecycle, independent security review and formal review remain open; owned daemon/containerd process-group recovery has a fresh live pass. No module was merged or tagged.
+
+**P-04 daemon asset CI, 2026-11-02.** Daemon PR head `57f0ca9e03510730c6e441f29145f728d3d4282a` passed CI run [41389237906](https://github.com/quoiner/sandboxes-daemon/actions/runs/41389237906). Artifact `sandboxes-daemon-assets-c50cba22a26adb24e8aefd03833ce4de3f3d0748` contains CycloneDX SBOM, statically linked Linux ARM64 `rheic-proxy-helper`, and SHA-256 sidecar. Its helper SHA-256 is `02802b16b12bae2990b07fca621850d8b237c28ca1401b087061594a438853c5`; archived under `/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-ci-57f0ca9/`. This artifact predates helper bind/vsock fixes and is not a signed release asset; current helper provenance is recorded in later acceptance entries. Actual host OS/power crash cleanup, OAuth account token expiry/refresh lifecycle, independent security review, and formal GitHub review remain release blockers.
+
+**P-04 backend live acceptance, 2026-11-02 (PASS on feature branch).** Helper
+regression testing found two defects: `http.Server` omitted `Addr` and listened
+on wildcard port 80; Go `net.FileConn` rejected AF_VSOCK with
+`address family not supported`. The helper now binds the configured guest
+loopback address and wraps the nonblocking vsock descriptor as a pollable
+`net.Conn`; connect waits honor request cancellation. Regression tests cover
+the bind address and connection wrapper. On macOS 27 ARM64, the isolated owned
+VM acceptance completed in 19.68 seconds: VM A received the controlled
+authenticated response, VM B without a broker grant was denied, stopping the
+broker failed closed, restarting it with a rotated token restored VM A access,
+and the fixture saw exactly two successful requests. The synthetic secret was
+absent from guest environment and scanned owned host state; cleanup passed.
+Raw output is `/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-restart.log`
+(SHA-256 `4ff01b9a7973120120f6bfe0d7b1528634eafead007a14525878e36f5ef03f2b`);
+helper SHA-256 `100c69a7e1e1fb24a6fd8aba378e3ea312dccab11addcc0478c68f89f938d392`.
+The test exercised runtime backend + real VM/vsock + host broker against a
+controlled loopback fixture, with a test-only egress dial override; it does not
+validate daemon keychain/CLI flow or production DNS/TLS egress. The earlier
+diagnostic13/14 failed runs are superseded; diagnostic15’s 6-minute run is
+invalid as acceptance because it allowed the global context expiry to count as
+denial. P-04 remains partial: host OS/power crash cleanup, OAuth account token expiry/refresh lifecycle,
+independent security review and formal PR review are still gates. Owned daemon
+SIGKILL/recovery and CLI acceptance are recorded below. Do not
+merge/tag/release until the remaining gates pass.
+
+After the passing run, the helper added CID/fd bounds checks and treats
+interrupted nonblocking connect as an in-progress connection. Fresh race tests,
+vet, strict lint, govulncheck and Linux ARM64 cross-build pass on that source;
+local candidate SHA-256 is
+`df7f2a1b5880161d3eb848d68a8fa059103457d930f4bfa51327c03fc12bace2`. Commit
+`1b9998c79b3c318feb9229ed5a37db511224469a` is pushed to daemon PR #29 and
+passed CI run [41392548440](https://github.com/quoiner/sandboxes-daemon/actions/runs/41392548440),
+including build, race tests, vet, strict lint and govulncheck. CI artifact
+`sandboxes-daemon-assets-f657d0c2bf36586c12bfdc2e7f47a3fb089b121d` includes
+the helper, CycloneDX SBOM and checksum; helper SHA-256 is
+`7224ee5457d1784ae5c0b7f1a4748015ed41231f8fedea9110049a6b37ca2141`. It is
+archived under `/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-ci-1b9998c/`.
+A repeat of the tagged live test with the local candidate first stopped before
+VM creation because the default public registry returned HTTP 429 while pulling
+Alpine. The exact helper artifact from the successful CI run was then tested
+against the same owned VM fixture using `mirror.gcr.io/library/alpine:3.22`;
+the full test passed in 15.92 seconds. This validates the final bounds/EINTR
+build from commit `1b9998c` as well as its CI artifact. Raw output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-ci-artifact.log`
+(SHA-256 `d906f7827bc3ef92ac1bc1ce02230a35e26d1884a7825cfe73dc8c4a3d7fc8b3`);
+the exact helper binary SHA-256 is
+`7224ee5457d1784ae5c0b7f1a4748015ed41231f8fedea9110049a6b37ca2141`.
+The live acceptance now also holds an upstream request open, stops the broker,
+asserts cancellation reached the controlled upstream and guest request, restarts
+with a rotated token, and confirms service recovery. The expanded test first
+passed in 15.76 seconds using the previous CI helper artifact. Test-only commit
+`1d4e79b663ddf59bd233e250fa2e73c8525756e8` passed CI run
+[41393144872](https://github.com/quoiner/sandboxes-daemon/actions/runs/41393144872).
+That run uploaded artifact
+`sandboxes-daemon-assets-c6b3bda9cb1a57d31e5a9478df1d3b243ccb8b94` with helper
+SHA-256 `88717c37c429681056df83ece7c1e3ce85c7e564ec9d4111203ad4fc218c8a2a`;
+the artifact is archived under
+`/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-ci-1d4e79b/`. The expanded
+live test was repeated on the exact helper artifact and passed in 15.99 seconds;
+the fixture observed three successful controlled requests. Raw output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-ci-1d4e79b.log`
+(SHA-256 `3cdcd78fa305d34efba8a3ab9caf430cee75953ab8654ff84341358b2146d445`).
+The same live fixture additionally terminated the guest helper while the broker
+was available; the guest request failed closed and the upstream call count did
+not increase. Test commit `024c7c015295b3bef5d3a9285400e907307d96cc` passed CI
+run [41393501949](https://github.com/quoiner/sandboxes-daemon/actions/runs/41393501949).
+Its artifact `sandboxes-daemon-assets-01661b9745dfecf0bfdc8c7726240807062d2057`
+is archived under `/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-ci-024c7c0/`;
+the helper SHA-256 is
+`2b365634bb8688e03491cd71eef2e5303e316e6064dca097bca7de6f4381decc`. The full
+expanded acceptance passed on this exact CI helper in 12.46 seconds; raw output
+is `/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-final-ci.log`
+(SHA-256 `5482cf0bcdfb4c024fae0c2377a49f65169d9e289c3a13c93bef304dfb1b901c`).
+It covers broker shutdown during an in-flight request and guest helper
+termination, but not cleanup after host OS crash, expired provider credentials, production
+DNS/TLS egress, or full parity. Full daemon SIGKILL/recovery and CLI flow are
+covered by later acceptance entries.
+
+**Native keychain adapter acceptance, 2026-11-02.** A tagged macOS-only test
+used `servicesecrets.NativeVault` with an isolated random sandbox-scoped account
+and synthetic value; read-after-write matched and the test cleanup deleted the
+owned item. It passed in 0.12 seconds. Raw output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/keychain-native-roundtrip.log`
+(SHA-256 `06dcae515982fc1d1229a3e6a7432762a71ad323967c209a398c24ce3a36378a`).
+The test is commit `8a8869614f8890fb0d0310f4d7ead2ab5e001ffb` on daemon PR #29,
+which passed CI run
+[41393921125](https://github.com/quoiner/sandboxes-daemon/actions/runs/41393921125).
+Its helper artifact `sandboxes-daemon-assets-f7bcc2d6e6d8e2856c99b670691306a5a3a53a36`
+is archived at `/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-ci-8a88696/`
+with helper SHA-256
+`5f92f8431677ce1aeba6bede71b3e062fa04bcf0868745a64934402aa8040ea7`. The
+expanded owned-VM acceptance passed against that exact CI helper in 12.44
+seconds; raw output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-current-ci.log`
+(SHA-256 `50d3dfc0cc2f6178c65bbad4bfe066fb1d128ac624d44c62ef0b57f19f7691ee`).
+This validates the native keychain adapter in isolation plus backend live
+acceptance, not the daemon Create/Start/Exec or CLI path end to end.
+
+**P-04 broker security negative controls, 2026-11-02.** Added a controlled
+positive/negative race test for scoped credential revocation: the request first
+reaches the fixture, revoke cancels the in-flight upstream context and closes
+the guest-facing request, and a subsequent connection cannot reach upstream.
+Raw output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/security-revoke-inflight.log`
+(SHA-256 `f8c2873f4506219bfd1c650fde6f07169332923f57f056edb05c630f42cfdf34`).
+The authenticated forwarding test now also sends guest-controlled
+`Authorization` and `X-Api-Key`; the positive control confirms the upstream
+receives only the broker-injected Authorization and no guest API key. Raw
+output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/security-header-injection.log`
+(SHA-256 `41f4f3054afdea2ef3216b2649a2e262051c3986b9114a7add9282ebec0d6afc`).
+Commit `7bf1be529a0701cc36ecbda884ca586ed7a5c22a` passed CI run
+[41394604174](https://github.com/quoiner/sandboxes-daemon/actions/runs/41394604174).
+The exact helper artifact `sandboxes-daemon-assets-e9f7956bd45f96aa22f25be836badb4cf94a7232`
+(SHA-256 `b646e10e5ada999cf4758e331bb5a7c44c8a97a8a3b8f9941b732c9477d42295`)
+was re-tested on the owned VM; broker stop/revoke and guest-helper loss remained
+fail-closed. Raw output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/live-vsock-acceptance-security-ci.log`
+(SHA-256 `a15291e1cbaa3da9950fe99a874efd85a837de4217294b8926264c7dfa3b08eb`).
+These backend checks do not establish OAuth account token expiry/refresh lifecycle or host OS crash
+cleanup. Daemon service-level revoke, owned-daemon SIGKILL/recovery, and CLI
+revocation are verified in later acceptance entries; independent security
+review remains open.
+
+**P-04 broker process-death fault control, 2026-11-02.** A subprocess race test
+starts a broker in its own uniquely named mode-0700 directory, holds an
+upstream request open, kills only that broker process, verifies upstream
+cancellation, removes the owned stale socket, then starts a new broker on the
+same path and confirms a successful controlled request. Cleanup removes the
+owned test directory. Raw output is
+`/private/tmp/ksbx-P04-evidence-20261102-0146/security-broker-process-death.log`
+(SHA-256 `2ed1dcedc504a7f50e72f30249c372c011ea25cd2cd96e9ddac4f89be795ce1a`).
+Commit `8584df45c0e0109ac7c8e5f60498c61df9a06f4b` passed CI run
+[41424285663](https://github.com/quoiner/sandboxes-daemon/actions/runs/41424285663),
+including race tests and strict lint. It is broker-process evidence only; full
+daemon termination and cleanup following host crash remain open.
+
+**P-04 service exec override routing, 2026-11-02 (service acceptance PASS).** A real service-level acceptance exposed that `Service.Exec` passed the resolved proxy placeholder/base URL to generic `ctr exec`, which rejects environment and user overrides. `Service.runExec` now dispatches override requests only through runtime `NativeExecutor` and returns a conflict when unavailable. It never retries through generic exec after a native error, since the guest command may already have run. Regression coverage verifies native selection, exact env forwarding and no fallback on native error; the gRPC fixture implements the same capability. `make test` (race, `-count=1`), `make check`, strict `make lint`, and `make vuln` pass; govulncheck found no reachable vulnerabilities (two dependency advisories remain without detected call paths).
+
+The tagged macOS ARM64 daemon service Create/Stop/Start/Exec/revoke/Delete acceptance passed in 14.11 seconds. It used the current daemon supervisor built from commit `eb15b7a` (binary SHA-256 `8aa56018dda1b9f35d9b9a05a971eed18f381bb82fa5deb859c6b7c823f6be73`), controlled `gvproxy-policy-v2`, and the daemon CI helper artifact `sandboxes-daemon-assets-e9f7956bd45f96aa22f25be836badb4cf94a7232` (helper SHA-256 `b646e10e5ada999cf4758e331bb5a7c44c8a97a8a3b8f9941b732c9477d42295`). It confirmed the sandbox-scoped native keychain credential drove Create/Start, both Exec calls received only the proxy placeholder and loopback base URL, Stop closed the broker, Start reloaded the keychain value, service-level revoke blocked subsequent Exec, Delete removed proxy metadata, and SQLite contained no synthetic credential. Raw output is `/private/tmp/ksbx-P04-evidence-20261102-0146/service-live-acceptance-latest-helper.log` (SHA-256 `6d05ee99e84295243f5f1efe71f83604f094f807a715d394473bcba7e8b8ad78`). Cleanup completed and a process check found no remaining test containerd, gateway, or VM process. The earlier failed runs identified harness input mismatches (stale CLI daemon supervisor, missing `SAILOR_PATH`, and an older helper); these are corrected in the tagged test. Follow-up harness commit `110fb47` passed daemon CI run [41431114131](https://github.com/quoiner/sandboxes-daemon/actions/runs/41431114131). User `sbx daemon` remained untouched. Independent/formal review, actual host OS/power crash cleanup and OAuth account token expiry/refresh remain open; owned full-daemon SIGKILL and runtime process-group recovery are recorded below. No release claim is made.
+
+**P-04 CLI secret confirmation, 2026-11-02.** CLI commit `9f968ec` removed the stale message claiming service secrets are not used by sandboxes after storage. `ksbx secret set` now reports only the verifiable fact that the value was stored in the host keychain; a regression test verifies scope and secret-value redaction. CLI race, vet, strict lint and govulncheck passed; PR #34 CI run [41431644094](https://github.com/quoiner/sandboxes-cli/actions/runs/41431644094) is green.
+
+**P-04 CLI-to-daemon owned-VM acceptance, 2026-11-02 (PASS).** A tagged macOS ARM64 test built `ksbx` from the CLI checkout, launched its own containerd and daemon with private state/socket/gateway paths, and created one uniquely named sandbox using `mirror.gcr.io/library/alpine:3.22`. Through the actual CLI and native host keychain it set a sandbox-scoped synthetic OpenAI credential, ran with `${proxy:openai}`, verified `ksbx exec` received only the placeholder and loopback base URL, stopped/started the sandbox, verified exec again, revoked the secret and confirmed the next exec failed, then removed the sandbox. A follow-up acceptance also SIGKILLed only its owned daemon: guest execution remained available as a positive control, the broker socket became unreachable (fail closed), and restarting the daemon plus `ksbx start` restored broker access. It then revoked and removed the sandbox. The test scanned SQLite state for the synthetic credential and cleaned its keychain item, sandbox, processes and temporary directory. User `sbx daemon` was not touched. Initial raw output `/private/tmp/ksbx-P04-evidence-20261102-0146/cli-live-acceptance.log` SHA-256 `f1961416aaebbb133bcb4bd41edc16c5e54336045c8f2ea2f7af3679704a9ca8`; full SIGKILL/recovery output `/private/tmp/ksbx-P04-evidence-20261102-0146/cli-live-acceptance-daemon-kill.log` SHA-256 `8b7edcbd699564bc4533ca0e2f623cd1671c36838329a766f19432b3874b4f43`. Both used helper SHA `b646e10e5ada999cf4758e331bb5a7c44c8a97a8a3b8f9941b732c9477d42295`. CLI commit `24ffbf9` passed local race/vet/strict lint/govulncheck and tagged live acceptance; CI run [41433449034](https://github.com/quoiner/sandboxes-cli/actions/runs/41433449034) passed. Service API credentials are opaque provider values; the proxy forwards provider responses and does not claim expiry-aware OAuth refresh. This does not cover host OS crash cleanup, OAuth account token expiry/refresh, production DNS/TLS egress, formal review or full parity.
+
+**P-04 owned runtime process-group loss/recovery, 2026-11-02 (PASS).** The tagged macOS ARM64 CLI acceptance now isolates its owned containerd in a dedicated process group, SIGKILLs that entire group after killing its owned daemon, confirms group exit, removes only the stale sockets under its unique private test root, and restarts containerd and daemon from the same persisted state. `ksbx start` restores the sandbox and broker; guest proxy env and broker positive controls pass, revoke denies subsequent Exec, and `rm`/cleanup complete. This exercises abrupt loss of the owned host runtime process tree on a live VM, not OS reboot, power loss or filesystem crash consistency. Fresh race acceptance passed in 15.10 seconds; raw output `/private/tmp/ksbx-P04-evidence-20261102-0146/cli-live-acceptance-runtime-stack-loss.log`, SHA-256 `9f939e939c6bf61ed3d6f97e19f8dce4740ce23900d8b6dd81f4314c5562c9ca`. Daemon binary was built from the local feature workspace (SHA-256 `c93635d54107795de37a0ac4dd609184a4e84080f7e1ea8c54944f59d60b7fb8`); helper was the exact daemon CI asset, SHA-256 `b646e10e5ada999cf4758e331bb5a7c44c8a97a8a3b8f9941b732c9477d42295`. CLI commit `9abeca0bd08406f847820e73a73e2aceaead0a8c` passed tagged race acceptance, tagged vet/strict lint, and CI run [41440017718](https://github.com/quoiner/sandboxes-cli/actions/runs/41440017718). The test removed its synthetic keychain item, sandbox, private state and sockets; a process check found no remaining owned acceptance processes. Actual host OS/power-crash cleanup remains open.
+
+
+**P-04 controlled DNS/TLS and OAuth lifecycle security checks, 2026-11-02 (PASS).** A synthetic resolver positive control confirms the proxy dials the checked public answer; private and mixed public/private answer sets and resolver failure are denied before dialing. A trusted test certificate succeeds for its matching URL hostname and is rejected for a mismatched hostname. These fixtures validate resolver pinning and TLS hostname verification without production DNS or external credentials. The same daemon follow-up covers fresh/expired OAuth account tokens, persisted refresh rotation across manager reconstruction, redacted `invalid_grant` handling that removes rejected local credentials, and transient failures that preserve retryable state. Full `GOWORK=off make test check lint vuln` passed; no reachable vulnerabilities were reported (two dependency advisories had no detected call paths). Raw output `/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-security-followup-final.log`, SHA-256 `8d9b33642e80a8ae0e6adc8eaf99acef1a72d75f2f92d1484c52d6133e96826d`. Daemon commit `367b0044c44ef3613724f53354c4e2d46997802a` passed CI run [41441148651](https://github.com/quoiner/sandboxes-daemon/actions/runs/41441148651). Production DNS/TLS egress, real provider behavior and process-crash token rotation remain unverified; OAuth account flow is not wired to the service-secret proxy.
+
+**P-04 OAuth error parser fuzz and security gate, 2026-11-02 (PASS).** Added `FuzzClassifyTokenError` with valid invalid-grant/transient seeds and malformed UTF-8 input. It checks that arbitrary provider response bodies either classify only the exact `invalid_grant` case as reauthentication-required or return a fixed redacted error. A fresh 30-second run passed with 2,962,092 executions and 200 new interesting inputs; raw output `/private/tmp/ksbx-P04-evidence-20261102-0146/oauth-error-fuzz.log`, SHA-256 `12249d40002c426aa111cdc200947f74845b7572167db59a61001688c16cddad`. Fresh `GOWORK=off make test check lint vuln` passed with race tests, gofmt, vet, strict lint (0 issues), and govulncheck (0 reachable findings; two dependency advisories without detected call paths); raw output `/private/tmp/ksbx-P04-evidence-20261102-0146/daemon-security-fuzz-final.log`, SHA-256 `0d6731b972f34e33564b2a937c734ea39a7fb8d190c6bd37e951e5d3d0a789f5`. Daemon commit `99ee1ef56017de2258dececc5463a7aed5190086` is pushed to PR #29; CI run [41442694629](https://github.com/quoiner/sandboxes-daemon/actions/runs/41442694629) passed (race tests, vet, strict lint, vulnerability check and SBOM). This fuzz evidence does not close provider integration, OAuth account wiring, crash consistency, or independent review.
+
+**P-04 three-module code verification, 2026-11-02 (PASS).** On the current feature heads, fresh `GOWORK=off make test check lint vuln` passed in daemon, CLI and runtime: race tests selected package tests, gofmt was clean, vet passed, strict golangci-lint reported 0 issues, and govulncheck found 0 reachable vulnerabilities (two dependency advisories had no detected call paths). `GOWORK=off go mod tidy -diff`, `go list -m all`, and `go build ./...` also passed for all three modules without manifest changes. Raw logs: daemon `/private/tmp/ksbx-P04-code-audit-daemon-final-20261102.log` SHA-256 `5bd326825b191fcaae0af69eb9e83c6903f9c39a1e44763f6681fbaa4a16cf40`; CLI `/private/tmp/ksbx-P04-code-audit-cli-20261102.log` SHA-256 `78a7c98a2d3ba37a3f5dca6c533510690ebf6113864c997759e8ef46cad308dd`; runtime `/private/tmp/ksbx-P04-code-audit-runtime-20261102.log` SHA-256 `c867bc1c39ae9b4582b91992b64f087e486433143f2d5404dc0eb3563d259364`. Additional tidy/list/build commands emitted no output and exited successfully. This verifies the checked feature heads; it is not a substitute for independent security review or the remaining release gates.
+
+**L14-OA-04 device-code terminal handoff, 2026-11-02 (implementation PASS; API CI PASS).** Added additive bidirectional `AccountService.LoginDevice`: daemon retains the provider `device_code`; CLI receives only the printable user code and validated HTTPS verification URL, displays both, and waits for Enter before the daemon opens the browser and starts polling. EOF/Ctrl-C cancels before handoff; stream cancellation stops local polling. The parser rejects control characters and overlong user codes before terminal display. A daemon gRPC integration test verifies no browser callback or token polling before continuation, then positive controls for authorization, PAT storage and completion; SDK covers successful handoff and client cancellation; CLI covers code display, wait status and EOF cancellation. No real account or browser was used. API contract version/source fingerprint is `0.0.12` / `c8559ca84c621619724c92d9ea845947eb65260b0d67bfe3d7dd2e937986d0ca`. API commit `0fc06ba341376fd3d259d383fed42efc29a4c63e` is PR [#9](https://github.com/quoiner/sandboxes-api/pull/9); CI run [41460268251](https://github.com/quoiner/sandboxes-api/actions/runs/41460268251) passed contract drift, race tests, vet, lint and govulncheck. Follow-up local commits: SDK `896f427`, daemon `5cabfef`, CLI `4c03384`; each full `make test check lint vuln` passed in the local `modules/go.work` workspace. Raw logs: API `/private/tmp/ksbx-L14-oauth-device-login-api-20261102.log` SHA-256 `b40e24b2cd2d83efc8a41d93cc29185db421cde3fd696b3ec697d465df441435`; SDK `/private/tmp/ksbx-L14-oauth-device-login-sdk-20261102.log` SHA-256 `0f7d6045d701e899e6258777a235187343aa8fb47a4c1c571d9c01fead6679f0`; daemon `/private/tmp/ksbx-L14-oauth-device-login-daemon-20261102.log` SHA-256 `e7ae9589ec43988b895b1b2c63ee1e05f63686508329171aefe2b32658b5ce4c`; CLI `/private/tmp/ksbx-L14-oauth-device-login-cli-20261102.log` SHA-256 `82ad38f7795b385dd50e739370aa389dabf08b0d657c8e69ae17d8a300eb2d4c`. Independent tagged-module CI for SDK/daemon/CLI must follow API `v0.0.12` publication; their commits remain local pending that dependency. Cancel stops Rheic's stream/polling but does not revoke the already-issued provider device code, which expires at the provider. Actual browser/provider verification, OAuth status inspection, process-crash refresh rotation, OAuth wiring to service-secret proxy, and independent review remain open.
+
+**L14-OA-11 account credential-presence status, 2026-11-02 (local gates PASS; API CI PASS).** Extended API PR #9 with `AccountService.Status`; generated contract fingerprint `4fcb2fa016d8b60ee5fa01f109234a7d22985775cea50c78b104683ac9a74e17`. Daemon checks only whether its host vault contains OAuth tokens or a Docker PAT ownership marker and returns a boolean; SDK and `ksbx login --status` expose only that boolean. This does not prove credentials are valid, unexpired, or accepted upstream. Unknown/unconfigured providers fail closed, vault errors return unavailable, and no account name, token, or fingerprint leaves the daemon. Synthetic tests cover OAuth and Docker marker present/absent, unconfigured providers, and the negative control that a host vault failure maps to gRPC `Unavailable`; no real keychain/account was inspected. `make test check lint vuln` passed independently in API, SDK, daemon and CLI, and passed again in daemon after the vault-failure control; govulncheck found no reachable vulnerability (2 module-only advisories reported). Updated API PR CI run [41462852773](https://github.com/quoiner/sandboxes-api/actions/runs/41462852773) passed. Daemon follow-up commit `b371735829f28c4af3bac5b8f89baa00702e5e35` remains local pending tagged API dependency. Raw outputs for incremental runs are not retained; CI is durable API evidence and local command results are recorded here. Downstream status changes remain unpushed until API v0.0.12 is reviewed and published. Remaining: actual provider/browser behavior, status validity semantics, service-secret proxy refresh wiring, process-crash token rotation recovery, cross-platform vault/browser tests, private-image guest broker, and independent review.
+
+**L14-OA-04 manual device URL fallback, 2026-11-02 (CLI/daemon gates PASS).** The CLI shows the Docker user code and verification URL before browser handoff and explains how to use them manually. Browser launch now returns a typed `ErrBrowserUnavailable`; only that error is non-fatal, so daemon polling continues for manual verification. Context cancellation/deadline and other handoff errors still stop login. Synthetic daemon tests cover the browser-unavailable positive control completing authorization and the canceled-context negative control; CLI test covers the user instruction. CLI and daemon `make test check lint vuln` passed; daemon also passed `GOOS=linux GOARCH=amd64 go build ./...`. Govulncheck found no reachable vulnerability and reported two module-only advisories. No browser or provider was contacted. PKCE loopback still has no manual callback fallback. CLI commit `a205cb4`, daemon commit `ac80260741b3ed5c7ecff786fe2cff4ba872aa79`; both remain local with downstream API consumers until API v0.0.12 is reviewed and published.
+
+**P-04 proxy response bound tests — 2026-11-03 (merged).** Daemon PR [#37](https://github.com/rheic/sandboxes-daemon/pull/37), branch `feature/P-04-secret-proxy-response-limit`, adds four regression checks: an exactly-at-limit response is allowed, a declared Content-Length above 64 MiB is rejected, a streaming body at its byte limit is allowed, and the first excess byte fails with `errResponseTooLarge`. All PR CI jobs passed, including Windows Build/Test. The implementation and security behavior are unchanged. Focused tests and full daemon checks passed: `GOWORK=off go test -race -count=1 ./...` (all packages, selected tests > 0), `go vet`, strict `golangci-lint`, `govulncheck` (no reachable vulnerabilities), and `go mod tidy -diff`. Logs: `/private/tmp/rheic-p04-response-cap.Yq2T1p/`; SHA-256: race `104805339c8f76859812b29a7616279dbfbe1e9bea33214476d14d90bdfd039e`, lint `e92606b0bf483111dff0a120c315ea165821348f31365020e2468a0059095c47`, vuln `3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5`; vet/tidy/config logs are empty. No external endpoint or credentials were used. This closes only the response-bound test gap; OAuth wiring, request audit/scopes, fault matrix and independent review remain open.
+
+**P-04 proxy helper shell removal — 2026-11-03 (merged).** Runtime PR [#27](https://github.com/rheic/sandboxes-runtime/pull/27) now executes the trusted static helper directly with fixed argv instead of `/bin/sh -c`; daemon documentation PR [#38](https://github.com/rheic/sandboxes-daemon/pull/38) records that proxy-enabled images no longer require a shell. A PID 1 review found that the helper must explicitly catch SIGTERM/SIGINT; daemon PR [#39](https://github.com/rheic/sandboxes-daemon/pull/39) adds bounded HTTP shutdown and a real SIGTERM test. Runtime and daemon race tests, vet, strict lint, module tidy, vulnerability scans, formatting and full GitHub CI passed. The Linux/arm64 daemon race suite and `go vet` passed in the original Docker Engine on this Mac; the static Linux ARM64 helper build hash is `e95d17a5f178b0b629c1c97e99725c9fb7b43a70d3e41b2373d85bfd7934917a`. Fresh `GOWORK=off go test -race -count=1 ./...` and `go vet ./...` also passed on this Mac for all eight modules. The one-service-per-sandbox limitation remains open; no real Docker side-by-side or external provider credential was used.
+
+**Docs status correction — 2026-11-03.** EN/RU user guides now distinguish state-only control plane (which does not start a VM), limited macOS ARM64 VM acceptance, optional guest `dockerd` startup, and nested workload commands still blocked by `unshare`. Service-proxy requirements and remaining review/fault-matrix work are consistent across CLI, credentials, security, Docker and agent pages. The parity ledger moved from repository root to `docs/PARITY.md` to satisfy the root-file boundary; plan links were updated. `./docs/site/dev.sh check` and `git diff --check` pass; MkDocs prints its upstream 2.0 warning but builds both languages successfully. These documentation edits remain local because the plan repository has no configured Git remote.
+
+## 18. Переименование организации RHEIC → QUOINER
+
+Решение владельца от 2026-11-02: целевое имя организации — `QUOINER` (слово
+из архитектуры: угловой камень). Владелец переименовал организацию; GitHub API
+подтверждает login `QUOINER` и прежний organization ID `340585407`.
+
+Перед сменой login обнаружены восемь публичных модулей, частный репозиторий
+`quarshell`, три GHCR container packages (`sandbox-codex`, `sandbox-kimi`,
+`sandbox-dsh-preview`) и открытые PR #9 (API), #20 (runtime), #29 (daemon),
+#34 (CLI). Значения package download count через доступный API не вернулись;
+порог, при котором GitHub навсегда резервирует старый image namespace,
+не проверен. GitHub предупреждает, что после rename старый профиль URL и API
+запросы по прежнему owner login возвращают 404; ссылки репозиториев обычно
+перенаправляются, а package namespace перемещается автоматически.
+
+В локальных checkout-ах всех восьми модулей заменены module/import paths,
+protobuf `go_package`, generated Go bindings, GitHub links и `origin` remotes на
+namespace `QUOINER`. Также обновлён локальный `modules/go.work`; в нём заданы
+untracked локальные overrides, поскольку старые опубликованные v0.0.x manifests
+ещё объявляют `github.com/quoiner/...`. Protobuf bindings перегенерированы;
+fingerprint API: `9005be9f7ae0e4be54029e07c65b0967f9d8a2f4498879ddb59a3fcb49423737`.
+Entries прежнего GitHub namespace удалены из локальных module `go.sum`.
+
+Workspace verification 2026-11-02: все восемь модулей прошли gofmt, vet,
+strict golangci-lint, govulncheck, `go test -race -count=1 ./...`,
+`go list -m all` и `go build ./...`; выбраны тесты в 27 package summaries.
+Reachable vulnerability findings: 0; govulncheck отметил две dependency-only
+advisories без найденных call paths в API, SDK, runtime, daemon и CLI. API также
+прошёл `GOWORK=off go mod tidy -diff` и module graph; повторный `buf lint` /
+`buf generate` оставил generated tree идентичным. Downstream `GOWORK=off` tidy/
+build пока блокируются старыми тегами, чьи `go.mod` ещё объявляют RHEIC module
+paths. Raw logs и SHA256SUMS: `/tmp/quoiner-import-check-20261102-221527/`, hash
+manifest `3e3626a3028cceab752090c82e155a254ccb2530427236bbb3e35b62886b8008`.
+Legacy local Go module `rheic/` также прошёл gofmt, tidy, vet, race tests и build.
+Изменения запушены 2026-11-02: API `7243434` (PR #9 CI pass), runtime `7541e07`
+(PR #20 CI pass), core `177adaa`, gateway `960e2cf`, SDK `a3d573e`, daemon
+`bc2772c` + P-04 response-bound `6fbe03e`, CLI `caf48cc`, guest `9e4ceb0`.
+Дополнительно imports запушены в daemon/CLI P-04 PR heads (`c2f1d91`, `c60dd51`),
+но их CI не разрешил новый SDK module path без нового tag: `go vet` остановился
+на отсутствующем QUOINER `go.sum` entry. Эти два path-only коммита откачены
+обычным revert (`127bb0b`, `4659967`) для восстановления зелёных feature PR;
+повторный CI выполняется. P-04 PR heads пока сохраняют старый namespace. Новые
+L14 ветки SDK/daemon/CLI несут миграцию, но downstream CI ожидает публикации
+совместимых major tags. Ветка root PLAN не имеет настроенного remote.
+
+Миграция должна продолжаться согласованными PR и tagged releases в dependency
+order, не смешивая будущую работу с текущими feature PR:
+
+1. Синхронизировать import changes с remote PR heads, затем открыть/обновить
+   rename PRs для оставшихся module branches.
+2. Опубликовать новые major-version tags с migration notes в dependency order.
+   Старые v0.0.x tags содержат прежние `module` directives и не могут быть
+   зависимостями нового import namespace.
+3. Перенести namespace публикуемых образов `ghcr.io/rheic/*` и обновить agent
+   registry/build workflows. До публикации новых образов сохранить проверяемую
+   совместимость существующих digest-pinned sandbox images.
+4. Переименовать новые пользовательские environment/path/label identifiers
+   в коде только с совместимым чтением старых значений и документированной
+   миграцией. Не менять без migration: `com.rheic.*` keychain records,
+   `io.rheic.*` guest/runtime annotations, существующие state paths/IDs,
+   published image digests и исторические RE/evidence утверждения.
+5. Сохранить canonical CLI `qsbx`, репозитории `sandboxes-*` и Docker alias
+   `sbx`; имя организации не меняет эти продуктовые контракты.
+6. Перевести все модули на tagged dependencies по новому namespace, затем
+   выполнить полный `GOWORK=off` CI-equivalent прогон и проверить registry pull,
+   SBOM/license, ссылки, пакетную доступность и upgrade существующих sandbox.
+
+Оставшиеся блокеры: синхронизировать локальные import edits с PR head branches,
+выпустить major tags (требуют M7 release gates/review), обновить sums и проверить
+каждый модуль с `GOWORK=off`. До появления новых tags независимый tagged-module
+CI не может разрешить новые module paths через старые v0.0.x manifests.
+
+
+## 19. Переименование CLI `ksbx` → `qsbx`
+
+На 2026-11-02 canonical user-facing binary и все активные примеры/команды
+переименованы в `qsbx`. Имя Go-модуля и репозитория остаётся
+`github.com/quoiner/sandboxes-cli`; `sbx` по-прежнему принадлежит Docker и
+не устанавливается как alias. Совместимый alias `ksbx` не добавлялся: для запуска
+используется только `qsbx`. Entry point перемещён из `cmd/ksbx` в
+`cmd/qsbx`; Makefile, completion, ошибки, integration fixtures и scripts
+используют новое имя. Исторические RE/evidence captures оставляют прежнее
+написание, если именно его содержал зафиксированный вывод. PR #35 now includes
+a migration note to update scripts/package references and regenerate shell
+completions; the supported install/upgrade path and carrying that note into
+release materials remain open.
+
+## 20. Release-readiness pass — 2026-11-02
+
+**CLI rename PRs and CI:** canonical CLI rename is prepared on current `main` in
+CLI PR [#35](https://github.com/quoiner/sandboxes-cli/pull/35); CI is green
+(run `41503407003`, race/vet and help/completion checks also passed locally).
+Daemon user-facing error guidance is in PR
+[#30](https://github.com/quoiner/sandboxes-daemon/pull/30), CI green. API PR
+[#9](https://github.com/quoiner/sandboxes-api/pull/9) now also carries the
+`qsbx` API README reference and pinned CycloneDX artifact step; latest CI run
+`41502789891` passed. Guest namespace migration plus CycloneDX CI artifact is
+PR [#3](https://github.com/quoiner/sandboxes-guest/pull/3); CI run
+`41503634857` passed. These PRs still have no formal GitHub review.
+
+**SBOM/NOTICE coverage:** all eight modules have LICENSE and NOTICE. The
+pinned CycloneDX v1.12.0 artifact step now exists in the CI branch heads for
+all eight: API, core, gateway, SDK and guest additions are pushed; CLI, daemon
+and runtime already had it. Core, gateway and SDK CI additions still need
+reviewable PRs. A local Go 1.27.3 / cyclonedx-gomod v1.12.0 / go-licenses pass
+produced provisional JSON SBOM and license reports for every module under
+`/tmp/quoiner-release-readiness-20261102/`; manifest SHA-256 is recorded in
+`SHA256SUMS` there. The local `modules/go.work` makes internal module versions
+empty/`HEAD`, so these artifacts are inventory only and must not be attached to
+a release. `go-licenses` marks `modernc.org/mathutil` as Unknown in daemon;
+the CycloneDX evidence identifies BSD-3-Clause and daemon NOTICE contains the
+upstream license text. Tagged clean-room generation and versioned license
+inventory remain open.
+
+**Release decision:** do not create tags/releases yet. M7 is still blocked on
+formal reviews (including independent security review), Linux+macOS gates on
+the final tagged dependency graph, signed/provenance-backed artifacts,
+upgrade/rollback evidence, complete tagged `GOWORK=off` checks, and merge of the
+`qsbx` rename/migration note plus a supported install/upgrade path. Existing
+module PRs #20/#29/#34 also still require review. No release artifacts have been
+published by this pass.
+
+## 21. Lowercase Go namespace and TUI comparison — 2026-11-02
+
+All eight active Go module checkouts now use `github.com/quoiner/...` in
+`module` declarations, imports, dependency manifests, generated protobuf
+`go_package` metadata, linter configuration and linker flags. The local legacy
+`rheic/` Go module was updated too. The protobuf source fingerprint was
+recomputed after changing `go_package`; `buf generate` produced no further
+drift. `modules/go.work` is restored to the normal eight-module workspace.
+
+Fresh `GOWORK=modules/go.work go test -race -count=1 ./...` passed for API,
+SDK, core, runtime, gateway, daemon, guest and the TUI CLI branch: 38 package
+summaries, zero cached results. `go list -m all`, `gofmt -l`, `go vet ./...`, and
+`git diff --check` passed. Raw race output is
+`/private/tmp/quoiner-lowercase-imports-race-fresh-20261102.log`, SHA-256
+`dca4d666ed41c472ef493d3ca79fedd9324ea784b22fc1b5162e16b4f0191790`.
+The primary CLI module checkout also passed a fresh race run; output
+`/private/tmp/quoiner-cli-root-race-20261102.log`, SHA-256
+`f4f6d9b3d65be85aced8aba2556977166f0d4c3e651ed4825c3209cdeb51a4ff`.
+`GOWORK=off go mod tidy -diff` passed API, core, runtime, gateway and guest.
+SDK, daemon and CLI standalone tidy remain blocked on old tagged internal
+dependencies.
+
+The latest changes were pushed. Green PR CI now covers API PR [#9](https://github.com/quoiner/sandboxes-api/pull/9), run `41512832543`; runtime PR [#20](https://github.com/quoiner/sandboxes-runtime/pull/20), run `41512831210`; guest PR [#3](https://github.com/quoiner/sandboxes-guest/pull/3), run `41512838556`; core PR [#6](https://github.com/quoiner/sandboxes-core/pull/6), run `41513098284`; and gateway PR [#11](https://github.com/quoiner/sandboxes-gateway/pull/11), run `41513097857`. All five current heads passed their CI job, including format, vet, race tests, strict lint, govulncheck and SBOM upload.
+
+The SDK (`903be3d`), daemon (`a20be96`), primary CLI (`c602435`) and TUI (`ccc700c`) commits are pushed to their feature branches. Their PR CI is held until API and internal dependencies have reviewed lowercase-path tags; current tagged `GOWORK=off` builds cannot resolve those modules. API and the other green PRs still require review; no merge or tag was made.
+
+The TUI brand implementation uses the brandboard's QUOINER wordmark and a
+terminal-rendered logo mark with the approved purple/lavender/orange palette.
+An interactive PTY smoke test rendered it, displayed the daemon-unavailable
+state and exited without mutating sandbox state. The Docker `sbx` binary is
+v0.50.1; its TUI opened the create-sandbox landing screen and exited without
+creating a sandbox. This confirms a product-flow difference: the current
+`qsbx tui` lists and inspects local sandboxes, while Docker's TUI starts at a
+create flow. The local qsbx daemon socket was absent, so live list/detail
+parity against existing sandboxes remains unverified. No sandbox or VM was
+created during this comparison. A 2026-11-06 recheck of `sbx v0.50.1` could
+not reach the dashboard because the host was signed out and `sbx tui` entered
+device-login; the probe was stopped before authentication, and its temporary
+log containing a one-time device code was deleted. This does not supersede the
+earlier authenticated dashboard comparison. The local Docker daemon process predated this probe (started 2026-10-29) and was left untouched.
+
+Standalone dependency validation is still blocked: for example,
+`GOWORK=off go mod tidy -diff` in SDK resolves the old published API `v0.0.10`,
+whose `go.mod` declares `github.com/quoiner/sandboxes-api`. The new lowercase
+module path must be reviewed and released in dependency order before tagged
+downstream CI can pass. Remaining: review and merge the API migration, publish
+compatible lowercase-path tags in dependency order with migration notes, update
+SDK/daemon/CLI dependency versions and open their PRs, run clean-room
+`GOWORK=off` checks, and repeat the TUI comparison with an isolated running
+qsbx daemon and owned uniquely named sandbox. No tag or merge was made here.
+
+## 22. Release review and tag preflight — 2026-11-03
+
+The lowercase namespace changes are mechanical across Go imports and module
+metadata; the namespace commit makes no wire-level API changes. The separate
+additive L14 RPCs remain in API PR #9. Protobuf `go_package` metadata changed
+as intended, and generation plus source-hash tests pass. A
+full local CLI CI set (`make test check lint vuln`) passed on the TUI branch
+after review found and fixed a shutdown leak in its event-forwarding goroutine.
+The event pump now exits on dashboard cancellation or tcell screen shutdown;
+the new regression test covers both. Fix commit `74f52f9` is pushed to the TUI
+branch. Raw `make test check lint vuln` output:
+`/private/tmp/quoiner-tui-shutdown-review-20261103.log`, SHA-256
+`6147d8e57bbe6b38bbce01797b097178f721b873dee79fdec98a88a3e430f01d`.
+Govulncheck found no reachable findings and reported two dependency advisories
+without a detected call path.
+
+Current PR CI is green for API #9, core #6, gateway #11, runtime #20 and guest
+#3. Their PR authors are the same GitHub account and `reviewDecision` is empty;
+formal independent approvals are still absent. SDK, daemon, CLI and TUI feature
+heads are pushed, but no PR CI is available for them until lowercase-path
+dependencies are released and their `go.mod` versions are updated.
+
+Do not tag yet. `AGENTS.md` requires tags from `main` after M7 gates; the
+handoff still lists independent security review, Linux KVM/Windows WHP gates,
+signed/provenance-backed artifacts, platform signing/notarization,
+clean-room rebuild and upgrade/rollback validation as open. The API PR also
+needs a formal review and merge before downstream modules can consume a
+lowercase API tag. Module repositories do not yet have release-specific
+CHANGELOG sections; follow the major-tag version plan in §18 when preparing
+release notes. Cross-build review passed Linux/amd64 and macOS/arm64 across the
+eight-module workspace. Windows/amd64 compilation failed in gateway and daemon:
+gateway uses Unix-only `Setsid`, `O_NOFOLLOW` and `Stat_t`; daemon and its proxy
+helper use Unix-only `Flock`, `O_NOFOLLOW`, `SYS_CONNECT`, `Poll` and `Mknod`.
+Raw output is `/private/tmp/quoiner-m7-cross-build-20261103.log`, SHA-256
+`6d996ce60f45418fea55c95c0d31a986b2cdddf17c76f828f35be38e1c458591`. This
+compile failure confirms Windows support is not ready; no stubs or build-tag
+workarounds were added. No tag, merge, release or review bypass was performed.
+
+**Windows M7 blocker recheck — 2026-11-03.** Re-ran actual cross-compilation
+with the repository workspace (`GOOS=windows GOARCH=amd64 go build ./...`) for
+gateway and daemon. Both still fail: gateway requires a Windows process
+lifecycle, secure no-follow/private-file checks and Windows-compatible gateway
+transports; daemon requires a Windows state-directory lock and local IPC; its
+`rheic-proxy-helper` is specifically a Linux guest binary (AF_VSOCK, Linux
+syscalls, poll and device-node creation). Evidence:
+`/private/tmp/quoiner-windows-blocker-recheck-20261103.log`, SHA-256
+`8453b44589a705546fd2677f4843f2ec5d92063ec9da3b6cd3d5b60046bc3ecd`.
+This is not only a compile cleanup: the runtime module currently has no WHP
+backend, and gateway's configured gvproxy protocol is Unix socket based. Do
+not mark Windows supported or satisfy M7 by excluding packages, adding stubs,
+or substituting weaker file/IPC semantics. Closure requires an implemented
+WHP backend, authenticated Windows IPC/locking/file operations with negative
+controls, a Windows runner exercising those contracts, and end-to-end owned
+VM evidence. Windows support remains an explicit release blocker.
+
+**Execution environment decision.** Implement and cross-compile Windows code
+from the current macOS ARM64 development host. Add native Windows compile,
+unit and security-contract jobs to each affected module's GitHub Actions CI
+using a Windows runner. Treat that as compile/contract evidence only: GitHub
+hosted runners are virtual machines and nested virtualization availability is
+not established for this project. WHP lifecycle/network acceptance must run on
+an owned Windows machine or a specifically provisioned self-hosted runner
+whose WHP capability is checked at job start; absent that runner, mark runtime
+acceptance `blocked` and keep M7 open. The Windows host path should use WHP
+through a maintained VMM (QEMU WHPX is a candidate to evaluate), plus a
+Windows-native, access-controlled local IPC and gateway transport. Do not
+reuse Unix socket assumptions or claim that a successful cross-build proves
+the VM isolation boundary. References: [Microsoft WHP API](https://learn.microsoft.com/en-us/virtualization/api/hypervisor-platform/hypervisor-platform),
+[Microsoft nested virtualization requirements](https://learn.microsoft.com/en-us/windows-server/virtualization/hyper-v/nested-virtualization),
+[gvisor-tap-vsock Windows gvproxy transports](https://github.com/containers/gvisor-tap-vsock#run-with-vsock).
+
+First implementation slice: daemon's `cmd/rheic-proxy-helper` is now explicitly
+Linux-targeted because it is a guest-side AF_VSOCK executable, not a Windows
+host program. Linux amd64 and arm64 builds pass; Windows `go build ./...` no
+longer reports helper syscall errors and now reaches the remaining daemon and
+gateway host-platform errors. Raw output:
+`/private/tmp/quoiner-proxy-helper-platform-20261103.log`, SHA-256
+`a66adc0ae7eb9df8ee340f674fea7e73ffe11974a1fa92ec8cc2921cf80b6e90`.
+Source change is on daemon branch `feature/M7-windows-host-support` and remains
+uncommitted; this narrows a guest/host target mix-up but does not close any WHP
+or Windows host-support gate.
+
+The Windows host-support slice also crosses the SDK/CLI boundary: the SDK
+currently constructs a `unix:` gRPC target, and CLI help/default paths call
+the endpoint a Unix socket. The Windows transport contract must therefore be
+introduced in the SDK and consumed by CLI, daemon and gateway together; do not
+ship a Windows daemon that local clients cannot reach or silently fall back
+to loopback TCP.
+
+**Windows implementation follow-up — 2026-11-03.** SDK, daemon and gateway
+now cross-build with `GOOS=windows GOARCH=amd64` in the local eight-module
+workspace, and Windows test binaries compile. The SDK uses a per-user named
+pipe endpoint derived from the logical socket address; daemon listens on that
+pipe with a current-user/SYSTEM-only DACL. The daemon Windows state path creates
+owner-only directories, rejects reparse-point path components, validates the
+lock file owner/DACL/link count and uses nonblocking `LockFileEx`. Linux daemon
+race suite passed after splitting Unix and Windows implementations. The
+Windows daemon tests cover named-pipe gRPC, exclusive lock/release, ACL
+controls and a junction traversal negative control, but have not run on a
+Windows host yet.
+
+Gateway now uses platform-specific process/file helpers, validates private
+Windows files using the open handle, and rejects hard links/reparse points.
+Until the WHP/vsock transport and lease/reload paths exist, `Manager.Start`
+returns a typed error before creating resources. A Windows CI job and native
+security-contract tests are in gateway PR [#12](https://github.com/quoiner/sandboxes-gateway/pull/12),
+stacked on namespace PR #11; Linux and Windows CI run `41524246878` are green.
+Windows CI executed the ACL, hard-link, junction and fail-closed tests. SDK,
+daemon and CLI changes
+remain uncommitted on their `feature/M7-windows-host-support` branches; their
+standalone CI cannot yet resolve the reviewed lowercase namespace tags. Raw
+gateway evidence:
+`/private/tmp/quoiner-m7-gateway-local-gates-20261103.log`, SHA-256
+`da9a733158548d6e02fc4c5dd92a6f430ef127e610323aa8c8a099520a60c044`.
+
+The local Windows 11 ARM VMware VM is present but stopped and encrypted;
+`vmrun start` returned “A password is required for this operation.” No password
+was read or requested in chat. Native daemon Windows tests therefore remain
+unrun until the owner unlocks the VM and provides a safe connection path. The
+host is macOS/arm64 under VMware Fusion; Broadcom documents nested
+virtualization as unsupported on Apple silicon, so this VM may validate Windows
+IPC and file contracts but cannot be presumed to provide WHP runtime evidence.
+
+The gateway's native Windows security tests now pass on GitHub Actions, but the
+daemon Windows tests have only cross-compiled. They still need execution on the
+user's Windows VM or a suitable runner. The WHP backend, actual guest
+networking, Windows service-secret transport, and end-to-end owned-VM
+acceptance remain open. M7 remains blocked; no Windows support or release
+parity is claimed.
+
+**M7 Windows and namespace follow-up — 2026-11-03.** Fresh local checks on the
+current daemon, Go SDK and CLI worktrees completed successfully:
+`make test check lint vuln` passed for all three modules. The race suites,
+formatting, vet and strict lint passed; vulncheck reported no reachable
+vulnerabilities and two module-only advisories in SDK/CLI (daemon had the same
+module-only advisory count). Fresh `GOOS=windows GOARCH=amd64 go build ./...`
+passed for daemon, SDK, gateway and CLI; Windows test binaries compiled for
+daemon, SDK and gateway. This is compile evidence only: the daemon's Windows
+tests have not executed on a Windows host. The local VMware VM is currently not
+running (`vmrun list`: zero running VMs).
+
+Standalone dependency validation is still blocked. With `GOWORK=off`,
+`go mod tidy -diff` for daemon and SDK resolves published API/core/runtime/
+gateway tags whose `go.mod` still declares `github.com/RHEIC/...`, while the
+current source requires `github.com/quoiner/...`. The relevant namespace PRs
+are still open: API #9, core #6 and gateway #11. Do not add `replace` or use
+`modules/go.work` in CI to hide this incompatibility. Merge and publish the
+lowercase module-path releases in dependency order, then refresh sums and run
+each module's standalone gates before stacking daemon/SDK Windows CI changes.
+A source scan of the current workspace found no remaining `github.com/RHEIC`
+imports outside historical plan/research text; the old paths survive in the
+currently tagged dependency manifests, so the organization rename is not yet
+complete at the reproducible-build boundary.
+
+Windows remains a hard M7 blocker: native daemon contract tests, a Windows
+runtime/WHP backend, gateway Windows transport/lease/reload integration, guest
+networking and owned-VM lifecycle acceptance are still open. No Windows
+support or release readiness is claimed.
+
+**Owner clarification — Windows validation scope, 2026-11-03.** For this
+implementation stage, validate Windows IPC and security contracts on GitHub's
+hosted Windows CI and keep local macOS checks as the development gate; an
+unlocked Windows VM is not required for this stage. Gateway PR #12's Windows
+job passed in run `41524246878` (ACL, hard-link, junction and fail-closed
+contracts). Add equivalent native Windows test jobs for daemon and SDK once the
+lowercase dependency tags are available and their focused PRs can run
+standalone. This CI evidence covers IPC/file contracts only; it does not close
+the WHP runtime, guest networking, or owned-VM lifecycle gate.
+
+**Windows cross-platform lint follow-up — 2026-11-03.** Running strict lint
+with `GOOS=windows GOARCH=amd64` exposed issues hidden by macOS-only lint:
+deprecated current-process token calls in gateway/daemon/SDK, ACL helper
+complexity above the configured limit, two unused daemon ACL parameters, one
+unsafe ACE SID conversion without an audit rationale, and a goimports ordering
+issue in CLI. Replaced deprecated token calls with the x/sys pseudo-token API,
+extracted ACE parsing helpers with an explicit Win32 layout justification,
+removed unused parameters, and formatted the CLI file. Windows cross-lint now
+passes with zero issues in gateway, daemon, SDK and CLI.
+
+Gateway fix is commit `029df66` in PR [#12](https://github.com/quoiner/sandboxes-gateway/pull/12).
+Latest Linux+Windows CI run [41527098248](https://github.com/quoiner/sandboxes-gateway/actions/runs/41527098248)
+passed both jobs; the Windows job ran the native ACL, hard-link, junction and
+fail-closed tests. Local macOS gateway `make test check lint vuln` passed;
+Windows build, vet, test-binary compile and strict cross-lint passed. Evidence:
+`/private/tmp/quoiner-m7-gateway-gates-20261103.log` SHA-256
+`8d7da864e24b54ef93b2474264aaf269c8697cdfd403071d86e6c8012a95b608`;
+`/private/tmp/quoiner-m7-gateway-windows-gates-20261103.log` SHA-256
+`da04a3394568de428049e43c32251a2aeb3c3b533d4fdba63b9c3dd9fa10baa8`;
+Windows test binary SHA-256
+`8c13a883a06cba126872cb86ee5d9db711727fdfffc30867f9cd679e20d36a5e`.
+
+Daemon commit `13cb68b`, SDK commit `f426b90`, and CLI commit `0c873cf` now
+preserve the focused Windows endpoint changes on their local
+`feature/M7-windows-host-support` branches. Fresh Windows amd64 build/vet,
+strict cross-lint and test-binary compilation (daemon/SDK) pass. Fresh local
+macOS `make test check lint vuln` passed for daemon, SDK and CLI. Raw local logs:
+daemon `/private/tmp/quoiner-m7-daemon-gates-20261103.log` SHA-256
+`a629b2d6956cd05821fd92d5b4ce6e8dad2e72130df33571a36f6023710d5de8`;
+SDK `/private/tmp/quoiner-m7-sdk-gates-20261103.log` SHA-256
+`82f54c919e425b9c63886567eb04c5e8d908d1b9ea7ec0ad91b9ad37cee4c85a`;
+CLI `/private/tmp/quoiner-m7-cli-gates-20261103.log` SHA-256
+`fd0330aa6f946fa5883b6aae59a1417e50dfb29fba5a123ee7d64c3588e11fd7`.
+Windows logs: daemon `/private/tmp/quoiner-m7-daemon-windows-gates-20261103.log`
+SHA-256 `bf1330636b7e19b052aa4d603179650cb44d6b4a5c6bda381f50811321b07624`;
+SDK `/private/tmp/quoiner-m7-sdk-windows-gates-20261103.log` SHA-256
+`f86025095136656f05341870009450a8c1a0f2acf16743b5cc174147d7b6110b`;
+CLI `/private/tmp/quoiner-m7-cli-windows-gates-20261103.log` SHA-256
+`3e8c134ea9423a47fd1827822f5f405a2ab5e7a6bc169e86ddcdd206e5d1f8ac`.
+
+Daemon/SDK/CLI Windows changes are not yet published as PRs: their current
+source branches consume lowercase internal module paths that cannot pass
+standalone CI until the reviewed namespace module tags are available. Keep the
+local commits; after dependency PRs/tags land, add native Windows jobs and run
+them in GitHub CI. The gateway PR is the current hosted-Windows contract
+evidence; this does not close WHP or full Windows runtime acceptance.
+
+**Windows CI and dependency-security follow-up — 2026-11-03.** Strict
+Windows-targeted lint found and fixed platform-only issues. Gateway PR #12 head
+`029df66` passes Linux+Windows CI run [41527098248](https://github.com/quoiner/sandboxes-gateway/actions/runs/41527098248).
+API PR #9 now includes `golang.org/x/net v0.62.0` (commit `4007d9c`); CI run
+[41528086589](https://github.com/quoiner/sandboxes-api/actions/runs/41528086589)
+passed contract drift, race, vet, lint, vulncheck and SBOM generation. Runtime
+PR #20 includes the same security update (commit `1affd8a`); CI run
+[41528091653](https://github.com/quoiner/sandboxes-runtime/actions/runs/41528091653)
+passed format, vet, tests, fuzz smoke, lint, vulncheck and SBOM generation.
+Both PRs still await formal review.
+
+`govulncheck -show verbose` had identified GO-2026-6860 and GO-2026-6866 in
+`golang.org/x/net` v0.61.0, both fixed in v0.62.0. The exact version is now
+selected across API/core/runtime/SDK/daemon/CLI. All six modules passed fresh
+macOS `make test check lint vuln`; Windows-targeted govulncheck reports no
+vulnerabilities for those six. SDK/daemon/CLI local commits pin the security
+update (`142da31`, `e79e1ac`, `0eb1c30`); tagged standalone tidy remains blocked
+by the lowercase internal module dependencies described above.
+
+The daemon and SDK now pin tagged `github.com/Microsoft/go-winio v0.6.4` rather
+than a pseudo-version. Its tagged source provides the required named-pipe API
+and rejects remote pipe clients. The SDK has a Windows integration test that
+connects via `New(Config{Address: ...})` to a protected named-pipe gRPC server;
+its Windows test binary compiles. Daemon/SDK/CLI local branches add Windows
+GitHub Actions jobs (`ec2d451`, `ae11a79`, `8692777`), and daemon/SDK commits pin
+go-winio plus checksums (`e8440d6`, `82f888f`, `77e3349`, `c592397`). Current
+Windows build/vet/cross-lint/test-compile/vulncheck pass locally. Raw evidence:
+SDK macOS `/private/tmp/quoiner-m7-sandboxes-go-sdk-final-gates-20261103.log`
+SHA-256 `f287ed65b8c395e2a1a04c889b440eb3142df9e7d5ebfadf01b3d9e409d44a05`;
+SDK Windows `/private/tmp/quoiner-m7-sandboxes-go-sdk-final-windows-gates-20261103.log`
+SHA-256 `2bb5aed9cab689a57a78917819d63ed55071d739286cca1b148c636de1b835de`;
+daemon macOS `/private/tmp/quoiner-m7-sandboxes-daemon-final-gates-20261103.log`
+SHA-256 `e85307b4c71dbca16307ef6f905ef19ffcd36aefe8e20cf80d0f6a3caa7e5485`;
+daemon Windows `/private/tmp/quoiner-m7-sandboxes-daemon-final-windows-gates-20261103.log`
+SHA-256 `2bb5aed9cab689a57a78917819d63ed55071d739286cca1b148c636de1b835de`.
+Windows test-binary hashes: SDK `08ddbeb26fb9ffeb5000a82463e0d351b105b9bd3e2b1a87bbe42a59f139d9c4`,
+daemon `fd407d3411154817a68308a0635e85f4328b0b9af3d4423b738fdb692534b4a9`.
+
+The new daemon/SDK/CLI Windows CI branches remain local until the namespace
+dependency releases are reviewable and standalone checks can resolve them. This
+stage now has hosted Windows evidence for gateway and local cross-platform
+evidence for daemon/SDK/CLI; it does not claim Windows VM runtime support.
+
+**M7 security follow-up — 2026-11-03.** A source review of the daemon's P-04
+public-address filter found that `isPublicUnicast` relies on
+`net.IP.IsGlobalUnicast` plus a hand-maintained deny list. The Go API explicitly
+documents that `IsGlobalUnicast` can return true for IPv6 outside the allocated
+`2000::/3` range; IANA's current registry also lists `3fff::/20` as
+documentation-only and `5f00::/16` as not globally reachable. Those prefixes
+are not in the current deny list. A temporary test against the actual package
+confirmed `isPublicUnicast` returns true for `3fff::1`, `5f00::1`, and `4000::1`
+while accepting the public positive control and denying `2001:db8::1`. Raw
+output: `/private/tmp/quoiner-m7-ipv6-review-repro-20261103.log`, SHA-256
+`ca25221cb9c7de882d3da783182e0b22b27990b94d97c80f06b39013dd2a7b4e`. This is
+an SSRF/egress-policy gap in the service-secret broker and requires a
+fail-closed code fix, regression tests, and independent review before the
+P-04/M7 security gate can close. Owner decision requested before changing this
+security contract. References:
+[Go `netip.Addr.IsGlobalUnicast`](https://pkg.go.dev/net/netip#Addr.IsGlobalUnicast),
+[IANA IPv6 Special-Purpose Address Space](https://www.iana.org/assignments/iana-ipv6-special-registry),
+[IANA IPv4 Special-Purpose Address Space](https://www.iana.org/assignments/iana-ipv4-special-registry).
+
+The daemon OAuth token-error classifier fuzz target passed a fresh 30-second
+run (selected targets: 1; baseline inputs: 176; executions: 36,128; new
+interesting inputs: 21; failures: 0). Raw output:
+`/private/tmp/quoiner-m7-oauth-fuzz-20261103.log`, SHA-256
+`21564a83faa4c45afaca5d60803f9dde1215da6b09b94fd24e51d05ff14e4dc9`.
+
+Daemon PR #29 now runs this fuzz target on every PR: commit `6c194da` added
+the bounded job, and Linux CI run
+[41530731583](https://github.com/quoiner/sandboxes-daemon/actions/runs/41530731583)
+passed the full workflow, including race tests, fuzz smoke, strict lint,
+govulncheck and SBOM generation. The exact PR-head fuzz output is
+`/private/tmp/quoiner-daemon-pr-fuzz-20261103.log`, SHA-256
+`59953050c9db1428bfa5d857a32c7c2f8eecec9f95b9c6978042a2e964f2dcec`.
+
+The release reproducibility script was rerun with a private `/private/tmp`
+workspace, but its required clean `GOWORK=off` build is currently blocked:
+CLI cannot resolve the lowercase SDK import from the published dependency
+graph (`missing go.sum entry for module providing package
+github.com/quoiner/sandboxes-go-sdk`). No release digest was produced. Raw
+output: `/private/tmp/quoiner-m7-repro-check-20261103.log`, SHA-256
+`d13be50dfe60f471928b977fe7c64af06802b690f90ec9f8639cced0820639a8`.
+
+A separate D6 source review found that `ensureDockerVolume` follows an existing
+`<sandbox-id>.ext4` path with `os.Stat` and returns it without validating that
+it is a regular, daemon-owned, single-link file with private permissions. The
+returned host path is consumed as a writable VM disk. A temporary test against
+the actual `ensureDockerVolume` confirmed that both a symlink and a hard link to
+an unrelated synthetic host file are accepted and resolve to that same file.
+Raw output: `/private/tmp/quoiner-m7-d6-volume-review-repro-20261103.log`,
+SHA-256 `c6a985530ac7bea23f5d34656b09fd01c93d3278961feb6772c885deaeed46d6`.
+This leaves a path substitution/symlink and hard-link validation gap against
+the project's descriptor-relative file-safety requirements. A fail-closed fix
+and regression tests require owner approval before changing the security
+contract; this finding is not independently reviewed and keeps D6/M7 open.
+
+**Runtime build-source integrity — 2026-11-03.** The native shim/gvproxy build
+scripts previously applied patches to any supplied checkout without checking
+that its commit matched `build/manifest.yaml` or that the source tree was clean.
+Runtime PR #20 now adds a shared preflight that rejects non-Git trees, commit
+mismatches, and tracked/untracked modifications before copying or patching the
+source; a manifest regression test keeps each script's commit pin synchronized.
+The synthetic Git fixture passed positive (matching clean original/copied
+checkout) and negative (wrong commit, dirty/untracked checkout, non-Git
+directory) controls. Both build scripts also rejected a wrong commit before
+creating build output. Runtime `make test check lint vuln` passed (selected
+tests: 3 packages; 0 lint issues; govulncheck clean). Raw log:
+`/private/tmp/quoiner-runtime-build-pin-gates-20261103.log`, SHA-256
+`d603adca54bbc8836370f3b0a93853c6c23467fe496c3839a35f1f76a8640c56`.
+Commits `f9a8c07` and `f7f8f1a` are pushed to PR #20; the second commit repeats
+the pin/clean-tree check on the copied checkout before patch application, to
+catch source changes during copying. Latest CI run
+[41533003380](https://github.com/quoiner/sandboxes-runtime/actions/runs/41533003380)
+passed the complete runtime workflow including fuzz, lint, govulncheck, and
+SBOM artifact upload. This closes only source-checkout validation in the
+scripts; clean-room rebuilds, digest comparison, and signed artifacts remain
+open.
+
+**Tagged namespace dependency blocker recheck — 2026-11-03.** The public
+lowercase API tag `v0.0.10` still declares `module github.com/RHEIC/sandboxes-api`.
+As a result, the current SDK branch's required `GOWORK=off go mod tidy -diff`
+fails with `module declares its path as ... RHEIC ... but was required as
+... quoiner`. The current SDK/daemon/CLI Windows branches cannot run standalone
+CI against the published graph until reviewed namespace module changes are
+merged and compatible tags exist. A `replace` or workspace-based CI workaround
+would violate AGENTS.md; creating tags before M7 conflicts with the release
+gate. Raw SDK output:
+`/private/tmp/quoiner-sdk-tag-namespace-tidy-20261103.log`, SHA-256
+`866e7b7d13c8ebe2125ff9eb123684441d09b5cf75638ad2f9a0a6a692cef512`.
+This ordering conflict needs an owner/reviewer decision; no tag was created.
+
+**CLI migration-note follow-up — 2026-11-03.** CLI PR #35 commit `9185ea9`
+adds a user-facing `ksbx` → `qsbx` migration note: update scripts/package
+references and regenerate completions; socket and sandbox data stay unchanged,
+and no `sbx` alias is installed. CI run
+[41533147602](https://github.com/quoiner/sandboxes-cli/actions/runs/41533147602)
+passed. The note is ready for review/merge; a supported installer and upgrade
+path remain release blockers.
+
+**Daemon store upgrade/rollback compatibility probe — 2026-11-03.** On an
+owned temporary directory and synthetic SQLite database, daemon `v0.0.29`
+created a sandbox row and setting; the current lowercase-namespace branch
+opened/read them, updated the setting, created a SQLite `VACUUM INTO` backup,
+and then wrote a post-backup change. The backup was restored and `v0.0.29`
+reopened it, preserving the current-version value and sandbox row. All three
+selected cross-version store tests passed. Raw output:
+`/private/tmp/quoiner-m7-store-upgrade-rollback-20261103-retry2.log`, SHA-256
+`279cd4803994fc20d9e763c83f8d39950bb6ea3e13f0224259dd7b86555ca642`.
+This confirms SQLite store backup/restore compatibility for that old/current
+code pair only; it does not validate installer backup, interrupted migration,
+binary/service rollback, OS crash recovery, or the complete release graph.
+Those M7 gates remain open.
+
+**Native runtime artifact rebuild — 2026-11-03.** The initial duplicate
+gvproxy builds from the same clean pinned source had equal sizes but different
+digests, exposing path/build metadata in the current build recipe. Runtime PR
+#20 now builds both native Go artifacts with `-trimpath -buildvcs=false
+-ldflags=-buildid=` and tests that the flags remain present. Using the official
+scripts against two independently fetched clean copies of each pinned source,
+the two gvproxy outputs were byte-identical at SHA-256
+`6033d6615634d4423b4980f49208c9751285af8db2d44a30ac45882597a21bfe`; the two
+locally ad-hoc-signed shim outputs were byte-identical at SHA-256
+`11e2471f0202786bf6f8c25a45cc197f7f4a21aaada4e5b6e6a4a36572fd87f7`.
+Build logs: `/private/tmp/quoiner-m7-native-rebuild-normalized-20261103/`
+(`script-gv-a.log` SHA-256 `953f354f8396f511bdc2b22aba0806f94d7662403763c3a2bc4d0f9d77240659`,
+`script-gv-b.log` `b2fd59b0bae7365948d8d472ae61a0ec3dbbd21fc34863f7aafc6f21b1c4556a`,
+`script-shim-a.log` `a21bb059b10c538b17daf01be45d1138db039778ac876122e4c2981806f80857`,
+`script-shim-b.log` `6c0df607c9a47787ca6bce22ec18e642ad01622f9df47a9fcffa23375419707d`).
+This is same-host duplicate-build evidence only: it does not establish
+cross-host/clean-room reproducibility, signed release identity, notarization,
+provenance, or final kernel/rootfs reproducibility. Runtime PR #20 remains
+subject to review. Local runtime `make test check lint vuln` with the absolute
+workspace path passed: 3 package test summaries, gofmt/vet clean, strict lint 0
+issues, govulncheck clean. Raw output
+`/private/tmp/quoiner-runtime-reproducible-native-build-gates-20261103.log`, SHA-256
+`0342b55815564dd72bd1231b510ccb1016013b37ba69ed1effabd97879a0e472`. Runtime
+PR #20 commit `700a68d` passed GitHub Actions run
+[41534320464](https://github.com/quoiner/sandboxes-runtime/actions/runs/41534320464)
+including format, vet, race tests, fuzz smoke, lint, govulncheck and SBOM.
+Formal review and all release-signing/clean-room gates remain open.
+
+**QUOINER container namespace migration — 2026-11-03.** CLI PR #35 now points
+the pinned Kimi, Codex, and DSH images and their publication workflows at
+`ghcr.io/quoiner`, with the matching new Codex digest and corrected DSH preview
+package path. Registry inspection confirmed current public tags/digests:
+Kimi `0.43.0` at `b81684d2216bfa6b5a99872ee3917cf6e25e039bf5a61d47171ebcaaf0a46203`,
+Codex `0.1` at `9e691b40406f264fd63f9e0d48c50fcaa0dff34acdc51dceeaaa63929ea8d652`,
+and DSH preview `0.2.1-rc.5` at
+`f37c7065aca89c14b0b45418c68cda74b451047688a34df6364694381d97d772`. The
+former pinned Codex path under `ghcr.io/rheic` returns `not found`. Raw registry
+inspection: `/private/tmp/quoiner-cli-image-namespace-registry-20261103.log`,
+SHA-256 `01ce27dc7fdd151039dfc76adb58764d34fc8ccbeb4552b2d1f8c15458cd35be`;
+local CLI `GOWORK=off go test -race -count=1 ./...` passed, raw output
+`/private/tmp/quoiner-cli-image-namespace-tests-20261103.log`, SHA-256
+`af1035d9d8baed56d11e535358ba7d12c677190908d4207d369f6dd2689bc8d8`. Commit
+Commits `0f7bd55`, `30b8c1a` and `4de5f56` are pushed to PR #35. A regression
+test now requires all GHCR agent images to use `ghcr.io/quoiner` and valid
+immutable SHA-256 references. The same PR pins the Docker Codex source index
+used by its publishing workflow to
+`sha256:982f4518e7e5544e92a23e7fb7eaca9cd5ce9c7178782155a628c92ed723d9de`,
+observed through Docker manifest inspection (raw log
+`/private/tmp/quoiner-codex-source-image-pin-20261103.log`, SHA-256
+`4ecbe5a4772253dae50c09eef16a2d76d77c076a0aa456944af87b3b110d1ea1`). Follow-up
+commit `30b8c1a` passed CLI CI run
+[41535105808](https://github.com/quoiner/sandboxes-cli/actions/runs/41535105808)
+(format, vet, race tests, lint and govulncheck). Registry presence and digest
+inspection do not prove image contents match the prior namespace artifact.
+The main parity ledger was corrected to label the prior Kimi/DSH CLI E2E as
+historical: direct inspection also confirms their old `ghcr.io/rheic` digests
+now return `not found`, while the new QUOINER paths resolve. Raw old-path
+checks: `/private/tmp/quoiner-cli-old-namespace-check-20261103.log`, SHA-256
+`a95415cc1f7140e0216659c928255c893ad091838bc0baaf2251315f63594216`.
+The current CLI PR head passed CI run
+[41535668510](https://github.com/quoiner/sandboxes-cli/actions/runs/41535668510)
+after the registry invariant test was added.
+
+The three currently published QUOINER agent image digests have no GitHub SLSA
+provenance attestations (verification returned HTTP 404 for each). CLI PR #35
+adds attest generation to Kimi/Codex/DSH publication workflows with narrowly
+scoped OIDC/attestation/package permissions and full-SHA-pinned Actions; it
+also computes Codex's pushed manifest digest from the raw registry manifest.
+The three workflow files pass `actionlint v1.7.12` (no diagnostics; captured
+output `/private/tmp/quoiner-cli-image-workflow-actionlint-20261103.log`, SHA-256
+`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`). Raw
+attestation verification output:
+`/private/tmp/quoiner-cli-current-image-attestation-check-20261103.log`, SHA-256
+`01ae36425fb827d02a92276805a873f6227951ecd5bc7ec5cec5ed802abf0acf`. These
+workflow changes only attest future publications; current package tags remain
+unattested until explicitly rebuilt and republished. The attestation action's
+documented permissions and image-digest inputs are described in the [official
+`actions/attest` documentation](https://github.com/actions/attest) and [GitHub
+artifact provenance guidance](https://docs.github.com/en/code-security/how-tos/secure-your-supply-chain/establish-provenance-and-integrity/upload-linked-artifacts).
+Commit `c071d4b` is pushed to PR #35; CI run
+[41536188279](https://github.com/quoiner/sandboxes-cli/actions/runs/41536188279)
+passed.
+
+CLI PR #35 follow-up commit `6655bd1` adds a verification step after each
+image attestation. It checks both the signed artifact and the expected
+`quoiner/sandboxes-cli` signer workflow before the publication workflow can
+finish successfully. The local invocation against an existing unattested image
+rejected it as expected; actionlint still passes. This gives future workflow
+runs both generation and verification, but does not retrofit current packages.
+
+Daemon PR #29 commit `b16f3e2` also adds a protected-main-only attestation job
+for the static Linux ARM64 guest proxy helper and its CycloneDX SBOM. The job
+downloads assets from the successful build, uses a full-SHA-pinned attestation
+action, and scopes `id-token`/`attestations` permissions to that job; it does
+not run for pull requests. `actionlint v1.7.12` passed (same empty-log SHA-256
+`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`). PR CI run
+[41536421243](https://github.com/quoiner/sandboxes-daemon/actions/runs/41536421243)
+passed (format, vet, race tests, fuzz smoke, lint, govulncheck and SBOM); the
+`attest` job was skipped on this pull request by design. Neither this nor CLI PR #35 attests existing artifacts; their
+workflow changes must merge, and the publication jobs must be run, before
+those artifacts have usable provenance. Go CLI/daemon release binaries and
+runtime native artifacts still lack release build-and-attest workflows.
+
+**M7 stop/go snapshot — 2026-11-03.** Runtime PR #20 (`d15d3b3`) and CLI PR #35
+(`6655bd1`) both have green current-head CI and local targeted suites pass.
+Runtime CI run [41537389116](https://github.com/quoiner/sandboxes-runtime/actions/runs/41537389116)
+passed format, vet, race tests, fuzz smoke, lint, govulncheck and SBOM. The release-critical
+PRs API #9, core #6, gateway #11/#12, runtime
+#20, daemon #29 and CLI #35 all remain open, with no formal review recorded.
+The Windows gateway implementation has hosted Windows CI, but daemon/SDK/CLI
+Windows branches still cannot be validated against the published tagged graph
+while its module-path mismatch remains; no WHP VM acceptance evidence is
+recorded. The namespace/tag sequencing decision remains unresolved.
+
+Do not merge or create release tags yet. P-04 IPv6 special-range filtering and
+D6 Docker-volume link validation have confirmed reproducers; their owner
+decisions are still pending, so neither security contract was changed. The
+independent security review is outstanding. Signed release artifacts and
+provenance, macOS notarization/Windows signing, clean-room kernel/rootfs
+rebuilds, and installer-level upgrade/interrupted-migration/binary-rollback
+evidence are also outstanding. The new duplicate native builds close only
+same-host byte reproducibility for the patched gvproxy and ad-hoc-signed shim;
+the store probe closes only one old/current SQLite backup/restore pair. Keep
+M7 blocked until the corresponding gates and formal reviews are completed.
+The verification step is in commit `6655bd1`; current CLI PR-head CI run
+[41536679581](https://github.com/quoiner/sandboxes-cli/actions/runs/41536679581)
+passed format, vet, race tests, strict lint and govulncheck.
+
+**Pinned runtime source ignored-file bypass — 2026-11-03.** A new synthetic
+Git test demonstrated that the previous source preflight accepted an ignored
+`generated.go`, although Go could include that file in the build. Runtime PR
+#20 commit `a6be783` now asks Git to report ignored files as well as tracked
+changes and untracked files, and rejects any such source-tree content. The
+functional regression test passed after first failing against the old checker;
+all four independently fetched clean pinned upstream trees pass the stricter
+check. Full local `make test check lint vuln` passed (race tests, vet, strict
+lint 0 issues, no govulncheck findings), raw output
+`/private/tmp/quoiner-runtime-pinned-source-ignored-file-gate-20261103.log`,
+SHA-256 `4b138577a6f5a567f4c4e7ced3dccb70b2fbfbe575e68c1a627ff3d2ad472ece`.
+GitHub CI runs [41537155960](https://github.com/quoiner/sandboxes-runtime/actions/runs/41537155960)
+and [41537389116](https://github.com/quoiner/sandboxes-runtime/actions/runs/41537389116)
+passed all gates. Follow-up `d15d3b3` skips the POSIX script test on Windows
+test hosts.
+A separate end-to-end fixture proved an ignored Go file changes executable
+behavior despite clean ordinary Git status, while the strict preflight rejects
+that tree. Raw output `/private/tmp/quoiner-runtime-ignored-go-build-repro-20261103.log`,
+SHA-256 `c983d3b24067703b9c8299c380574b6d345085ab7e12fe2b39512bad0f0c8858`.
+
+**Windows branch refresh — 2026-11-03.** The latest local Windows support
+heads were rechecked against the development workspace: SDK `c592397`, daemon
+`82f888f`, and CLI `8692777`. On macOS, each passed Windows/amd64 `go build
+./...`, `go vet ./...`, and test-binary compilation (`go test -run=^$
+-exec=true ./...`). The daemon and CLI test packages compiled successfully;
+these commands do not execute Windows binaries. Raw output:
+`/private/tmp/quoiner-m7-windows-branch-refresh-20261103.log`, SHA-256
+`92a98b619f4aecd29b06ab18c69174b4c63e0ee936a3d0f8838657c9a593385a`.
+This is local cross-compilation evidence only: no hosted Windows run exists for
+these exact heads, and the workspace does not replace the required standalone
+tagged-module CI. Publishing these changes remains sequenced after resolving
+the lowercase namespace/API tag dependency; no tag or dependency workaround
+was introduced.
+
+The same three exact heads also passed fresh macOS `go test -race -count=1
+./...` runs with the local development workspace. Raw output:
+`/private/tmp/quoiner-m7-cross-platform-branch-race-20261103.log`, SHA-256
+`78efea50dcccc9d2ccfb3ad3431325a7c8c4272b32bc5070143486db83cfdf38`.
+
+Windows-target `golangci-lint run ./...` and `govulncheck ./...` also passed on
+all three heads (0 lint issues and no vulnerabilities reported). Raw output:
+`/private/tmp/quoiner-m7-windows-branch-static-security-20261103.log`, SHA-256
+`a5684fd9ae27caf18d688bed77aa1a7f7eed785da48d5f7a09312cbce464d8a5`. These
+static checks and cross-compilation do not substitute for hosted Windows tests
+or standalone CI against tagged dependencies.
+
+**Pinned-source verifier bypasses closed — 2026-11-03.** Further review of
+runtime PR #20 found that ordinary Git status could be redirected to another
+worktree through `core.worktree` or inherited `GIT_DIR/GIT_WORK_TREE`, and could
+hide changed tracked source when the index marked files `skip-worktree` or
+`assume-unchanged`. The verifier now sanitizes inherited Git configuration,
+binds Git operations to the physical directory being copied, rejects local
+filters, and rejects those index flags. Regression tests include clean positive
+control and each bypass; a before/after synthetic replay showed the old verifier
+accepted all four cases and the new verifier rejects them. Raw replay:
+`/private/tmp/quoiner-runtime-source-preflight-bypass-repro-20261103.log`,
+SHA-256 `4d212dd9790ec5164a5a7e499c1c39a9adbf521b49adb5c7e69998af034bd182`.
+Pinned upstream gvproxy and nerdbox source checkouts also pass the hardened
+preflight: `/private/tmp/quoiner-runtime-source-preflight-pinned-upstream-20261103.log`,
+SHA-256 `f3b0df05826f711e01d20feba8bd4a1f9fa4684a69207a7a5dac02d386b46f05`.
+Full runtime `make test check lint vuln` passed (3 test packages, strict lint
+0 issues, govulncheck clean), raw log
+`/private/tmp/quoiner-runtime-source-preflight-hardening-20261103.log`, SHA-256
+`217bcdf19b7573466bbabb7c4727b72b2b45f3226082fb291a01526c9a8f136`.
+Commits `aaa3117` and `b7e2c7c` are pushed to runtime PR #20; latest head
+`b7e2c7c` passed GitHub Actions run
+[41539377723](https://github.com/quoiner/sandboxes-runtime/actions/runs/41539377723)
+(format, vet, race tests, fuzz smoke, strict lint, govulncheck and SBOM).
+Formal review and merge remain outstanding.
+
+**Pinned-source submodule bypass follow-up — 2026-11-03.** A synthetic source
+with a Git submodule marked `ignore=all` also passed the previous verifier while
+containing additional buildable Go source. The verifier now rejects Gitlink
+entries because the pinned runtime components do not declare submodules. The
+before/after replay now covers five bypasses; old verifier accepted each and
+the hardened verifier rejected each:
+`/private/tmp/quoiner-runtime-source-preflight-final-repro-20261103.log`,
+SHA-256 `644de4bd61835dafb4dcbe9d2655281025a7a06da28f8cf03c177e1bedda0ad1`.
+The final local runtime `make test check lint vuln` passed after this change;
+raw output `/private/tmp/quoiner-runtime-source-preflight-final-gates-20261103.log`,
+SHA-256 `edf8c73bf2a30daf692dd2bbbd63844301d44fba1640dd72a544df10722e0c4b`.
+Both exact manifest-pinned upstream trees still pass the final verifier:
+`/private/tmp/quoiner-runtime-final-upstream-source-verification-20261103.log`,
+SHA-256 `d61f6a993282ad343c0554bb21d020b96f477f16b437017bdcf18cd1943b1e05`.
+
+**Windows-branch dependency audit — 2026-11-03.** On SDK `c592397`, daemon
+`82f888f`, and CLI `8692777`, workspace `go list -m all`, CycloneDX generation,
+and `go-licenses report ./...` completed. These are local workspace snapshots,
+not standalone/release SBOMs; the generated CycloneDX files include the
+workspace graph and report module versions as `HEAD`. Daemon license output
+still reports `modernc.org/mathutil` as Unknown, already covered by the BSD-3-Clause
+text in daemon NOTICE. Raw logs and CycloneDX hashes are under
+`/private/tmp/quoiner-m7-windows-branch-audit-20261103/`; CLI log SHA-256
+`8a2aa522f0d012c3dce7556272aa57c58958fea88268673438edcb3eef051c93`, daemon
+`053b15c2e58ec4b95400b61d2d2220c679d238cc26090ebee77c7eeb18e2c6e0`, SDK
+`c1d7cc68ed17046439bfd467d9633ccfe798f77f478548f2e431a53a823350b1`.
+CycloneDX SHA-256 values: CLI
+`6295dd181aad69e21b0e7d3997cd83b29d37bb3a5a9f8daf8aa4e04bac04f960`, daemon
+`2f1f908bd986f84ab7ef09b01d65cfec9991071188d7fbf1f076eb900369e67c`, SDK
+`0adcfdf924677095e2e36d8700d67b407ab2588886cd64780ab8d8cf278b56dc`.
+`go mod tidy -diff` remains blocked for all three because the published API/SDK
+tags declare the old uppercase `RHEIC` module paths; raw failure logs are
+`sandboxes-go-sdk.log` SHA-256
+`866e7b7d13c8ebe2125ff9eb123684441d09b5cf75638ad2f9a0a6a692cef512`, daemon
+`2f037c5cc02319c3449828abf99e3478823605bd5ed558a2fffec9855b117643`, and CLI
+`fb0fbbef2cad36711b4a7ec9281ebf42aaf33050d98a2819b59c9aec01c26f50`.
+
+**M7 IPv6 and Docker-volume security follow-up — 2026-11-03.** Daemon PR #32
+(`fix/M7-ipv6-special-ranges`, head `0ddda97`) restricts IPv6 proxy destinations
+to global unicast and adds positive/negative controls for the newly identified
+special ranges. Its GitHub Linux and Windows jobs passed (run `41582688622`).
+Daemon PR #33 (`fix/D6-volume-link-validation`, head `b720146`) anchors volume
+operations to `os.Root`, rejects symlink/hard-link and unsafe-mode entries, and
+formats the already validated inode through an inherited descriptor. GitHub
+Linux and Windows jobs passed (run `41584299810`). Local macOS evidence for
+PR #33: full `make test check lint vuln`, `go mod tidy -diff`, Windows/amd64
+test-binary compilation, Linux/arm64 test-binary compilation, and the
+`FuzzClassifyTokenError` 30-second smoke all passed. Raw logs:
+`/tmp/quoiner-m7-daemon-d6-final-20261103.log` SHA-256
+`9f69bebcc378644062f800f728fac21843369335a196d3cea40c2e3faafdda43`,
+`/tmp/quoiner-m7-daemon-d6-windows-compile-20261103.log` SHA-256
+`b573a76ec918d2cfca6fe63aaa5c1231594b045a5639177aa943a1e5fe9bca3a`,
+`/tmp/quoiner-m7-daemon-d6-linux-arm64-compile-20261103.log` SHA-256
+`3f4f5c3bbe3a63d013b43ca56d2ec199ffa05fd0c560f9ae7a6bc191c60b3e3e`, and
+`/tmp/quoiner-m7-daemon-fuzz-oauthsession-20261103.log` SHA-256
+`72717480e791ce71cfd6dbf6f792f40617837f4e694d6ec385bc0eb569b6e96a`.
+Both security PRs still lack independent review; this code/CI evidence does not
+close the M7 security-review gate or authorize merge/tag.
+
+**UTM owned-VM setup — 2026-11-03.** Created two uniquely named UTM VMs: Linux
+ARM64 `C55E9724-14AE-4DB9-9013-D4E78BA1C005` and Windows ARM64
+`DDA9995F-B755-4C79-9C42-B818B383FB2B`. Existing `Windows`, `Linux`, `Linux 2`,
+and `macOS` VMs were not changed. Debian 13.7.0 ARM64 netinst was fetched from
+the official Debian image host, verified against its published SHA256SUMS
+(`6e93fa1759bd9d4b0fc11e938987de6967ee7de5297dac1be27c3a75cc17024b`), attached
+to the Linux VM and first boot was requested; both new VMs are currently
+stopped. Guest installation and runtime evidence are pending because the
+interactive UTM display is currently inaccessible to this session. The Windows VM
+is an empty test machine: CrystalFetch presented Microsoft's license terms, so
+they were not accepted on the owner's behalf and no Windows guest was installed.
+Neither UTM guest proves Linux KVM or Windows WHP host-runtime support; those
+platform gates remain open.
+
+**Owner decision — Windows implementation may proceed before host testing — 2026-11-03.**
+Implement the Windows host/runtime path now; defer Windows runtime and WHP
+acceptance tests until the owner can run them on physical Windows hardware.
+Local Apple Silicon Windows VMs are not a substitute for that evidence. The
+implementation must retain fail-closed IPC, filesystem, network-policy and VM
+lifecycle behavior, and use the planned WHPX-capable VMM path. Do not report
+Windows host support or release readiness until physical-host acceptance and
+the remaining independent security/release gates are complete.
+
+**WHPX implementation slice — 2026-11-03.** Runtime module adds Windows-only
+`whpx.BuildArgs` and `whpx.Runner`. The builder fixes QEMU acceleration to
+WHPX, uses explicit kernel/initrd/root-disk inputs, and restricts its QEMU
+socket peer to IPv4 loopback. The runner owns QEMU processes in kill-on-close
+Windows Job Objects, applies a reduced environment, and kills the process tree
+when stopped. This layer is deliberately not wired into daemon composition
+and does not implement `runtime.Backend`: there is still no owned image/disk
+lifecycle, guest RPC/workspace transport, authenticated gateway service API
+and owner lease on Windows. It is implementation scaffolding only; Windows
+support, runtime acceptance and release readiness remain open. Per the owner
+decision, no Windows-host checks were run in this slice. The gateway control
+API follow-up below supersedes the earlier service-API/reload gap. Remaining
+work includes the QEMU-secured guest control channel, guest agent, workspace
+transport, disk/image lifecycle, runtime adapter, and daemon wiring.
+
+**Windows gateway control API slice — 2026-11-03.** Gateway networking now has
+an authenticated HTTP client path, a private random bearer-token file on
+Windows, and a Windows process Job Object lifecycle; the runtime network
+attachment carries an optional QEMU endpoint. Unix still uses its existing
+supervised Unix sockets. These are transport building blocks only. The Windows
+gateway entry point continues to fail closed because QEMU's socket network
+backend is unauthenticated TCP, so another local process could claim or inject
+the guest network stream; bearer auth protects the separate services API, not
+that packet channel. Windows policy reload also lacked a Windows-native
+revision-ACK protocol at the time of this note. Neither gateway nor WHPX
+integration is production ready, and no validation was run for this code slice.
+
+**Windows gateway services API follow-up — 2026-11-03.** The gvproxy patch now
+applies bearer authentication to the complete services mux and adds a bounded,
+strict JSON policy-reload endpoint with a revision response. Gateway reload on
+Windows uses that endpoint and requires an exact revision ACK; all reload
+errors cause the common manager to stop the gateway. Patch SHA-256 and runtime
+manifest are kept synchronized. This closes the services-API/reload portion
+only. It does not authenticate QEMU's guest packet socket, wire a Windows
+runtime backend, or qualify Windows support. No build or tests were run for
+this follow-up.
+
+**Windows compatibility and guest channel slice — 2026-11-03.** Rechecked the
+Windows implementation against Docker's documented Windows 11 x64 + WHP
+platform and user-visible behavior. The inspected `sbx v0.50.1` is macOS-only;
+its Windows `win-sshproxy` static path does not establish the guest IPC or
+filesystem transport, so the QEMU WHPX/virtio-serial design is recorded as a
+Rheic choice, not parity evidence (see `docs/REVERSE-ENGINEERING.md`). Runtime
+now adds a random per-VM virtio-serial pipe and a host stream bridge. A pinned
+QEMU 11.1.3 patch applies a protected current-user + SYSTEM DACL and rejects
+remote pipe clients; host code checks the exact DACL and fails closed for
+stock/unpatched QEMU. This transport is only a foundation: guest agent RPC,
+workspace passthrough, network packet-channel authentication, runtime backend,
+and daemon wiring remain outstanding. No build or test checks were run.
+
+**Rheic naming, bilingual documentation, and macOS live acceptance — 2026-11-03.** Replaced the active legacy brand across the product modules, commands, module metadata, docs, labels, and runtime helper naming with Rheic/`rsbx`; preserved archived evidence paths and explicit legacy migration identifiers for compatibility. Settings read from the old config directory only when the new file is absent. Keychain reads fall back to old service identifiers without mutating the vault; a subsequent write stores the new item first and then removes the old item. Added tests for both behaviors. Added English/Russian MkDocs Material docs under `docs/site/`, with local branding and responsive styling. Strict docs build passed. The referenced Instagram reel could not be retrieved in this environment, so the design uses the local Rheic mark and editorial styling rather than claiming a direct recreation.
+
+Final live acceptance on macOS arm64: Go 1.27.3, containerd 2.4.2; selected test count 1; `TestP04CLIServiceSecretLifecycleAgainstOwnedDaemonAndVM` passed in 23.891s against an owned local daemon and VM, synthetic service credential, and controlled local HTTP fixture. Cleanup passed. Kernel and EROFS were reused from the previously live-verified local bundle, not rebuilt in a clean room. Raw log: `/private/tmp/rheic-P04-evidence-20261103-KZIBdU/cli-live-acceptance-final.log`, SHA-256 `54f629e3fda337019fd7e8165c1b2f7725f1a9596c3b5603a1a0aed7a7c22660`; the evidence manifest records binary, source-worktree, and bundle hashes. This does not close the independent security review, Windows qualification, OAuth expiry/refresh, or release gates.
+
+**Documentation landing page refresh — 2026-11-03.** Reworked the public English/Russian home pages into a product landing layout with a local CLI preview, platform support callout, concrete security controls, workflow steps, and quick-start CTA. The visual hierarchy takes inspiration from the referenced Docker Sandboxes product page while retaining Rheic's own visual identity and accurate early-access platform caveats. Added executable `docs/site/dev.sh`: default `serve` provisions pinned docs dependencies and starts hot reload; `check` performs a strict bilingual build in a disposable temporary directory. `./docs/site/dev.sh check` passed, then `serve` on `127.0.0.1:8179` returned both English and Russian landing pages with their expected headline. `bash -n` and `git diff --check` passed.
+
+**Product landing visual iteration — 2026-11-03.** Rebuilt the bilingual docs homepage after browser review showed the docs theme was constraining the hero into a narrow column. The homepage now hides documentation-only sidebars/breadcrumbs, uses a broad macOS-style glass window with real `rsbx` commands, diagrams the host/microVM boundary, explains supported network/workspace/credential controls, documents local platform status and answers common setup questions. Added mobile and reduced-motion handling. Playwright review at 1440px desktop and 390px mobile returned HTTP 200 for English/Russian, found no horizontal overflow or browser errors, verified glass blur and FAQ disclosure interaction. `./docs/site/dev.sh check` builds both locales strictly. The owner's existing MkDocs preview is serving the updated site at `http://127.0.0.1:8000`; its process was left untouched. `dev.sh serve` recognizes that matching preview instead of starting a conflicting second listener.
+
+**Standalone module/tag and repository hygiene blockers — 2026-11-03.** Removed
+tracked root Mach-O `klorq-proxy-helper` from the daemon repository, added it to
+`.gitignore`, and merged daemon PR #36 after all Linux/Windows CI jobs passed.
+Published the Rheic module tags used by dependent modules: API `v0.0.14`, core
+`v0.0.11`, gateway `v0.0.13`, runtime `v0.0.22`, Go SDK `v0.0.14`, CLI
+`v0.0.34`, and daemon `v0.0.32`. Merged the daemon rename/dependency PR #35 and
+CLI rename/dependency PR #39 after their required CI passed. Re-ran standalone
+`GOWORK=off` `go mod tidy`, `go test -race -count=1 ./...`, `go vet ./...`,
+`go list -m all`, and `git diff --check` on daemon and CLI after publishing their
+tags; all passed. The SDK's standalone validation also passed against tagged API
+`v0.0.14` and is recorded with its merged PR #12. Remaining work: independent
+upstream review/CI for gvproxy PR #765 (`containers/gvisor-tap-vsock`), which
+adds policy enforcement, services-mux bearer auth, and protected
+`POST /egress-policy/reload`. Local race tests for all available gvproxy
+packages, vet, and diff checks pass. QEMU/vfkit integration tests remain
+unverified because the generated `../bin/gvproxy` helper and `vfkit` are absent;
+`go build ./...` also hits the existing `test-qemu/qemu_cmd.go:138` undefined
+`efiArgs` error in the upstream test package.
+
+**WHPX launch contract checks — 2026-11-03.** Runtime PR #24 added Windows-only
+positive/negative tests for QEMU WHPX arguments, loopback gateway addressing,
+virtio-serial endpoint, root disk configuration, and invalid resource inputs.
+The same PR refactored WHPX process startup and named-pipe ACL validation into
+smaller helpers, preserving kill-on-close and ACL semantics, and made strict
+Windows-target lint pass with zero findings. Local macOS race/vet/build/lint/
+govulncheck passed; Windows amd64 build, Windows-target strict lint, and test
+binary compilation passed. CI run `41679414717` including Windows Build/Test
+and all required jobs passed; runtime PR #24 is merged. This remains scaffold
+validation and does not implement or prove a production Windows VM backend.
+PR #25 adds Windows named-pipe ACL positive/negative tests; PR #26 adds a
+Windows runner test for unexpected QEMU process exit and instance cleanup.
+Both passed the full required CI matrix (including Windows Test) and are merged.
+Upstream gvproxy PR #765's DCO and Packit matrix pass; maintainer approval and
+the final OpenScanHub result are still pending.
+
+**Multiple service secrets per sandbox — 2026-11-04.** Runtime PR #28 adds
+fixed multi-route arguments without changing the public runtime config. Daemon
+PR #41 builds one host-side broker channel per sandbox with independent
+provider secrets/tokens and guest loopback listeners; route selection is
+host-configured, guest route metadata is overwritten, and revoked/unknown
+routes fail closed. Local macOS race tests, vet, strict lint, govulncheck,
+module checks, and Windows cross-compilation passed; an additional review pass
+added route-scoped cancellation so revoking a secret terminates its active
+requests without stopping other provider routes. Runtime and daemon CI are
+green on the current heads (including Windows Build/Test). Both PRs require
+review before merge. Published multi-provider support also requires the
+runtime route capability to be available as a tagged dependency. This slice
+does not close OAuth refresh and rotation, registry guest integration,
+agents/MCP, Linux KVM, Windows WHP, or the M7 security/release gates.
+
+**Registry pull streaming — 2026-11-04.** Daemon PR #40 replaces whole-body
+buffering in the standalone authenticated pull handler with `io.CopyN`, bounded
+backpressure, a configurable limit (maximum 16 GiB), and rejection of unknown
+or over-limit response lengths before success headers are written. A wire-level
+HTTP test proves a truncated upstream body is surfaced as `unexpected EOF`; a
+synthetic response over 32 MiB confirms bounded writes. macOS full daemon race,
+vet, strict lint, govulncheck, module tidy, and Linux/arm64 Docker Go 1.27.3 race
+suite passed; all GitHub CI jobs including Windows Build/Test passed. Daemon
+branch `feat/P-04-registry-guest-integration` now connects Docker Hub pull
+requests to guest Docker through a scoped host broker and mirror. Full live
+DNS/policy enforcement and private-image acceptance remain open. The pinned
+gvproxy patch has DNS binding/CNAME and TLS SNI source-level tests, but deployed
+binary and VM acceptance are still unknown (see RE); the broker's outbound
+transports evaluate each resolved address against sandbox policy.
+
+**Encoded manifest response handling — 2026-11-04.** A follow-up to daemon
+PR #42 now explicitly requests `Accept-Encoding: identity` from the registry,
+so Go's automatic gzip decompression cannot erase the upstream length used by
+the bounded stream. `Content-Encoding` is forwarded and a synthetic gzip
+manifest fixture verifies that encoded bytes and metadata survive the broker.
+Daemon commits `7c6cbbd`, `223c569`, `c55b696`, `fa4b3b1`, `1330570` and
+`6b3460e`, `fcd9af8`, `dd02ffe` and `ef4abac` preserve encoded pull response
+framing, reject guest request bodies, bound admission, and return registry `404`
+responses to guest Docker. Limits are four
+active requests per sandbox, 16 active and 32 waiting per daemon; saturation
+returns 503 with `Retry-After`, cancellation releases capacity. Synthetic tests
+cover those bounds, overload response, cancellation and missing manifests. Fresh
+local race, vet, strict lint, govulncheck and module tidy passed; raw output
+`/tmp/rheic-registry-no-request-body-checks-20261104.log`, SHA-256
+`49b8103e1eb926f5fa12b73d4b06e08cdfe8f2680c10ba7ab0c1338d915cd2bd`.
+Daemon README documents the implemented scope and remaining acceptance gaps.
+Final head CI run
+[41844354446](https://github.com/rheic/sandboxes-daemon/actions/runs/41844354446)
+passed all jobs, including Windows Build/Test. The PR remains draft pending
+review and owned-VM acceptance. At that point registry push remained open: the local v0.50.1
+binary's static strings show write-related code paths, but not their routing or
+security behavior; the OCI upload-session protocol requires separate handling
+for `POST`/`PATCH`/`PUT`, `Location`, and cross-origin authorization (details
+in RE). The subsequent **Docker Hub auth-forward and registry writes** entry below
+implements a synthetic-tested upload path; live VM and same-platform `sbx`
+comparison remain open. A versioned `secret set --help` check describes the installed v0.50.1
+registry option as pull credentials, while current Docker credentials docs say
+the host proxy also supports guest image pushes. Treat that as a docs/help
+version discrepancy, not proof of v0.50.1 runtime behavior. `AGENTS.md` now
+requires same-platform, versioned `sbx` behavior comparison and separates docs,
+source, static and runtime evidence.
+
+**Docker Hub auth-forward and registry writes — 2026-11-04 (local validation and synthetic contract PASS; runtime comparison open).** Implemented a per-sandbox TLS forward path modeled on Docker's documented `forward` proxy: guest CONNECT is accepted only for `registry-1.docker.io`, `auth.docker.io`, and `production.cloudfront.docker.com`; the host presents a short-lived host-bound certificate under a persistent CA held in the native vault; guest helper installs only the public CA into a private combined trust bundle. CONNECT target, TLS SNI and HTTP Host must agree. Auth requests produce opaque repository/action-scoped sentinels; the host exchanges credentials for each registry operation and strips the sentinel before upstream. Docker Hub manifest PUT and OCI upload POST/PATCH/PUT are handled, upload `Location` is bound to host/repository/session/query, and DELETE is limited to a proxy-issued upload session. Artifact deletion, unknown sessions, cross-host upload locations, unknown auth hosts, and `delete` token scope fail closed. The read-only gateway `RegistryTransport` is unchanged; daemon uses a separate IP-pinned transport that permits only parsed Distribution pull/push operations. A controlled synthetic registry/auth fixture passed challenge, scoped pull, upload POST/PATCH with Location rotation, digest PUT, manifest PUT, issued-session cancellation, and negative controls for credential/sentinel leakage, wrong repository/action, artifact deletion, unknown session and foreign host/location. Root `AGENTS.md` records user's alpha authorization: legacy/API/config behavior may break before 1.0; migrations must remain explicit and must not silently lose data. On Go 1.27.3 Darwin/arm64, fresh `GOWORK=off make test check lint vuln` passed (race tests, gofmt, vet, strict lint 0 issues, govulncheck no vulnerabilities); `go mod tidy -diff`, `go list -m all`, `go build ./...`, Linux/arm64 helper cross-build and `git diff --check` passed. Raw output `/tmp/rheic-registry-auth-full-checks-20261104.log`, SHA-256 `a332559ecee90462ec4e68092101047036485ea1372ecfe4399bc95cdc897305`; module list SHA-256 `f3e050969e5faaceb3214732283224ee2a6b7319261f70e419c96ef3b3b25342`; helper SHA-256 `aa14aaca72b11ec126bbed7ea1ec337d7b8cb48d2c255efb785cd47c06cf0b3a`. No real registry endpoint or VM was used. Live VM comparison against installed `sbx v0.50.1` remains open; this is implementation and synthetic fixture evidence, not runtime parity. Docker documents its forward mode as host-side TLS termination and certificate injection; sources: https://docs.docker.com/ai/sandboxes/configuration/credentials/ and https://docs.docker.com/ai/sandboxes/troubleshooting/.
+
+The bilingual MkDocs site check also passed after the credential and OAuth RE updates; both English and Russian pages rendered. Raw output `/tmp/rheic-docs-oauth-research-20261104.log`, SHA-256 `cad1f5eed805a67a5b6555007e1207b250f3fab88a8aca446fd30f46e7d42360`.
+
+**Docker OAuth behavior comparison — 2026-11-04 (documentation/source evidence; no account flow run).** Current Docker local-sandbox docs describe Codex OAuth as a host-side browser flow whose tokens are stored in the OS keychain before the sandbox launches; proxy-managed OAuth replaces token responses with guest sentinels and injects the host token on requests to declared resource hosts. Kit OAuth config separately describes exact token host/path, access/refresh sentinels, credential-file structure and resource hosts. Registry login, Docker account login and agent-provider OAuth are distinct contracts. The L14-OA-02 host-side OpenAI login/storage slice and fixed `api.openai.com` bearer broker are implemented in isolated module worktrees. CLI kits support one explicit credential declaration (`openai` OAuth with resource host `api.openai.com`); `run --kit` checks credentials and initiates host login before creating/attaching the sandbox. Built-in `run codex` now follows Docker's host-first selection: explicit API configuration wins, applicable stored OpenAI API-key metadata selects the API-key proxy, otherwise the CLI checks/starts host OpenAI OAuth. Only references reach the sandbox; token values remain on the host. Merged `--env`/`--env-file` inputs are checked for key/base-URL collisions. This remains a fixed provider-specific subset, not Docker's configurable token-endpoint interception contract. Guest token-endpoint interception, Codex credential-file setup, additional resource hosts/providers, and runtime comparison remain open (L14-OA-02/06/07). No user account, browser, or keychain entry was accessed. Sources: [Docker credentials](https://docs.docker.com/ai/sandboxes/configuration/credentials/), [Docker Codex guide](https://docs.docker.com/ai/sandboxes/agents/codex/), [Docker v2 kit OAuth fields](https://docs.docker.com/ai/sandboxes/customize/kits-v2/).
+
+**L14-OA-02 OpenAI OAuth and fixed resource broker — 2026-11-04 (host implementation/static gates PASS; runtime and configurable broker open).** Daemon worktree `modules/.worktrees/sandboxes-daemon-openai-oauth`, branch `feature/L14-OA-02-openai-oauth`, adds a fixed OpenAI Codex PKCE provider contract, loopback callback on preferred port 1455 with a fixed fallback, trusted authorization parameters, ID-token retention across refresh, and bounded no-redirect token revocation. Logout removes the local credential first and then attempts provider revocation; a revocation failure is reported without restoring locally held credentials. CLI worktree `modules/.worktrees/sandboxes-cli-openai-oauth` adds `secret set openai --oauth` and `secret rm openai --oauth` through the SDK account service, rejects unsupported providers/scopes before connecting, and exposes `--oauth` in shell completion. The daemon additionally supports explicit `OPENAI_API_KEY=${oauth:openai}`: the sandbox receives only a placeholder, while the fixed `api.openai.com` proxy route refreshes the host-held access token and replaces guest auth headers after policy authorization. Missing credentials and refresh failures deny upstream access; this route is separate from API-key secrets and does not forward OAuth tokens to other hosts. CLI kit files support only `credentials: [{service: openai, oauth: {resourceHosts: [api.openai.com]}}]`; other providers, extra hosts, duplicate entries, key/base-URL collisions, and unsupported OAuth properties fail validation. `run --kit` adds the proxy reference and checks account status/login before sandbox creation. Built-in `run codex` checks explicit environment configuration first, then only non-secret secret-index metadata: an applicable stored OpenAI API key selects `${proxy:openai}`, otherwise host OAuth is checked/started and `${oauth:openai}` is passed to the agent. The sandbox receives no host token value. Merged `--env` and `--env-file` values are validated together. Both module READMEs and bilingual credential/kit pages document that boundary. Synthetic tests cover OAuth route parsing/isolation, placeholder handling, dynamic host credential injection and failure, token refresh, provider parameters/callback URI, fallback binding, authorization parameter override rejection, ID-token preservation, revocation request/redirect handling, local-first logout, CLI routing/completion, kit conflicts/auto-login, and built-in Codex API-key/OAuth selection. Fresh final CLI raw output `/tmp/rheic-cli-oauth-codex-auto-20261104.log`, SHA-256 `e72027b51b8cdbb93e54db90f2da8dcfca71b189643d7d3086651fdab3e7252b`; CLI module list `/tmp/rheic-cli-oauth-codex-modules-20261104.txt`, SHA-256 `fa924a68f226fd294418e15dbb0b516683476008ad99e0f87a574d0ddaea173e`. Daemon full gates remain as recorded above: `/tmp/rheic-daemon-oauth-final-20261104.log`, SHA-256 `36a44b915202936ced736660b09fb73af4d01412c3bdf8cf6a33dc71c17ce0b8`; native and Windows/amd64 builds passed. CLI/daemon module lists, daemon fuzz, and bilingual docs evidence are recorded above. No real browser, account, or keychain was used. Guest token-endpoint interception, Codex credential-file setup, configurable OAuth kit declarations/resource hosts, complete cross-platform vault validation, runtime provider acceptance, and independent security review remain open; L14-OA-02 is partial and no Docker parity claim is made.
+
+
+**L14-OA-02 kit contract follow-up — 2026-11-05 (unit/static gates PASS; end-to-end support remains unavailable).** CLI kit parsing now models token endpoint host/path, resource hosts, access/refresh sentinels, credential environment/file structure/template, response field names, and passthrough. API v0.0.15 adds these fields to local sandbox Create; SDK v0.0.15 serializes them. The daemon contains bounded strict-JSON token response masking, refresh-token restoration, scoped resource-host injection primitives, and invalid_grant deletion tests. However, the broker is not wired into the daemon's TLS CONNECT path, per-sandbox vault lifecycle, or guest credential-file writer. `SandboxServer.Create` rejects custom OAuth declarations with `FailedPrecondition`; this is deliberate fail-closed behavior. OpenAI kit metadata continues through the existing fixed provider adapter. Race, vet, strict lint, and govulncheck passed for API, SDK, CLI, and daemon using local untagged API/SDK worktrees; artifacts and hashes: `/tmp/api-oauth-kit-final-20261105.log` SHA-256 `a33f62237228ee232e0fd7bc2aae2895a0775f43db8de8a3c7b81debdbdc075a`; `/tmp/sdk-oauth-kit-final-20261105.log` `f0694588faaa1114372988e765a3be71741d040f4a00b7e907488ceed1ed45f6`; `/tmp/cli-oauth-kit-final-20261105.log` `f0ad1138fbb3393900068d917d25a75525f0637cd35d8e7ba915ba5cbaaacea9`; `/tmp/daemon-oauth-kit-final-20261105.log` `784fac3b5a5eb6298b633c51d73b3c81145a5352f1d6941837b46bf69c677dde`. These are local checks, not standalone tagged-module CI or Docker runtime parity. Do not push/release this as completed OAuth compatibility; independent security review, TLS/runtime integration, cross-platform vault checks, credential-file setup, cleanup/revoke coverage, and provider acceptance remain open.
+
+**Docker v2 comparison follow-up — 2026-11-05.** Rechecked the local original Docker `sbx` binary via Go build metadata: `v0.50.1+dirty`, Go 1.27.3, arm64, SHA-256 `a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`. Synthetic Docker Kits v2 `spec.yaml` and `spec.yml` OAuth references pass original `sbx kit validate --offline`; `rsbx kit inspect <directory> --format json` now accepts the same five positive cases and denies the same missing-sentinels negative control. Both CLIs also prefer `spec.yaml` over malformed `spec.yml` when both are present. This uncovered and fixed a CLI positional-flag parsing mismatch and added directory-kit support. The matrix includes nested `tokenEndpoint`, `resourceHosts`, `sentinels`, `credentialFile` (`~` path, structure and template), `responseFields`, `skipIfEnv`, numeric/string `schemaVersion`, optional `resourceHosts`, passthrough without sentinels, and schema-level IP host acceptance. CLI recognizes the tested `schemaVersion/kind/name/sandbox.image/credentials` envelope for sandbox kits, rejects unknown fields, and uses nested API/SDK messages. Docker runtime parity remains unknown: daemon Create rejects generic OAuth, so token interception, guest credential files, lifecycle cleanup, live VM observations and security review remain open. Evidence: original binary SHA-256 above; sanitized original/local accept-deny logs `/tmp/rheic-sbx-parity-20261105-0100/sbx-kit-probes.log` and `rsbx-kit-probes.log`, both SHA-256 `5374752bf5f634d43610a543fcaf503b09e1e214727ae6ce7a9a3c54d04e7dcf`; directory precedence logs both hash to `aec09eff400c6d17705d37e96be0766093a31ec88290b94227a23441d0a61b5`. All temp fixtures auto-cleaned. Earlier gate hashes above predate this nested-schema update and are superseded below.
+
+**Schema/security boundary probe.** The same Docker `sbx v0.50.1` accepted synthetic kit declarations with token hosts `127.0.0.1`, `localhost`, `a..example.test`, `-bad.example.test`, and `bad-.example.test`; it rejected missing sentinels unless `passthrough: true`. The CLI kit parser mirrors these schema-level host acceptance results so validation behavior does not silently drift. They are not authorized runtime destinations: the daemon broker retains a stricter hostname/TLS validation and sandbox Create currently rejects generic OAuth entirely. This intentionally keeps Docker schema acceptance separate from the security decision to enable a route. Positive controls: a valid `auth.example.test` normal OAuth fixture and passthrough fixture passed; negative control: missing sentinels without passthrough was denied. Fixtures were synthetic and auto-cleaned.
+
+**Fresh local gate evidence, 2026-11-05.** After Docker directory-kit and positional-flag support, API 2, SDK 29, CLI 190, and daemon 222 selected tests passed under `-race -count=1`; all four also passed gofmt, vet, strict golangci-lint (0 issues), and govulncheck (no vulnerabilities). CLI `FuzzDecode` ran for 30 seconds, 1,586,216 executions, no crash. Raw fresh output files are under `/tmp/rheic-sbx-parity-20261105-0100/`: API `d10485f9c0fec699c7dd9d8bd7f53b319afbe0747f2d976b305223bdf115f03c`; SDK `82c66bef0d7829794904722a743b0c3ad932bf241d6f84afc942b3e4cab29e65`; CLI `f409180bc5c49f7634a17ab9743ab57d8b7f5ff481714597eecafa4a1ceb1c1d`; CLI fuzz `f8e89c756f4c50621e84cf7606af7b5aed52b6a32e17fd8e85a947ff51c2fa26`; daemon fresh OAuth worktree `/tmp/rheic-daemon-oauth-fresh-20261105.log`, SHA-256 `3cbc3413a1a2850e6c921e72589a188b8d9b2e089a0cdd070d4299349e05a2a3`. API's standalone `go mod tidy -diff` passes. The fresh daemon run used `/tmp/rheic-oauth-kit.work` local module replacements; it is not standalone CI evidence. SDK/CLI/daemon standalone tidy cannot resolve the unpublished v0.0.15 API/SDK dependency tags; temporary local replacements are not committed. A local `go-licenses check` cannot classify `modernc.org/mathutil`'s BSD-style LICENSE text; the release CI's CycloneDX `-licenses` SBOM does identify the module as BSD-3-Clause. Fresh full SBOM `/tmp/rheic-daemon-license-review.cdx.json`, SHA-256 `fa8b743685b896ddf4aebc7cd67bf6d9741591823cb9514131544c29a05dfa13`; upstream package metadata also labels v1.7.1 BSD-3-Clause. Track the go-licenses parser limitation, but the required SBOM contains the license. At the time of this snapshot API PR #13 had no GitHub checks; the follow-up below records the rebase and rerun. No OAuth module has been merged or tagged.
+
+**P-04 registry forwarding follow-up.** The daemon PR #42 was updated and pushed through commits `22a1676482b53393d9a9a49baf11e42a91d95e82` and `f4b9d50` on `feat/P-04-registry-guest-integration`, stacked on PR #41. Initial GitHub CI found three strict-lint errors in the new CA bootstrap; all were fixed without suppressions, and response validation gained explicit valid-CA/malformed/leaf tests. Latest GitHub CI run 41915057658 passes all jobs: Linux and Windows build/test, fuzz smoke, lint, SBOM, vulnerability, format, module tidy, and vet. PR #42 is ready for review but unmerged: no owned-VM pull or independent security review yet, and it depends on PR #41.
+
+**OAuth API PR rebase and CI — 2026-11-05.** PR #13 initially conflicted with the current `main` because it retained three already-merged branding commits. Rebased the feature branch onto `origin/main`, retaining only OAuth contract commits; new head `859a19c6218a7f56e957e09244f055620761cfaf` is mergeable and has no conflicts. Fresh `GOWORK=off` API checks passed (race tests, gofmt, vet, tidy, strict lint, govulncheck, protobuf regeneration); raw log `/tmp/rheic-api-oauth-rebase-20261105.log`, SHA-256 `d5cdb291e0a88a9c09bcfa07c1491fdbae36de8b3cd27afc6a1647713b2d49e9`. GitHub CI run 41919298184 passed all jobs, including build, race tests, contract generation, SBOM and vulnerability checks. PR remains unmerged and awaits review; dependent SDK/CLI/daemon standalone module checks still need released API v0.0.15 tags.
+
+**Kit v3 compatibility gap — 2026-11-05.** Docker's current docs say v3 is supported since `sbx` v0.45, v2 remains supported, and v3 uses typed capabilities and a source kit/builder workflow. On the pinned local `sbx v0.50.1`, a v3 `spec.yaml` is decoded as v2 and rejects v3 fields; the documented `<kit>/<kit>.yaml` layout is recognized as a v3 source, but offline validation/inspection stops because this host has no configured kit builder. Side-by-side, Rheic `rsbx kit inspect` fails earlier because it only searches `spec.yaml`/`spec.yml`; sanitized output `/tmp/rheic-sbx-v3-parity-20261105.log`, SHA-256 `bf2e8af8c031eb5f1feb5c30641f50bf84aa9d3a34e8d4df202a1c7869e197a3`. Temporary workload/mixin fixtures were automatically cleaned. No successful v3 build or runtime comparison was performed. Rheic currently parses only the probed v2 subset and has no v3 builder, capability composition or runtime support. This is a concrete remaining parity item under KIT and L14-OA-02, not a completed OAuth feature. Sources: https://docs.docker.com/ai/sandboxes/customize/ and https://github.com/docker/sandbox-kit-spec.
+
+**OAuth token error parser bound — 2026-11-05.** Reduced the bounded response body used only to classify non-success OAuth token responses from 64 KiB to 8 KiB, matching the broker's existing limit for this path; oversized responses still produce the same generic redacted failure. Added a regression control for oversized `invalid_grant` bodies. Fresh daemon race/static/vulnerability gates pass with 222 selected tests; raw output and hash are in `/tmp/rheic-daemon-oauth-fresh-20261105.log` (`3cbc3413a1a2850e6c921e72589a188b8d9b2e089a0cdd070d4299349e05a2a3`). Coverage-guided fuzz ran 30 seconds without a crash; minimization left 1,798 executions, raw log `/tmp/rheic-daemon-oauth-fuzz-instrumented-20261105.log`, SHA-256 `9902fb3242542925c07ed51b96f637026458103856fe0b8fa6ad60dfc1414c27`. A 60-second non-coverage-guided run completed 8,758,466 executions without a crash. These checks used the local OAuth worktree with temporary workspace replacements; standalone tagged dependency CI is still pending.
+
+**Autonomous compatibility and security pass — 2026-11-05.** Root `AGENTS.md` now makes same-version/platform Docker `sbx` behavior the required baseline and requires pinned binary identity, comparable positive/negative probes, evidence classification, cleanup, and release-blocker tracking for unresolved security conflicts. Fresh race tests passed across the daemon OAuth worktree and CLI OAuth worktree; outputs: `/tmp/rheic-daemon-oauth-autonomy-20261105.log` SHA-256 `5e66fe4d6281f330f2fc57d86dd441ef1401e6e5bd8aa9e2cf7549fe43e101d3`, `/tmp/rheic-cli-oauth-autonomy-20261105.log` SHA-256 `c0b82a2eedcc8ddc726fe5428934489a4a88d6031cf4a4a6d2bf837c03052c69`. Daemon OAuth worktree strict lint and `govulncheck` passed; CLI strict lint passed. Focused fresh registry/service-secret race tests and lint passed on the PR #42 worktree: `/tmp/rheic-daemon-registry-security-20261105.log` SHA-256 `eefb0dc8f082f3718a7261ec5f0f522864a5a8289baa0cbf6a7cf4988344a3bb`; lint log `/tmp/rheic-daemon-registry-lint-20261105.log` SHA-256 `e92606b0bf483111dff0a120c315ea165821348f31365020e2468a0059095c47`. Bilingual docs check passed. These Go checks use local workspaces and do not replace standalone module CI. No issue was found in this scoped static review of route isolation, credential-header replacement, fixed upstream authorities, address pinning, redirect handling, bounds, and revoke cancellation; this is not the independent security review required by M7. Daemon PRs #41 and #42 remain open and have no reviews; neither is merged. OAuth remains partial: the fixed OpenAI resource proxy is implemented in a worktree, while the newly added generic token interception primitives are not connected to TLS CONNECT, sandbox-scoped vault storage, or guest credential-file setup. No full parity, release readiness, or generic OAuth runtime support is claimed.
+
+**Credential revocation and CLI surface comparison — 2026-11-05.** Reviewing OAuth exposed that logout removed host credentials but did not close active OpenAI OAuth proxy routes; registry logout likewise deleted Docker Hub credentials without revoking active sandbox routes. The daemon OAuth worktree now revokes matching `openai-oauth/global-oauth` and `docker-hub/all-sandboxes` routes immediately after local credential deletion, canceling route-bound in-flight requests; `LogoutRegistry` revokes the exact Docker Hub scope and still removes the metadata index if socket cleanup reports an error. Unix integration tests verify route removal, verify OpenAI proxy revocation precedes the provider network request, and prove that removing one sandbox-scoped registry credential leaves another sandbox's route active. Fresh daemon `go test -race -count=1 ./...`, vet, strict lint, and `govulncheck` pass using `/tmp/rheic-oauth-kit.work`; test output `/tmp/rheic-daemon-oauth-revoke-final2-20261105.log` SHA-256 `811e56adce0c5bfe4a0a55b98ddf622c14ae48721bcf8914342e394f8fa1efa9`, vet empty-output hash `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`, lint `e92606b0bf483111dff0a120c315ea165821348f31365020e2468a0059095c47`, vuln `3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5`. Windows/amd64 service test compilation also passed. Same pinned Docker binary `sbx v0.50.1` help comparison shows `secret rm` has aliases, interactive selection, `--all`, `--all-sandboxes`, `--force`, `--registry`, and `--sandbox`; current `rsbx` help only exposes `--oauth` and `--sandbox`. This is a concrete remaining CLI parity gap, not a runtime behavior probe. Raw help output: `/tmp/rheic-sbx-secret-rm-help-20261105.log` SHA-256 `76b3efa37f24260d38e257a5faa784f61c0af59b444e4d40ed24cb2b0a8d368a`, `/tmp/rheic-rsbx-secret-rm-help-20261105.log` SHA-256 `50547855a5a1cd155c7254e84ee1bfe12cc36045609cc9028060a6b1f08d3644`. Docker's credential documentation says service credential add/update/remove takes effect in existing local sandboxes without restart; see [Manage credentials](https://docs.docker.com/ai/sandboxes/configuration/credentials/). The implementation change is local/uncommitted and awaits its normal review and tagged dependency CI.
+
+**Follow-up: `secret rm` behavior parity — 2026-11-05.** The CLI OAuth worktree provides Docker's `rm/remove/delete/unset` aliases for service and registry credentials, `--force`/`-f`, confirmation for interactive deletion, and refusal to delete noninteractively without `--force`. Registry deletion without a scope removes host-only and all-sandboxes entries; `--all-sandboxes` and `--sandbox` select a single scope. OpenAI OAuth removal continues through its explicit `--oauth` route. `secret list` is an alias for `secret ls`, which supports `--global`/`-g`, `--sandbox`, `--service`, and `--quiet`/`-q`; synthetic tests cover combined filters and quiet output. `secret rm --all` preflights service, registry, and Docker/OpenAI account inventories, then removes supported entries across scopes; custom-secret storage remains unsupported, and a mid-delete failure can leave partial removal. No-name `secret rm` now presents an arrow-key selector for inventoried supported credentials and deletes only the selected record on Enter; `q`/Escape cancels. EN/RU docs disclose the inventory limits. Service secret creation is now atomic: a new API `Create` RPC checks native-vault presence and writes under the daemon credential gate; CLI uses it unless `--force` explicitly calls `Set`. Old daemons fail closed with `Unimplemented`. Duplicate and concurrent writes are covered by CLI, daemon service, and RPC tests. API commit `6fa08e5` is pushed to API PR #13; SDK/daemon/CLI changes remain in feature worktrees pending API CI/review/release dependency. Latest local full race checks pass for all four modules; raw logs `/tmp/rheic-atomic-secret-{api,sdk,daemon,cli}-20261105.log` have SHA-256 respectively `1fcea68c7c4bffc00f48154f58b091ba1acf6d6fc032d87a310bf7085d4cb99e`, `516368ebc2abd468e0acf2a745b94ebce33f591c784ca0627a4e6f8e29642d03`, `b0268eb68f614400b7e60f5b68b377e60fd1934b2d6d1350f48c0b5dee45dda1`, `4f1c34d990e4628bade5954271f326f5b47b32e2a16b26cb29f5cfb91599ddc6`. All four passed vet, strict lint, govulncheck, and Windows/amd64 build; combined static log SHA-256 `2bb5aed9cab689a57a78917819d63ed55071d739286cca1b148c636de1b835de` (API/SDK/daemon; CLI gate completed separately). These local checks do not replace tagged-module CI, independent security review, or same-platform runtime comparison. Dynamic `--ref`/`--command`, custom/placeholder secret removal, and cross-host registry auth endpoint remain open.
+
+**`secret rm --all` fresh verification update — 2026-11-05.** Full CLI `go test -race -count=1 ./...` after the inventory wording/test fix passed; raw `/tmp/rheic-secret-rm-all-cli-20261105.log`, SHA-256 `d7e8776fd6ddc118627c89c369a8a07d3a4d5b4461a077b03bfb75c2d6cbd5c9`. The final CLI vet, strict lint, govulncheck, and Windows/amd64 build also passed; static log `/tmp/rheic-secret-rm-all-cli-static-20261105.log`, SHA-256 `2bb5aed9cab689a57a78917819d63ed55071d739286cca1b148c636de1b835de`. `./docs/site/dev.sh check` rebuilt English and Russian pages successfully and `git diff --check` passed. Inventory is based on currently indexed service/registry entries and known account status; it is not an atomic transaction and can leave partial removal after a mid-run failure. API PR #13's CI passed after commit `6fa08e5`; no review approval is present. This supersedes the prior CLI race hash in the preceding entry.
+
+**Secret-remove CLI surface probe — 2026-11-05.** Rebuilt the local `rsbx` from the OAuth feature worktree and read `secret rm --help` from it and pinned original `sbx v0.50.1` (no daemon or secrets accessed). At probe time Rheic exposed `--all` but lacked the selector; Docker also supports custom-secret deletion, while Rheic currently inventories only implemented service, registry, and account records. Raw outputs: Docker SHA-256 `76b3efa37f24260d38e257a5faa784f61c0af59b444e4d40ed24cb2b0a8d368a`, Rheic SHA-256 `c4573183de65ddd1cf5b4e358bc9b5a69cfe086861708912dc4a344ba94b8a07`. The selector has since been implemented with synthetic screen tests; custom/placeholder removal remains a concrete gap. The temporary binary directory was removed; sanitized help logs remain under `/tmp`.
+
+**Atomic no-overwrite secret creation — 2026-11-05 (local feature worktrees; review/release open).** The preceding CLI metadata precheck had a time-of-check/time-of-use race. API v0.0.15 worktree now adds a distinct `SecretService.Create` RPC (rather than an ignored field on old `Set`, so an older daemon returns `Unimplemented` and cannot silently overwrite); SDK exposes `SecretService.Create`; daemon checks the native vault and writes under its existing per-key credential gate, returning gRPC `AlreadyExists`; CLI uses this create-only path unless the user passes `--force`, which retains explicit overwrite via `Set`. Concurrent-writer service test verifies exactly one create succeeds, and server/CLI tests verify duplicate refusal and no overwrite. This implementation is in the existing API/SDK/daemon/CLI OAuth-kit feature worktrees, not published; it is not merged or security-reviewed. Fresh local race tests passed for all four modules using `GOWORK=off` for API and `/tmp/rheic-oauth-kit.work` for SDK/daemon/CLI. `go vet`, strict `golangci-lint`, and `govulncheck` passed all four; Windows/amd64 `go build ./...` passed all four. Raw logs for the final rerun are to be recorded before the worktree changes are proposed for PR review. No real keychain entry or user credential was read or mutated.
+
+**Secret command compatibility probe — 2026-11-05.** Same pinned binary help comparison found `secret ls` supports `ls/list` and filters `--global`, `--sandbox`, `--service`, `--quiet`, `--format`, and `--json`; Rheic now implements the alias and filters with synthetic tests. `secret set` help also exposes interactive service choice, dynamic `--ref`/`--command` sources and their refresh/verification flags, force-overwrite, and trusted cross-host registry auth endpoint. At the initial help probe, Rheic required `--force` for token-based overwrite; the intervening metadata precheck was non-atomic and was subsequently replaced by the atomic API `Create` RPC described in the following entry, so concurrent create attempts no longer rely on a client-side precheck. Dynamic secret sources remain explicitly unsupported. Complete same-version help hashes and evidence paths are recorded in `docs/REVERSE-ENGINEERING.md`; these help probes did not use or mutate user secrets.
+
+**Kit decoder fuzz evidence — 2026-11-05.** Ran `go test -run=^$ -fuzz=FuzzDecode -fuzztime=30s ./internal/kit` in the CLI OAuth worktree with the local SDK workspace. It returned PASS and no crash after 983,330 executions; raw output `/tmp/rheic-cli-kit-fuzz-20261105.log`, SHA-256 `9e2200f77c953598ece19de4670fd8c775931b5f6273b537a1328c29b2203f12`. The execution counter stopped increasing after 9 seconds and stayed flat for the remainder of the 30-second run; a single-worker 5-second follow-up showed the same brief plateau after 3 seconds while still returning PASS. Replayed all 566 cached corpus inputs individually; none took more than 50 ms, raw `/tmp/rheic-cli-kit-replay-20261105.log`, SHA-256 `92ee3a05cde4ae711e21305115721f5fc4a8bcc8220ea515674b790db994eee3`. No crashing input or slow cached seed was found. The unexplained fuzz-generation throughput plateau remains noted; no parser-specific slow corpus input was reproduced.
+
+**OAuth SDK local gates — 2026-11-05.** The feature SDK worktree passed race tests, vet, strict lint, `govulncheck`, gofmt, diff check, and Windows/amd64 test cross-compilation with the local API/SDK workspace. Logs: `/tmp/rheic-sdk-oauth-final-20261105.log` SHA-256 `a94fb3ec327ce3c5c097e142c940213efce5e0251410359b86ea7034d61ea2eb`, vet `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`, lint `e92606b0bf483111dff0a120c315ea165821348f31365020e2468a0059095c47`, vuln `3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5`. These local checks use unpublished API v0.0.15 workspace code; they do not replace standalone/tagged module CI or reviewer approval.
+
+**Pushed Docker Hub registry branch standalone recheck — 2026-11-05.** `modules/sandboxes-daemon` on `feat/P-04-registry-guest-integration` passed `GOWORK=off` full race tests, vet, strict lint, govulncheck, `go mod tidy -diff`, and Windows/amd64 test cross-compilation. Race raw output `/tmp/rheic-daemon-registry-pushed-final-20261105.log`, SHA-256 `57c299cf0935edaf107a9580ca429014c806f9a29cbfa5cada3ceab4f182f523`; vet `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`, lint `e92606b0bf483111dff0a120c315ea165821348f31365020e2468a0059095c47`, vuln `3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5`. The cross-compile emitted temporary `.test.exe` files in the checkout; all were removed and clean branch status reverified. These checks validate the pushed source only; they do not replace PR review, independent M7 review, or owned-VM and Docker `sbx` runtime acceptance.
+
+**Daemon token-classifier fuzz — 2026-11-05.** Standalone 30-second fuzzing of `FuzzClassifyTokenError` returned PASS without a crash, after 29,525 executions. Raw output `/tmp/rheic-daemon-token-classifier-fuzz-20261105.log`, SHA-256 `3aa753c7d35de6f1283d2c9d2daf2534b379842c73ae659f97b35cc113434919`. The reported execution counter stopped after 3 seconds for the rest of the run; replayed 222 cached inputs individually and none took over 50 ms (`/tmp/rheic-daemon-token-classifier-replay-20261105.log`, SHA-256 `c2c4c44cf3e6265cb8621c0e593ff86f7836346f14659d953ad453c75f298144`). No slow corpus input was reproduced; unexplained fuzz worker throughput behavior remains a tool/runtime observation, not a discovered classifier failure.
+
+**Open PR gate snapshot — 2026-11-05.** Read-only GitHub status shows API #13, runtime #28, daemon #41 and daemon #42 all open, mergeable and green on their current CI runs, with no review approvals/latest reviews. These include API/OAuth metadata, multiple guest proxy routes, service secret lifecycle and the Docker Hub registry broker. Do not merge or tag these security-adjacent changes until independent review is recorded; user authorization to work on the alpha does not satisfy that project gate. No other open PRs were returned by the checked API/core/daemon/gateway/SDK/guest/runtime/CLI repositories.
+
+**Secret removal parity follow-up — 2026-11-05.** Comparing the pinned `sbx v0.50.1` help and implementing its service-removal behavior exposed that `secret rm openai` removes both the global API key and OAuth session, while `--sandbox` only targets that sandbox's API key. Rheic now matches that selection behavior; its explicit `--oauth` option remains available for OAuth-only removal. The no-name selector is implemented with tcell, arrow navigation, Enter to remove the selected supported credential, and q/Escape/Ctrl-C to cancel; the screen finalizes on all paths. Added synthetic tests cover selector choice/cancel, screen restoration, global OpenAI API-key plus OAuth removal, and sandbox-only removal. Fresh full CLI race output `/tmp/rheic-secret-rm-parity-cli-race-20261105.log`, SHA-256 `614484b4c537ea806e2c09cdbdf7b9c851fa6972b8c99e4d5e8bb5ef1b4f967e`; vet, strict lint/config, govulncheck, and Windows/amd64 build passed with `/tmp/rheic-oauth-kit.work`, combined output `/tmp/rheic-secret-rm-parity-cli-static3-20261105.log`, SHA-256 `2bb5aed9cab689a57a78917819d63ed55071d739286cca1b148c636de1b835de`. English/Russian docs build passed via `./docs/site/dev.sh check`. Custom/placeholder secrets and non-OpenAI OAuth service credentials remain unsupported. API PR #13 is green but still has no review; API v0.0.15 and dependent SDK/daemon/CLI work remain unpublished, so standalone tagged-module CI and merge/release gates are unresolved. No user credentials or runtime `sbx` secret mutations were used.
+
+**Secret set selector parity follow-up — 2026-11-05.** The same pinned `sbx v0.50.1` says omitting SERVICE from `secret set` opens an interactive service picker. Rheic now provides the same arrow/Enter selection over its supported service names, with q/Escape/Ctrl-C cancellation; on non-TTY input it fails with an instruction to name SERVICE explicitly. Synthetic tests verify the selected `github` service and stored value, the no-argument OpenAI OAuth default, cancellation cleanup, and sanitization of terminal controls/bidi overrides in inventory labels, alongside the previous removal-selection tests. Final full CLI race output `/tmp/rheic-secret-interactive-parity-cli-race-final-20261105.log`, SHA-256 `3fa8f6a2a7a4adaf803bdc60c86be24765954883057cb8c3815f9199786c60b5`; gofmt output is empty (`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`); vet, strict lint/config, govulncheck, Windows/amd64 and Linux/amd64 builds passed, combined output `/tmp/rheic-secret-interactive-parity-cli-static-final-20261105.log`, SHA-256 `2bb5aed9cab689a57a78917819d63ed55071d739286cca1b148c636de1b835de`. Help comparison logs: Docker set `16751cdcb2705c2c990a37a095f792961091c217ee1700a5159dc07e8d797110`, Rheic set `9780d85fe811443d53e883b076c451c0c832116ee19d855623c2ed148f4c590e`; Docker rm `76b3efa37f24260d38e257a5faa784f61c0af59b444e4d40ed24cb2b0a8d368a`, Rheic rm `d326ec6f4c5d63822834ef63e007a5e264ee6e6227ecfbc292328b3140000848`. English/Russian credential docs and `secret set --help` describe this behavior. Dynamic secret references/commands, refresh/verification controls, custom placeholder removal, and general cross-host registry auth remain unimplemented. No real credential was read and no live `sbx` mutation/runtime parity was tested.
+
+**Standalone dependency gate recheck — 2026-11-05.** `GOWORK=off go test -run='^$' ./...` in the CLI feature worktree fails before compilation because the requested SDK `v0.0.15` has no `go.sum` entry; only SDK `v0.0.14` is published, and API/SDK `v0.0.15` depend on the unreviewed API change. Raw failure `/tmp/rheic-secret-cli-standalone-blocker-20261105.log`, SHA-256 `73d5b5243c663c98af2d334bc87e0da9c0d829813ab8d8c60b1f99236a0cb8d8`. Do not add a guessed checksum or publish dependent module tags. Current PR snapshot: API #13, runtime #28, daemon #41/#42 CI green with no review approvals; SDK has no open PR. Rebase is also required before proposing the local CLI feature branch, which is based on the unmerged Rheic rename commits and behind current `main`.
+
+**OAuth feature worktree commits — 2026-11-05.** The locally validated CLI, SDK and daemon feature diffs are now committed as CLI `36e3957`, SDK `9fb38cc`, and daemon `42c22db`; API `6fa08e5` remains pushed to PR #13. CLI/SDK/daemon full race and static evidence is recorded in the entries above. These feature commits are intentionally not pushed or merged yet: CLI/SDK depend on unpublished API/SDK `v0.0.15`, the CLI worktree is behind `main` and requires rebase, and API/runtime/daemon security PRs have no independent approval. Root documentation edits remain uncommitted on the existing documentation branch. No remote branch protections were bypassed.
+
+**Feature branch rebase preparation — 2026-11-05.** Replaying the old CLI rename commits directly onto current `main` conflicted because those rename changes are already present there; the rebase was aborted without losing work. Created clean CLI and SDK feature worktrees directly from current `origin/main` and cherry-picked only the feature commits, yielding CLI `202f1bd` and SDK `3775a09`. Both rebased trees passed full race tests, vet, strict lint, govulncheck, Linux/amd64 and Windows/amd64 builds using `/tmp/rheic-oauth-kit-rebased.work`; CLI race hash `b42e87571c80e72ec39fc6908468e773483f408dad12f8d7f04c47d7c8b613c9`, SDK race hash `0b2db47d79b1f320d2c95392a56ca875ed561f60adf8719095486522bf7516b1`, static output hash for each `2bb5aed9cab689a57a78917819d63ed55071d739286cca1b148c636de1b835de`. These are still local and cannot produce standalone green CI until API v0.0.15 and SDK v0.0.15 are released. Daemon OAuth commit remains stacked on the open multi-service/registry branches and must be rebased after their reviewed merge; do not merge it independently.
+
+**CLI token flag and completion parity follow-up — 2026-11-05.** Same pinned `sbx secret set --help` exposes `-t` as a shorthand for `--token`; rebased CLI now accepts it both before and after SERVICE and documents it in help/EN/RU docs. Secret shell completions now include supported aliases and the matching token/force/scope/list flags across bash, zsh, fish and PowerShell. Testing exposed that the existing Fish generator emitted short flags as long flags; it now uses valid `-s` syntax and has targeted coverage. Final race output `/tmp/rheic-cli-fish-completion-race-20261105.log`, SHA-256 `cb37afd7618e8ee4d90cffcd3ec86e06c56f00a6d33f2c59ce537508b9f90a9f`; gofmt empty hash `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`; vet, strict lint/config, govulncheck, Linux/amd64 and Windows/amd64 builds passed, static output `/tmp/rheic-cli-fish-completion-static-20261105.log`, SHA-256 `2bb5aed9cab689a57a78917819d63ed55071d739286cca1b148c636de1b835de`. Bilingual docs build and diff checks pass. Changes are committed on the rebased CLI branch as `4019998`, `5ca4fc8`, and `e317c6e`; the branch remains unpublished because the SDK/API tags are unavailable.
+
+**Top-level help parity follow-up — 2026-11-05.** Read-only comparison of pinned `sbx v0.50.1 --help` found Rheic's help omitted `reset`/`template`, gave no grouped overview, and did not distinguish unsupported command families. `rsbx --help` now groups sandbox and management commands, accurately describes limited kit/template support, and lists unsupported Docker command families; `rsbx agents` returns an explicit unsupported message and is included in shell completion. Tests verify help and fail-closed dispatch. Output hashes: Docker `83282d9482c2c1017e6de5c9e76d6568de70c7a7ac2227e1eb65a3683f28177a`, Rheic `6180d74d0b3897fe44a09e600eccc54315560e8e1e33f3fa4ca811e5cb71332d`. Fresh full CLI race output `/tmp/rheic-cli-root-help-parity-race-final-20261105.log`, SHA-256 `9067023a4e9397ee5f592c56297fc08482bafb5fa2ebcc6cbccbe99bde1c0350`; gofmt empty hash `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`; vet, strict lint/config, govulncheck, Linux/amd64 and Windows/amd64 builds passed, static output `/tmp/rheic-cli-root-help-parity-static-final-20261105.log`, SHA-256 `2bb5aed9cab689a57a78917819d63ed55071d739286cca1b148c636de1b835de`. These are CLI-surface/unit/build checks, not full runtime parity.
+
+**Autonomous parity follow-up — 2026-11-05.** The help/surface slice above is committed on the clean CLI feature branch as `c0aab2b` (`docs: align root help with Docker sbx surface`), following the already recorded OpenAI OAuth, token shorthand, and completion fixes; the branch is based on `origin/main` and remains local. Re-ran `./docs/site/dev.sh check`: English and Russian builds both passed. Live same-platform VM parity, independent review, and publication of the API/SDK dependency tags remain open release gates; no merge or tag is claimed by these local checks.
+
+**Secret import parity and fail-closed inventory — 2026-11-05.** Same-version Docker `sbx v0.50.1` help advertises `secret import [SERVICE]`, `--all`, `--force`, and `--dry-run`; it also accepts flags after SERVICE. Rheic import now reads its supported provider environment variables, asks per entry unless `--all` or `--force`, prompts before interactive overwrite, skips existing globals with `--all`, overwrites without prompting with `--force`, and stops before any write if credential inventory cannot be read. Non-forced writes use the atomic API/SDK/daemon create-only RPC; explicit `--force` uses overwrite. Added coverage for inventory failure/no-write, atomic create usage, explicit overwrite and Docker's `SERVICE --force` grammar. Added an import help page and completion entries. `secret set-custom` now returns an explicit unsupported/fail-closed result stating no secret was stored; completion/help expose the gap rather than treating it as an unknown command. EN/RU credentials docs updated. Fresh CLI race output `/tmp/rheic-cli-secret-import-final-race-20261105.log`, SHA-256 `fc51632c50d8fbd4566a12d2bb7b7d86541682850e9f2501929c12cc49dc9c8c`; vet log is empty, SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`; strict lint passed with 0 issues, SHA-256 `e92606b0bf483111dff0a120c315ea165821348f31365020e2468a0059095c47`; govulncheck found no vulnerabilities, SHA-256 `3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5`; bilingual MkDocs check passed, SHA-256 `a8bbfd0c0aee3b9b2a63399eb9d684b7678193f88ff512444d89736f8329a1f8`. This is local CLI and synthetic evidence only. Dynamic `--ref`/`--command`/refresh, custom placeholder substitution/removal, cross-host registry auth, and full `sbx` runtime parity remain open; no real environment credential or `sbx` mutation was used.
+
+**OpenAI OAuth precedence on secret import — 2026-11-05.** Docker's import help documents skipping an API-key environment variable when OAuth credentials already take precedence. Rheic now checks the local OpenAI OAuth-presence status before importing `OPENAI_API_KEY`; it skips the key when the session exists and stops before any writes if status is unavailable. Synthetic tests cover both cases. Full CLI race output `/tmp/rheic-cli-secret-import-oauth-final-race-20261105.log`, SHA-256 `0672f37525e523f35c8cbcb3e65e966fb6619f4fee0b4251f3fc8d210a734729`; vet output empty (SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`); strict lint 0 issues (SHA-256 `e92606b0bf483111dff0a120c315ea165821348f31365020e2468a0059095c47`); govulncheck no vulnerabilities (SHA-256 `3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5`); bilingual docs build passed (SHA-256 `aab42017145bb2daead74785addebc153c4ecdf51d029ea331c328881b237efd`). This only covers the locally supported OpenAI OAuth provider; other Docker OAuth providers and runtime parity remain unimplemented/unverified.
+
+**Secret import force shorthand — 2026-11-05.** Verified Docker's `-f, --force` import flag against the same v0.50.1 `sbx secret import --help`; Rheic completion/help advertised `-f` but the parser did not accept it. Registered `-f` and added coverage for `secret import SERVICE -f`; commit `7e7049b` on the local rebased CLI feature branch. Full fresh race suite passed (SHA-256 `8cb8783571a2b1d8a89d0e78e92037188dfb1f35a425eb7bfcc4ebf8e588ad60`), vet clean, strict lint 0 issues, govulncheck no vulnerabilities. Local tagged-dependency limitation and required independent review remain unchanged.
+
+**Secret list help parity — 2026-11-05.** A read-only comparison with `sbx secret ls --help` found Rheic fell through to Go's generic `flag` usage output. Added a Docker-style description, aliases, examples, and the already implemented filters; both `secret ls --help` and `secret list --help` are covered. Latest full CLI race suite passed (SHA-256 `97059656ac19986c2bebac33d10741d01a7c22afb9c8b5381864288ec086e43f`); vet is clean; strict lint reports 0 issues; govulncheck reports no vulnerabilities; Linux/amd64 and Windows/amd64 builds passed. Same-platform binary help probe is surface evidence only. Change is in the local rebased CLI feature branch and awaits downstream dependency publication/review.
+
+**Secret import overwrite prompt parity — 2026-11-05.** A complete read-only review of pinned `sbx secret import --help` exposed a behavior Rheic's earlier summary got wrong: interactive import asks before overwriting; `--all` skips existing entries; `--force` overwrites unconditionally without prompting. Implemented those three paths, including last-four preview for interactive overwrite and a correct no-environment message after the user declines. Added positive and negative controls for confirm, deny and `--all` skip. Commit `f244ee8` follows the local import parity commits. Final full race suite passed, SHA-256 `cbc8f2952db47fbb4e7b11abbedc75fad928879c560e74c02ca8b2bb188974c5`; vet clean; strict lint 0 issues; govulncheck no vulnerabilities; Linux/amd64 and Windows/amd64 builds passed; EN/RU docs check passed (SHA-256 `1ad8de5f449e81fd2f1aad74634aff09a176417bcf8e21138222cc203116b799`). No user credentials or sandbox was accessed. OAuth import precedence is only implemented for Rheic's OpenAI provider; other services remain unverified.
+
+**Secret command surface recheck — 2026-11-05.** Saved same-binary raw help for pinned Docker `sbx v0.50.1` and current `rsbx`; SHA-256: Docker `secret ls` `9be4c30b1c6593262d9f515c16c827946f42cdff6adbad3f4b0df8cd561bc387`, Docker `secret import` `9ef8cb6fb4af12b5cd25466a8432380577cd65edd0b64acff0cc6c630008ec42`, Rheic `secret ls` `d0fee38b0e2ae1d26bef4517601c391cb64f7d32930d02f709e5ff3ee2209cf7`, Rheic `secret import` after prompt parity `87ddf0540dd1683f299ed694be0ba0616ad1288b0e18b81db95d44def56bfe6b`; raw outputs are under `/tmp/*-final2-20261105.log`. The side-by-side diff confirms the option surface and key import modes while highlighting remaining copy/product differences; help hashes are not behavioral parity. Added `secret set-custom --help` that describes Docker's placeholder substitution and explicitly states the local command cannot store/inject a custom secret; dispatch remains fail-closed. Commit `fabbc37`. Full final local checks after this change: race `/tmp/rheic-cli-secret-help-custom-final-race-20261105.log` SHA-256 `b78ec2cec7810c065931972edb66919db1aad529525324b257f0d5cf69d7b9cd`, vet clean, strict lint 0 issues, govulncheck no findings, Linux/amd64 and Windows/amd64 builds passed, bilingual docs build passed (SHA-256 `78fa01cb61a2e6cd85a5f0d0478d45e3e40d491ca08672c601738452aa3831c6`). Branch still depends on unpublished API/SDK feature tags and has not been pushed; current upstream API/runtime/daemon PRs are all CI-green and mergeable but lack the required independent review, so they remain unmerged.
+
+**Docker-style secret import preview — 2026-11-05.** A controlled read-only probe with synthetic `GH_TOKEN` confirmed `sbx v0.50.1 secret import --dry-run` prints a last-four-character preview; one- and three-character synthetic values are masked with bullets. Its synthetic interactive negative control (`n`) also confirmed `Import github from GH_TOKEN (last 4: oken)?` followed by a skipped result and no write. Rheic now mirrors this preview for interactive prompts and dry-run; full synthetic values are never written to output. Coverage includes multibyte values and no-write assertions. Docker raw outputs: `/tmp/docker-secret-import-dryrun-20261105.log` SHA-256 `03847da57e7b8f54203732e0beb7f8f8f5e785e6e86bc57630288b2498c00a1f`; interactive negative control was captured in terminal output only. Rheic synthetic run could not reach the stopped local daemon (`~/.sandboxes/sandboxesd.sock` absent) and failed closed before writing; raw `/tmp/rheic-secret-import-dryrun-20261105.log`, SHA-256 `ab8fb2f29b8c3e4f2ab0545a352d8f83349cc2432d8f25ecd11592e399c61e85`. This is an environment/runtime comparison, not evidence of parity. Full local CLI race SHA-256 `7680afab2701b0e0333025e03bdeae47e9a3f78a5fd74fc7e63b2c2a5befd511`; vet clean, strict lint 0 issues, govulncheck no vulnerabilities, Linux/amd64 and Windows/amd64 builds passed, EN/RU docs build passed (SHA-256 `8146c9c29e0a8732b2f5b52fd18dd5ca682e2b5c7ddd7b2ec10af5c61082b52b6`). Commit `4ae2807` on local CLI branch. No real credential or existing sandbox was accessed.
+
+**Secret import dry-run, same-environment runtime parity — 2026-11-05.** Repeated the Docker `sbx v0.50.1` probe with an isolated state-only Rheic daemon built from the local worktree. Daemon state, socket, settings, run and FIFO paths were uniquely created under `/tmp`; containerd, gvproxy, helper networking, sandbox creation and VM startup were disabled. Both CLIs received the same synthetic `GH_TOKEN=synthetic-parity-token`, `GITHUB_TOKEN` was empty, and ran `secret import github --dry-run`. Both exited 0 and emitted byte-identical `Would import github from GH_TOKEN (last 4: oken)\n`; SHA-256 for each output is `1466001c206c90bac9284ec9cbe9be560fcf624d0d1deff5b8e954c6dc12fc8c`. Docker output `/tmp/docker-secret-import-same-token-20261105.log`; Rheic output `/tmp/rheic-secret-import-same-token-20261105.log`. Daemon process stopped and its entire uniquely owned temporary state was verified and removed. This closes the earlier dry-run socket-availability gap for this scenario only; it does not test secret writes, OAuth precedence, stored-entry collisions, VM guest behavior or general runtime parity. Synthetic token only; no real credential or existing sandbox was touched.
+
+**Secret import interactive negative-control parity — 2026-11-05.** Repeated the local same-platform comparison with an isolated state-only daemon and the same synthetic `GH_TOKEN`; piped `n` to both Docker `sbx v0.50.1` and Rheic `rsbx secret import github`. Both exited 0 and produced byte-identical output: `Import github from GH_TOKEN (last 4: oken) into the global keychain? (Y/n)`, then `  0 secrets imported · 1 skipped`. SHA-256 for each raw output is `1a694a0cdd4b9ad8f6bb6dd69633de2bff4992aeddeb7678c79a138ae915b374`; paths `/tmp/docker-secret-import-negative-final-20261105.log` and `/tmp/rheic-secret-import-negative-final-20261105.log`. The explicit negative answer caused no write; state-only daemon had no containerd or VM, was stopped, and its uniquely owned `/tmp` state removed. Unit controls cover blank-line default-yes and EOF cancellation; those write paths were not exercised against Docker's user keychain. This establishes parity for the synthetic negative-prompt scenario only.
+
+**Default-yes import confirmation and summary parity — 2026-11-05.** The same-binary Docker negative control showed the exact interactive prompt is `Import github from GH_TOKEN (last 4: oken) into the global keychain? (Y/n)` and the post-decline summary is `  0 secrets imported · 1 skipped`. Rheic matched both byte-for-byte with the same synthetic value and `n` response; raw hash `1a694a0cdd4b9ad8f6bb6dd69633de2bff4992aeddeb7678c79a138ae915b374` for each output. CLI commit `8e29952` also matches blank-line default-yes in unit tests and treats EOF as cancel. Fresh full local race suite `/tmp/rheic-cli-secret-import-interactive-final-race-20261105.log` SHA-256 `55079f50f5b645787adcdd3c0ec10e4f443edd6ee6f93807af66303fdc6e0bad`; vet clean; strict lint 0 issues; govulncheck no vulnerabilities; Linux/amd64 and Windows/amd64 builds passed; EN/RU docs check passed, SHA-256 `d853ec90f78e7fb8c0bbb3411c5990db461a1489d4dc67cd2245f52bb3d40f48`. No positive write was run against Docker's user keychain; runtime evidence is the no-write negative path plus isolated dry-run above.
+
+**Empty-environment import parity — 2026-11-05.** With `GH_TOKEN` and `GITHUB_TOKEN` explicitly set empty, Docker and Rheic `secret import github` both exited 0 and emitted byte-identical `No env var detected for "github" on the host. Either the env var isn't set, or "github" isn't a known credential service.\n`; output SHA-256 `1463c68ebf9fef4fa21573bf4555c381f499db3a85549defa5e5ddc618b0d793` for both. Rheic used an isolated temporary state-only daemon with no VM/containerd; it was stopped and all owned state removed. Docker raw output `/tmp/docker-secret-import-empty-final-20261105.log`; Rheic `/tmp/rheic-secret-import-empty-final-20261105.log`. No env credential or sandbox state was read or changed.
+
+**Empty-environment dry-run output — 2026-11-05.** Docker `sbx secret import github --dry-run` with `GH_TOKEN` and `GITHUB_TOKEN` explicitly empty emits the same missing-environment diagnostic as normal import and exits 0 (raw `/tmp/docker-secret-import-empty-dryrun-20261105.log`, SHA-256 `1463c68ebf9fef4fa21573bf4555c381f499db3a85549defa5e5ddc618b0d793`). Rheic previously suppressed this diagnostic in dry-run; commit `e90a7e9` removes that inconsistency, and unit coverage checks both normal and dry-run invocations with empty synthetic env vars. Focused race test and strict lint pass. No secret or sandbox was accessed.
+
+**No-env all-services import parity — 2026-11-05.** Cleared every provider environment variable in both processes and ran `secret import` against Docker and Rheic; both exited 0 and reported no detected host credentials with the same next-step guidance, differing only in executable branding (`sbx secret set` vs `rsbx secret set`). Docker raw SHA-256 `62d526a9f384885179da15bc3eb0c875d5af9fe9259ed7132b6de93b76c04389`; Rheic `9d279ef2d4f17011cc3ebf526cd858d5a40b58523ad3de23dcfa13cd01368c86`. Rheic used a unique state-only daemon with no VM/containerd; process stopped and `/tmp` state cleaned. Commit `8441f8b`; tests cover normal and `--dry-run` empty-env forms. No credential or sandbox was touched.
+
+**Secret import completion flag — 2026-11-05.** Docker `secret import --help` includes `--dry-run`; the implementation accepted it, but shell completions omitted it. Added `--dry-run` to the shared secret completion map and test. CLI commit `f5b3393`; focused completion race tests and strict lint pass. No runtime state was touched.
+
+**Invalid secret-import service diagnostic — 2026-11-05.** Docker `sbx secret import invalid-service --dry-run` exits 1, lists available services, and points to `secret import --help` (raw `/tmp/docker-secret-import-invalid-20261105.log`, SHA-256 `384681cb62d03d4284b79f588dfb579c74c843f017b327a6465d78303542db75`). Rheic now matches the message/status using quoted user input and does not contact the daemon for invalid SERVICE. Synthetic test and strict lint pass; CLI commit `97d2368`.
+
+**Extra-positional import error parity — 2026-11-05.** Docker `sbx secret import github extra` exits 1 with `error: accepts at most 1 arg(s), received 2` and a help hint (raw `/tmp/docker-secret-import-extra-arg-20261105.log`, SHA-256 `57a530927fbdf5d7a96c3218f5c401b88bc5f663f82dcf75079b6eaffceaba34`). Rheic now matches this diagnostic/status and rejects before contacting the daemon; synthetic unit control passes. Commit `915e728`.
+
+**Secret-import parity block final local verification — 2026-11-05.** After the latest empty-env/invalid-argument corrections, fresh CLI race suite passed (SHA-256 `0076e451a62ad35165c1980748d5dca84fbdfd8450c61413e614cbf28c0f22f7`); vet clean (`e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`); strict golangci-lint 0 issues (`e92606b0bf483111dff0a120c315ea165821348f31365020e2468a0059095c47`); govulncheck no vulnerabilities (`3016e51e4eac0d421674d2128bbbdefb2924b4646e0c14a1ab034977ad73fae5`); Linux/amd64 and Windows/amd64 builds passed; EN/RU docs build passed (`ac3f85708fc91041bcd4b8a41d2e7cd286ef1ee05319febae2129539a935a690`). Raw logs are `/tmp/rheic-cli-secret-import-final2-{race,vet,lint,vuln,linux,windows,docs}-20261105.log`. Checks used the existing unpublished API/SDK worktree workspace; they do not unblock standalone tagged-module CI, independent review, or merge.
+
+**Standalone CLI dependency gate after parity commits — 2026-11-05.** Re-ran `GOWORK=off go test -run='^$' ./...` at CLI branch head `915e728` plus the preceding parity commits. It fails during setup because `github.com/rheic/sandboxes-go-sdk` at the required unpublished v0.0.15 has no `go.sum` entry/tag; packages that do not import SDK still compile/test. Raw `/tmp/rheic-cli-secret-import-standalone-final-20261105.log`, SHA-256 `35e2a336a709c53d6ae4dfa2a47df23a9689cc6aa5482f81e60265cd21ee1845`. Do not guess checksums or push a PR that cannot pass standalone CI. API PR #13 is green/mergeable but still has no independent review; publish SDK/API dependencies only after the required review/merge sequence.
+
+**Fresh local verification after secret-import parity fixes — 2026-11-05.** Re-ran the complete CLI race suite, vet, strict golangci-lint, govulncheck, Linux/amd64 and Windows/amd64 cross-builds after commit `915e728`; all passed (lint: 0 issues; govulncheck: no vulnerabilities). The run used a temporary `/tmp/cli-oauth-rebased.go.work` linking the unpublished API, SDK and CLI feature worktrees, with explicit local replacements for their unpublished v0.0.15 tags; no repository module files or sums were changed. An initial workspace attempt without replacements and `GOWORK=off` both reproduced the standalone dependency gate above. `./docs/site/dev.sh check` also passed for English and Russian. Thus source-level verification is green, but tagged standalone CI remains blocked until reviewed API/SDK dependency PRs are merged and published. The verification covers the secret-import slice only and does not establish full Docker `sbx` behavioral parity.
+
+**Unknown secret-import flag parity — 2026-11-05.** Re-probed pinned Docker `sbx v0.50.1` and local Rheic CLI with `secret import --bad-option`. Docker emits the normalized unknown-flag diagnostic and exits 1; Rheic previously emitted the Go flag parser's extra raw usage block before its own message. CLI commit `b04b0e9` suppresses only that redundant parser output; the normalized Rheic output, with the executable name normalized (`rsbx` → `sbx`), is now byte-identical to Docker output. SHA-256 for both normalized outputs: `72800b9b33567889f3655118f5c3b92c51e8de82684112f617bf38a31c8c4d4a92`. The parser rejects before daemon/client access. Fresh full CLI race suite, vet, strict lint (0 issues), govulncheck (no vulnerabilities), Linux/amd64 and Windows/amd64 builds, gofmt, and `git diff --check` passed using the temporary unpublished-dependency workspace described above. This is one argument-diagnostic scenario, not broad CLI parity.
+
+**Secret removal scope follow-up — 2026-11-05.** Compared pinned Docker `sbx v0.50.1` for deprecated `--global`, legacy positional sandbox scopes, scope conflicts, and extra arguments to `--all`. Rheic now implements the tested legacy forms with deprecation guidance, filters the interactive selector to global credentials for `--global`, routes registry global scope to host-only credentials, and rejects tested conflicts before daemon access with Docker-compatible diagnostics and exit statuses. Eleven same-platform error probes cover all/global, global/sandbox, registry scope conflicts, positional/explicit scope conflict, extra `--all` arguments and all four removal aliases; every probe matched Docker byte-for-byte after executable-name normalization and exited 1. Sanitized normalized output `/tmp/rheic-secret-rm-invalid-matrix-20261105.log`, SHA-256 `fa15729cc212ed21b2fff887b185ed7971f241c9b8d5d6dedf8544c93427b831`. Fake-client tests cover service/registry scope routing and no-connect negative controls. Fresh local checks in the CLI feature worktree passed `go test -race -count=1 ./...`, `go vet ./...`, strict `golangci-lint run ./...` (0 issues), `govulncheck ./...` (no vulnerabilities), `git diff --check`, and Linux/amd64, Windows/amd64 and macOS/arm64 builds. Build artifacts: `/tmp/rsbx-secret-rm-linux` SHA-256 `463494766668ca46ac6af5f3ed3c5ac29d9292c3cbd0362094d7af9b81f0f039`; `/tmp/rsbx-secret-rm-windows.exe` `6fb2ed39128a7784ed3273c7494f6b56111c52b49d1dc1b35d60fdfad14dbce7`; `/tmp/rsbx-secret-rm-darwin-arm64` `3e9887a2e8248427633a6511bfae237e009c44c30c11303321beda11e2b92e87`. Probes used synthetic invalid values/arguments only; no credential writes/removals, user keychain access, or sandbox operations occurred. Broader credential-removal parity remains unknown. The CLI workspace uses unpublished API/SDK feature worktrees; PR #40 CI remains blocked by missing SDK v0.0.15, so these checks do not establish standalone tagged-module CI or release readiness.
+
+**Named secret removal preflight — 2026-11-05.** A non-interactive Docker probe showed `secret rm` checks whether the target exists before requesting confirmation: a missing service/registry target returns a target-specific error, while an existing target refuses stdin with exit 1 and `error: stdin is not a terminal; use --force to skip confirmation`. Rheic previously rejected non-TTY input before inventory lookup (exit 2), creating a parity gap. CLI now checks non-secret service/registry metadata first, reports missing targets before prompting, and fails closed when inventory or OpenAI OAuth status cannot be read; existing-target non-TTY confirmation now uses Docker's exit and message. It also renders the observed `SCOPE / SERVICE / SECRET` table for an existing named service API key, with the secret column empty, and sanitizes terminal controls in displayed metadata, legacy warnings, and prompts. Fake-client tests cover table bytes/sanitization, missing targets, inventory failures, and OpenAI status-error no-mutation behavior. Registry table behavior and exact interactive prompt parity remain unverified. Docker probes queried only local credential metadata for one service and one registry; no values were printed and nothing was removed. Do not treat this as a positive removal test or broad keychain parity. Fresh complete CLI race/static/vulnerability checks passed after this change; raw log `/tmp/rheic-cli-secret-rm-final-20261105.log` SHA-256 `25d45d17f388a19393b2dee5e1b99bbae1edef130696da847f604f8a4c16962e`. Current build hashes: macOS/arm64 `/tmp/rsbx-secret-rm-darwin-arm64` `b7e6a43a22c96ca49cbaf32facda9b33028716fce1e753e3567d19b9c092ec47`; Linux/amd64 `/tmp/rsbx-secret-rm-linux` `c4f54f69c0774737b2747a6ea6aa5b6dd61fb89361e507fc8f481fa29e6cf2be`; Windows/amd64 `/tmp/rsbx-secret-rm-windows.exe` `550fb3eaf580fef3331f005a83bcb826eccaf2989d740f990bccc46e50ecc0db`. The 11-case invalid argument matrix was re-run against the rebuilt binary and remained byte-identical (artifact/hash above). The local workspace still substitutes unpublished API/SDK feature worktrees; CI/review/release gates remain unresolved.
+
+**Custom-secret removal parity follow-up — 2026-11-05.** Read-only help from the pinned original `sbx v0.50.1+dirty` explicitly supports `secret rm --placeholder` and says `secret rm --all` includes custom secrets, OAuth tokens, and registry credentials. Raw help `/tmp/docker-sbx-secret-rm-help-20261105.log`, SHA-256 `76b3efa37f24260d38e257a5faa784f61c0af59b444e4d40ed24cb2b0a8d368a`; binary SHA-256 remains `a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`. Rheic has no custom-secret store, so placeholder removal and inclusion of custom secrets in `--all` remain unsupported; keep these paths fail closed until storage, API, scope, and lifecycle support are implemented. No secret metadata or values were queried or changed. This adds CLI-surface evidence only, not runtime behavior evidence.
+
+**Secret-import help surface and OAuth scope recheck — 2026-11-05.** Compared same-version `sbx secret import --help` with the CLI at branch head `2832400`. Docker help hash `9ef8cb6fb4af12b5cd25466a8432380577cd65edd0b64acff0cc6c630008ec42`; Rheic help hash `5cebeb90e30c815f64e7f8e39f8f268f0a8a4bc3eb8cc5a4712a6c4cc420baf5`. Updated local help to describe the implemented prompt, skip/overwrite, dry-run and OpenAI OAuth behavior without implying that other OAuth providers are handled. The comparison still confirms an open functional gap: Docker describes skipping services with configured OAuth tokens (including Anthropic), while this implementation only queries OpenAI account status. This remains a parity item; do not count help wording as implementation. Fresh CLI race suite with `-count=1` passed (SHA-256 `b5259cbbe0984044ee3e53792a7085a3eb5bedcc3ab79b6328bd0bea9fc13d7d`); vet clean; strict lint 0 issues; govulncheck no findings; Linux/amd64 and Windows/amd64 builds passed. Raw logs are under `/tmp/rheic-secret-help-final-20261105/`. Rechecked `GOWORK=off go test -run='^$' ./...` at head `2832400`; standalone CLI setup still fails for missing `go.sum` entry for unpublished `sandboxes-go-sdk v0.0.15`. No tag or PR publication is unblocked by the workspace-only run.
+
+**Secret removal scope validation parity — 2026-11-05.** Docker `sbx v0.50.1 secret rm --all-sandboxes --force` without `--registry` exits 1 with `error: --all-sandboxes requires --registry` and a help hint. Rheic previously treated `--all-sandboxes` as an unknown service-removal flag. CLI commit `ae7a877` adds the same validation and exits before daemon access; after normalizing `rsbx` to `sbx`, outputs are byte-identical (SHA-256 `994517515a8544bc10106c45886156e67b794247164e7a1e98322ba45f7f3410`). Synthetic invalid-argument probe only; no credentials were removed. Fresh full CLI race tests with `-count=1`, vet, strict lint (0 issues), govulncheck (no findings), gofmt, Linux/amd64 and Windows/amd64 builds passed in the temporary local feature workspace. This closes one argument-validation case only; no claim of full `secret rm` parity.
+
+
+**OAuth SDK contract PR — 2026-11-05.** Published the previously local one-commit SDK feature as draft PR [rheic/sandboxes-go-sdk#13](https://github.com/rheic/sandboxes-go-sdk/pull/13), head `3775a09`, based cleanly on `origin/main`. It adds typed OAuth metadata serialization and atomic `SecretService.Create`; public interface compatibility impact is documented in the PR. Fresh workspace checks against the unmerged API contract passed race tests, vet, strict lint (0 issues), govulncheck, Linux/macOS builds, `gofmt`, and diff checks; raw log `/tmp/rheic-sdk-oauth-final-20261105.log` SHA-256 `c8a2af37c5d607ea067695525e2e6085b99d6454e64fd8a9f5761a566a36faf1`. Standalone CI run `42009399915` fails because API v0.0.15 does not exist yet; the API contract is in `rheic/sandboxes-api#13`, whose CI is green but which has no formal review. Both SDK and dependent CLI PRs remain unmerged; independent security review and tagged dependency publication are outstanding.
+
+
+**Create-only SDK compatibility follow-up — 2026-11-05.** Avoided a source-breaking SDK interface change by moving atomic `Create` out of public `SecretService` into the optional `SecretCreator` capability (`SecretCreation`); a regression test proves existing `SecretService` implementations remain valid. CLI commit `35fd541` uses the capability and refuses non-atomic writes when unavailable. SDK commit `080dba4`; both are pushed to SDK PR [#13](https://github.com/rheic/sandboxes-go-sdk/pull/13) and CLI PR [#40](https://github.com/rheic/sandboxes-cli/pull/40). Fresh SDK/CLI race suites, vet, strict lint (0 issues), govulncheck (no vulnerabilities), and Windows/amd64 builds all passed with temporary local mappings for unpublished dependencies; module manifests were restored unchanged. Combined raw log `/tmp/rheic-oauth-interface-final-20261105.log`, SHA-256 `5dbeea5dbf12a3ba46420da8382e82d6f3924ec4820cfa5b20bbd4d081f60904`. CI runs SDK `42013945875` and CLI `42013943111` still fail only on unpublished API/SDK v0.0.15 and missing sums; Format passes. API PR #13 is CI-green but still has no formal review, and its OAuth/secret contract still requires independent security review. No merge or tag is ready.
+
+**SDK optional OAuth message presence — 2026-11-05.** SDK PR #13 commit `b57dcc7` changes newly introduced nested OAuth fields to pointers and preserves `nil` through gRPC serialization. Previously the mapper always constructed empty `sentinels`, credential-file, response-fields and token-endpoint messages, collapsing absent fields into present-but-empty fields; this loses the distinction required by the Docker Kits v2 passthrough case, which permits omitted sentinels. A bufconn regression sends one normal declaration and one passthrough declaration without nested messages and verifies protobuf presence. `GOWORK=off go test -race -count=1 ./...` and `go vet ./...` passed using a temporary `-modfile` that maps API v0.0.15 to API PR #13; raw `/tmp/rheic-sdk-pr13-optional-oauth-race-20261105.log`, SHA-256 `ad825a0659effdcb3834470fa2774c214610d87b916a3f8f5f47985c7122ee88`. Linux/amd64 and macOS/arm64 builds and Windows/amd64 package cross-compilation passed locally. golangci-lint could not typecheck this isolated worktree with the temporary modfile, so no lint result is claimed for this follow-up. SDK CI run `42030501842` fails on unpublished API v0.0.15/missing sums, while Format passes; standalone CI remains blocked until the API dependency is reviewed, merged and tagged.
+
+**CLI optional OAuth kit presence — 2026-11-05.** CLI PR #40 commits `1bdda0a`, `801aa49`, `9022c2f` and `083cab9` change nested YAML kit fields to pointers and map only present objects into SDK pointers. The parser accepts passthrough OAuth without sentinels and preserves nil through conversion. A same-version Docker `sbx v0.50.1` offline kit-validation probe confirms passthrough without sentinels and passthrough with empty sentinels/responseFields are accepted, while empty `credentialFile` and empty `tokenEndpoint` are rejected; raw `/tmp/docker-sbx-oauth-optional-presence-20261105.log`, SHA-256 `e0a82d322f9a56b4beea418853bad260c76e448ca9cd541008e3eeafd32a3f83`. Added decode/conversion tests cover absent versus explicitly empty messages and reject empty credential-file and token-endpoint objects. Full CLI race suite, vet, and 30-second `FuzzDecode` passed at final head `083cab9` using a temporary modfile mapping SDK/API to their feature PR worktrees. Race raw `/tmp/rheic-cli-pr40-oauth-presence-final-race-20261105.log`, SHA-256 `64e397138137a891eb71f430a3bf19e1b839cae18c3c84786a887238e8bb93ed`; fuzz raw `/tmp/rheic-cli-pr40-oauth-presence-fuzz-20261105.log`, SHA-256 `36770219a6d8706c97d228bdd3ac2c7075c1adfc5e0ab078cb47b521f670f49d` (495,882 executions, no failure). Linux/amd64 build, Windows/amd64 package cross-compilation/tests, and macOS/arm64 build passed; raw outputs `/tmp/rheic-cli-pr40-optional-linux-20261105.log`, `/tmp/rheic-cli-pr40-optional-windows-20261105.log`, `/tmp/rheic-cli-pr40-optional-darwin-20261105.log` (empty successful build logs hash to SHA-256 `e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855`; Windows output hash `a4c2dc63a86a3513bf50e2f58d45f2868f7c8572de590a4f445ade8b59171b18`). Latest CI run `42033099108` at `083cab9` fails during dependency resolution because SDK `v0.0.15` is unpublished (`unknown revision`); Format passed. Earlier run `42032393258` at `9022c2f` had the same dependency blocker. Strict lint after these changes remains unverified.
+
+
+**OAuth and registry PR gate recheck — 2026-11-05.** SDK PR [#13](https://github.com/rheic/sandboxes-go-sdk/pull/13) is now at `58e4d56` (optional `SecretCreator`, backward-compatibility test, bufconn RPC/AlreadyExists test, changelog). CLI PR [#40](https://github.com/rheic/sandboxes-cli/pull/40) is at `35fd541` and uses that optional capability. Combined full local verification, including both race suites, vet, strict lint (0 issues), govulncheck (none), and Windows/amd64 builds: `/tmp/rheic-oauth-interface-final2-20261105.log`, SHA-256 `2d712fd3e440091ba7cae411370edb40188ee8d231382f5fae88c277c1fc81cb`. Local module graphs resolve API/SDK v0.0.15 only via temporary worktree mappings. `go mod tidy -diff` confirms the downstream manifests still need the real v0.0.15 checksums and API indirect-version update after publication; no guessed sums or replacements were committed. SDK CI run `42015033728` and CLI CI run `42013943111` fail on unpublished dependency revisions/missing sums; Format passes. API PR [#13](https://github.com/rheic/sandboxes-api/pull/13) remains all-green at run `41934593469`, but has no formal review. Runtime PR [#28](https://github.com/rheic/sandboxes-runtime/pull/28) and daemon PRs [#41](https://github.com/rheic/sandboxes-daemon/pull/41)/[#42](https://github.com/rheic/sandboxes-daemon/pull/42) also have green CI; #42 is stacked on #41, and these security-sensitive PRs have no formal review. No merge/tag is made pending independent review and dependency publication.
+
+
+**Temporary module graph/SBOM evidence — 2026-11-05.** With local-only API/SDK worktree mappings, `go list -m all` and CycloneDX generation succeeded for SDK and CLI. `go mod tidy -diff` reports expected tag-dependent drift: old v0.0.14 checksums must be replaced with the actual public v0.0.15 checksums, and CLI's API indirect requirement must advance to v0.0.15. Those cannot be calculated from a local replace and must be generated after the API/SDK tags exist. Both SBOM commands warned that no git version reference was available in the temporary worktrees; they exited 0, so this is local inventory evidence, not CI attestations. Raw log `/tmp/rheic-module-tidy-sbom-final-20261105.log`, SHA-256 `5ce80c2bb925d3063905f2350b5bfe238ed1b6397a0aa012e2a4fd5343b6879f`; SBOM files are `/tmp/rheic-sdk-interface-sbom-20261105.json` and `/tmp/rheic-cli-interface-sbom-20261105.json`.
+
+
+**OAuth metadata downgrade guard — 2026-11-05.** Contract review found that a daemon generated from API v0.0.14 can ignore the new protobuf OAuth metadata field while successfully processing `Create`. SDK commit `e9a8459` now queries `GetVersion` before any OAuth-bearing `Create`, requires API version >=0.0.15, and fails closed when the version is old, malformed, or unavailable. Bufconn tests prove the older daemon receives no Create request; version parsing tests cover prerelease/malformed values. README/API docs now describe this guard and the remaining requirement that daemons with the newer API still reject unsupported runtime declarations. Local SDK+CLI race/static/vulnerability checks and Windows/amd64 builds pass; raw log `/tmp/rheic-oauth-api-version-guard-final-20261105.log`, SHA-256 `06daeb9aa4aeea71bbf572b86093312a53c225cfa5a48da4946d4c0169e7cd81`. SDK PR #13 head `e9a8459`; CI run `42017000370` has Format green and dependency-dependent jobs failing on unpublished API v0.0.15/missing sums. No new independent review has arrived. This prevents common SDK downgrade behavior but is not an independent security review and cannot constrain direct protobuf callers.
+
+**Multi-route proxy self-review recheck — 2026-11-05.** Read through the daemon PR #41/#42 route lifecycle, request authentication, credential injection, revocation, socket ownership, and response/request bounds. The route key is host-selected, helper tokens are per-route and constant-time checked, inbound auth and proxy-auth headers are removed before injection, and route revocation cancels in-flight request contexts. A fresh `go test -race -count=1 ./internal/secretproxy ./internal/service` on the PR #42 branch passed; raw output `/tmp/rheic-daemon-proxy-selfreview-20261105.log`, SHA-256 `47394dbcfb691a0421597c6ac60478a03f717a67cd4ca735385b3746c146e866`. This was an internal self-review, not the required independent security review; no confirmed authorization bypass was found in this pass. The route-set update path intentionally rejects changed configurations and requires sandbox restart; do not interpret this review or targeted test as production qualification. PR #41/#42 remain gated on independent review and owned-VM runtime comparison.
+
+**Secret-reference injection-path security gate — 2026-11-05.** Cross-checking daemon `exec` against decision D4b found that the existing whole-value `${secret:service}` implementation resolves the host-vault value and sends it as a guest process environment entry (`internal/service/exec.go:239-258`); daemon README also documents this behavior. D4b explicitly rejects env/argv injection and selects host proxy/MCP. This is a real policy/implementation mismatch and means D4b/P-04 cannot be marked complete. The current multi-route PR does not introduce this path, but its overall security review must account for it. No implementation change was made because disabling or redesigning a public secret-delivery contract is a security-contract change requiring an explicit product decision under AGENTS.md. Required follow-up: decide whether `${secret:...}` is withdrawn/disabled (fail closed) or D4b is formally revised with an accepted threat model and guest-isolation guarantees; document user-visible migration before claiming production parity.
+
+**Runtime multi-route self-review — 2026-11-05.** Read current runtime PR #28 head `402b671` for route argument parsing, host/port validation, helper argument construction, and legacy-route compatibility. Arguments are passed as distinct argv entries (no shell), and routes enforce unique service names/ports, bounded count, valid service identifiers and host characters, and guest ports >=1024. Fresh `go test -race -count=1 ./ctr` passed; raw output `/tmp/rheic-runtime-proxy-pr28-selfreview-20261105.log`, SHA-256 `391101b1edbad705ef9f00a7b53336c8c3649c7b1a08e8d4fcce6a14f59562b3`. This is a local self-review only; no owned VM runtime parity or independent security review was performed, so PR #28/M7 remain gated.
+
+**Docker Hub forward-broker self-review — 2026-11-05.** Bounded read-through of current daemon PR #42 reviewed the TLS SNI/Host binding, allowed Docker Hub authorities, repository/action token grants, exact upload-session Location binding, IP-pinned registry transports, upload/body bounds, and response-header allowlist. A fresh `go test -race -count=1 ./internal/registrycredentials` passed; raw output `/tmp/rheic-daemon-registry-selfreview-20261105.log`, SHA-256 `e7ee9d9995412bcf979c05d4748abc2dd62daa3a9a49153903d3d990cf5ea1a4`. Standalone `FuzzClassifyTokenError` also passed with 52,009 executions (`/tmp/rheic-daemon-registry-branch-oauth-fuzz-20261105.log`, SHA-256 `1833590bbf41dddc142fd0d570650f3d314ffbe953712f19b8952d2f2105cdb1`). This limited internal pass found no confirmed credential or authorization leak; a separate direct-CDN operation-scope question is recorded above. These are not an exhaustive audit, independent review, or owned-VM/Docker runtime validation. PR #42 remains blocked on those gates.
+
+**Create-only secret gate canonicalization — 2026-11-05.** Security review of the local daemon OAuth/API-v0.0.15 feature branch found that `CreateServiceSecret` keyed its in-process atomic gate with the raw service/scope/sandbox strings, while `servicesecrets.Store` trims and lowercases them before selecting the host-vault account. Concurrent direct RPCs using equivalent inputs such as `openai` and ` OPENAI ` could therefore perform two successful create-only checks against the same canonical vault entry. Fixed by canonicalizing service/scope/sandbox identity before acquiring the gate. Added a deterministic barrier-vault race regression test for the case-folded service alias. Commit `a8d2bd2` is local on the OAuth feature branch; full daemon race suite passed with the local API/SDK workspace (raw `/tmp/rheic-daemon-secret-create-normalized-gate-20261105.log`, SHA-256 `da6efd2cd8c886556cc15d38d6c43125fa0819f31b48cc514e19e094b21792f9`), `go vet` passed, strict lint 0 issues, and `govulncheck` found no vulnerabilities. This feature branch is behind the latest registry PR head and depends on unpublished API v0.0.15, so the fix is not yet pushed as a reviewable standalone PR; rebase after the prerequisite PRs are reviewed/merged and rerun tagged CI.
+
+**OAuth PR integration checkpoint — 2026-11-05.** SDK PR #13 now includes commit `ef49c3d`, which strictly validates SemVer build metadata in the OAuth API-version preflight; local SDK race tests, vet, strict lint, and diff checks pass using a temporary API v0.0.15 workspace. CI run `42018973632` remains blocked before package analysis by unpublished API v0.0.15 (`unknown revision`/missing `go.sum`); Format passes. Rebased the local daemon OAuth feature onto current daemon registry PR #42, resolved multi-route OAuth credential validation, and opened draft PR [#43](https://github.com/rheic/sandboxes-daemon/pull/43) targeting the PR #42 branch. Current daemon head `3c3a65a` passes full workspace race tests, vet, strict lint (0), and govulncheck (none); its CI run `42020116470` reproduces the same unpublished API v0.0.15 dependency blocker. API PR #13 remains all-green but has no formal review; PRs #28, #41, #42, #43 likewise have no reviews yet. No PR was merged or tag created.
+
+**Daemon OAuth PR cross-compilation — 2026-11-05.** Current rebased daemon draft head `3c3a65a` additionally builds for Windows/amd64, Linux/amd64, and Linux/arm64; Windows/amd64 test packages compile successfully with `go test -exec=true -run='^$' ./...`. Raw output `/tmp/rheic-daemon-oauth-current-cross-20261105.log`, SHA-256 `a08e3293417aa073733d47d9f5d3cb7ea59c777bb11dc5dc3e812a903e71ff57`. This is compile-only evidence, not Windows runtime or WHP VM validation. Draft PR #43 CI fails at dependency setup/typecheck because API v0.0.15 is not published; Format and Fuzz Smoke pass. No source lint failure was found in CI—the lint typecheck also stops at the missing API checksum.
+
+**SDK OAuth version parser follow-up — 2026-11-05.** SDK PR #13 is now at `166f0c3`. The API-version parser rejects malformed build metadata while accepting valid hyphenated build identifiers; local full race tests, vet, strict lint (0 issues), and diff checks pass using a temporary API v0.0.15 workspace. Raw race output `/tmp/rheic-sdk-oauth-semver-final-20261105.log`, SHA-256 `876193cfaa1473b42f1bb4a3dee2277dbf76839561d294ab6f2a61cdc458479a`. CI run `42020599060` still stops on the unpublished API v0.0.15 dependency; Format passes. No formal review is recorded.
+
+**SDK OAuth cross-compilation — 2026-11-05.** At SDK PR #13 head `166f0c3`, Windows/amd64 and macOS/arm64 package builds and Windows/amd64 test-package compilation passed using the temporary API v0.0.15 workspace. Raw output `/tmp/rheic-sdk-oauth-semver-cross-20261105.log`, SHA-256 `130fcb5f38437b549545d79ea9d3903cbfeb4cb229f877d4b2bd0da8cdf4487b`. This does not replace standalone CI, which remains blocked until API v0.0.15 is published.
+
+**CLI → SDK → API current-stack verification — 2026-11-05.** Re-ran the complete rebased CLI race suite using the latest SDK head `166f0c3` and local API PR #13 source: all packages passed (`/tmp/rheic-cli-sdk-api-stack-race-20261105.log`, SHA-256 `a240e089ff4e9862ede50ec28bc25e1ba8eefbb15b55bae70e9974cab917e6f5`). CLI vet passed, strict lint reported 0 issues, govulncheck found no vulnerabilities, Windows/amd64 and macOS/arm64 builds passed, `git diff --check` passed, and committed `go.mod/go.sum` remained unchanged. This workspace-only result does not establish standalone CI: CLI PR #40 still needs the published SDK/API v0.0.15 tags, and no PR review has been recorded.
+
+**Atomic secret race fixture stability — 2026-11-05.** Increased the barrier test's scheduling window from 100 ms to 500 ms so the negative-control alias calls can reliably reach the fake vault on loaded CI runners. Five consecutive race-enabled runs passed. Commit `9afa53d` is pushed to draft daemon PR #43; its GitHub CI is rerunning and remains subject to the API v0.0.15 dependency gate.
+
+**Daemon OAuth PR #43 dependency-gate result — 2026-11-05.** CI run `42021310933` on head `9afa53d` completed with Format and Fuzz Smoke green; build, test, vet, lint, Windows jobs, SBOM, vulnerability, module tidy, and dependency jobs stop because API v0.0.15 is not published (`unknown revision` and missing `go.sum`). No source-level lint or compile diagnostic was reached. Local full workspace checks and cross-compiles remain the available evidence until API PR #13 is reviewed/tagged.
+
+**Docker account logout failure-ordering review — 2026-11-05.** In the local daemon OAuth branch, `LogoutAccount` for the Docker device provider (`RevokeEndpoint` without a `RevokeToken` callback) calls the provider before local cleanup. If revocation fails, the refresh token, PAT, fingerprint, and active registry credentials remain for retry; the function currently returns `removed=true` with `ErrOAuthRevocationFailed`, whose text says credentials were already removed locally. The existing `TestDeviceAccountLoginStoresAndLogoutRevokesHostTokens` codifies the retained-state behavior, so this is an explicit implementation choice with inconsistent status/error reporting, not an untested edge. Docker's public [`sbx logout` reference](https://docs.docker.com/reference/cli/sbx/logout/) says logout signs out but does not specify provider-outage ordering. No change made pending the product/security decision: local-first cleanup with partial-revocation reporting, or provider-first retry with corrected `removed=false`/error semantics and parity evidence.
+
+**OAuth revocation error wording correction — 2026-11-05.** Daemon OAuth PR #43 (`752248b`) now uses the state-neutral message `OAuth provider revocation failed`: OpenAI logout clears local tokens before contacting the provider, while Docker logout retains its local OAuth/PAT state on provider failure so the user can retry. A regression asserts the retryable Docker state remains present and the error no longer falsely says credentials were removed. `go test -race -count=1 ./internal/service` passed with a temporary `-modfile` mapping to the API PR worktree; raw `/tmp/rheic-daemon-oauth-errorword-race-20261105.log`, SHA-256 `a298a41869f949b6e83a8fbb7d8478e2d5ceb07bd9756e1bbce94e543cde9e6f`. The behavior/order is unchanged. The service still returns `removed=true` with an error on the provider-first path; its RPC returns a failure and does not expose that bool. Correcting the bool/failure ordering is a separate public/security behavior decision and remains open. Latest PR CI run `42029734786` was in progress at the time of this entry; prior runs are blocked by the unpublished API `v0.0.15` dependency. Independent review remains required.
+
+**Docker credential-boundary reference — 2026-11-05.** Current Docker [`Manage credentials`](https://docs.docker.com/ai/sandboxes/configuration/credentials/) documentation says proxy-managed credentials are looked up on the host, the host overwrites the auth header, and the real value never enters the sandbox; it also advises against manually setting API keys in the sandbox. This corroborates the existing D4b host-proxy decision and confirms `${secret:service}` guest-environment expansion is incompatible with the stated Docker parity/security boundary. The implementation change remains pending the explicit decision requested above.
+
+**Docker OAuth partial-login cleanup regression — 2026-11-05.** Daemon PR #43 now includes commit `42b73ca`, which injects a synthetic keychain failure on the second registry-scope write after device OAuth and PAT creation. The regression verifies the first scoped credential is owned by the OAuth fingerprint and that logout removes it along with the OAuth token and fingerprint while leaving the failed scope absent. Full workspace `go test -race ./...` passed (`/tmp/rheic-daemon-oauth-partial-cleanup-race-20261105.log`, SHA-256 `77b5b70d43b94a25f4a5a43609cc923a01d23ef2f7eb345c998588a48786d112`); Windows/amd64 test packages compile and Linux/amd64 + Linux/arm64 builds pass (`/tmp/rheic-daemon-oauth-partial-cleanup-cross-20261105.log`, SHA-256 `fb02204d4314077e0c40239a702cec3eade59d07cc587cb76d055250326a234c`). `go vet`, strict `golangci-lint config verify`/`run` (0 issues), `govulncheck` (no vulnerabilities), and `git diff --check` passed with a temporary local API v0.0.15 workspace. This is synthetic local evidence only. PR #43 CI still needs the API v0.0.15 publication, and independent review, Docker logout failure-ordering decision, D4b resolution, and VM runtime validation remain open.
+
+**Registry broker direct-CDN scope finding — 2026-11-05.** Review of daemon PR #42 found that `serveBlobRedirectRequest` forwards any GET/HEAD path sent to `production.cloudfront.docker.com` without requiring a preceding authorized Docker Hub blob redirect or binding the request to an issued URL. A synthetic package-level negative control sent `/arbitrary/object?sig=synthetic` directly, with no registry session or redirect, and the broker forwarded it successfully (`go test -race -run '^TestReviewEvidenceCloudFrontRequestWithoutRegistrySession$'`; raw `/tmp/rheic-registry-unbound-cloudfront-review-20261105.log`, SHA-256 `7bb07fd3471e7714079b16fdb552f0658b59ee3dc0af98919958513c0e2e0f4d`). The temporary reproducer was removed after the run; no network or real credentials were used. This demonstrates an operation-level scope gap for an already allowlisted CDN hostname, not a proven general egress-policy bypass. The production transport still pins that hostname and checks resolved addresses against the sandbox egress policy; this test does not demonstrate access to private data or credential leakage. Keep the security review open until an independent reviewer confirms whether direct CDN GET/HEAD is intended. If only registry-authorized blob fetches are intended, bind exact issued URLs to the requesting sandbox with bounded expiry and explicit replay/use semantics while preserving valid Docker Hub pulls. Validate both the positive pull path and negative direct-CDN control.
+
+**Docker account CLI help parity — 2026-11-05.** CLI PR #40 now includes commits `2baad58`, `d33a3a3`, and `86cb59b`: login/logout help follows Docker's description/examples/long-flag layout, `logout` documents stopping local sandboxes, `-f` aliases `--force`, shell completions include both force spellings, and both `--help`/`-h` spellings are covered. Same-platform help-only comparison: Docker/Rheic login output hashes `4317a9e76b9bac459b1f94e89b6f473c6faf839d69b2909e783c29057f2a0230` / `2bdceef91cfccacbd66e86df661f1726727825e5eccb32e190bc6a4f51fc3b30`, and Docker/Rheic logout hashes `9e5e0b39dd850b26f2f83b22c13fb2de9924a99d56082a87bd28ab3fadefeb24` / `0a416a15f2b5c79bd3f2783e9a3fdaa1f73c5a4c43b845466f261e567aaa9457`; final raw Rheic outputs are `/tmp/rheic-login-help-final-20261105.log` and `/tmp/rheic-logout-help-final-20261105.log`. Focused CLI race tests and latest full `go test -race ./...` passed (`/tmp/rheic-cli-account-help-final2-race-20261105.log`, SHA-256 `3969e6587fdca1f7d08b802085983bb45624f111a8773b2a8a3965bb63fc8a86`); `FuzzDecode` ran 30 seconds with 493,439 executions and no failure (`/tmp/rheic-cli-account-help-fuzz-20261105.log`, SHA-256 `69a36740c3106be050ceafecf65d322285901cb1b23f3ae3831e02cf8dce31ee`); vet, strict lint (0), govulncheck, Windows/amd64, Linux/amd64, Linux/arm64, and macOS/arm64 builds passed (`/tmp/rheic-cli-account-help-final-cross-20261105.log`, SHA-256 `e599644aeb6396114f680cbef07862a59f6e56086c795a935415db8ac375fb1e`), as did diff checks. No credential or sandbox was accessed. Latest CLI PR CI run `42027938670` fails on unpublished SDK `v0.0.15` (`unknown revision` / missing go.sum); Format passes.
+
+**API/SDK publication and dependent PR status — 2026-11-05.** API PR [#13](https://github.com/rheic/sandboxes-api/pull/13) merged at `a660fcb` with all 10 CI checks green; API tag `v0.0.15` is published. SDK PR [#13](https://github.com/rheic/sandboxes-go-sdk/pull/13) merged at `80657dd`; standalone CI passed all 11 jobs, and SDK tag/release `v0.0.15` is published at https://github.com/rheic/sandboxes-go-sdk/releases/tag/v0.0.15. Both module versions resolve through proxy.golang.org. CLI PR [#40](https://github.com/rheic/sandboxes-cli/pull/40) merged at `eb5eb1e`; its standalone Linux/macOS/Windows, race, vet, lint, vulnerability and SBOM CI passed, as did main CI run `42060514835`. Daemon PRs [#41](https://github.com/rheic/sandboxes-daemon/pull/41), [#42](https://github.com/rheic/sandboxes-daemon/pull/42), and [#43](https://github.com/rheic/sandboxes-daemon/pull/43) merged at `14dde83`, `193cf21`, and `5fcb171`; branch CI passed for each latest head. Main CI runs `42062156336` (#41) and `42063100276` (#42) passed; run `42063732655` for #43 passed all required checks. No daemon release tag is proposed.
+
+**P-04 registry broker security follow-up — 2026-11-05.** The unbound direct-CDN request finding recorded above is fixed in daemon PR [#42](https://github.com/rheic/sandboxes-daemon/pull/42), commit `4a3f236`: the broker stores only validated Docker Hub-issued CDN URLs for the same sandbox, keyed by exact URL, with a 15-minute lifetime, bounded session count, and 16-use retry budget. Guest requests with an unissued path, altered query, untrusted host, or expired grant fail closed. New positive/negative tests cover exact URL matching, expiry and use exhaustion. Standalone daemon race tests, vet, build, strict lint (0 issues), govulncheck, tidy diff and whitespace checks passed. Security-fix CI run `42061935983` passed all checks at the fix head, and updated-head CI run `42062312226` passed all checks after synchronizing with `main`. PR #42 merged at `193cf21`; main CI run `42063100276` passed. This is remediation evidence, not an independent security review. Owned-VM private-image pull/push, independent review, broader Docker parity and M7 gates remain open. PR #43 (OpenAI OAuth) is merged at `5fcb171` after green CI run `42063154896`; generic kit OAuth remains explicitly rejected. Latest `main` CI run `42063732655` passed all required checks. No M7 or release-completion claim is made.
+
+**Service proxy and credential mutation security review — 2026-11-05.** Review of the merged service-secret and OpenAI OAuth proxy paths found that request-time egress authorization checked the hostname, but the proxy did not apply CIDR rules to the DNS-resolved destination before dialing. A sandbox allowing `api.openai.com` while denying the resolved address range could therefore bypass its CIDR deny rule on this credential-bearing route. The fix authorizes every resolved public address against the combined domain/IP policy, pins the actual dial to that checked address, rejects on policy errors, and disables keepalive reuse for policy-aware transports. A second finding was that concurrent `SetServiceSecret` and `RemoveServiceSecret` used different/no gates; raw/case/whitespace aliases could allow a successful remove to race a write and leave an active credential. Both operations now share a canonical gate through vault, proxy, and index updates. Regression tests include deny/allow controls and a deterministic blocked-vault race. Fresh standalone daemon `go test -race -count=1 ./...`, Windows/amd64 test-package compile, vet, strict lint (0 issues), govulncheck (no findings), gofmt, tidy-diff and whitespace checks pass. Changes are on daemon branch `fix/P-04-service-proxy-ip-policy`; PR/independent review and CI are pending. This does not resolve the separate D4b finding: `${secret:service}` still places the value in the guest process environment; no contract change was made pending the owner decision already recorded above. M7 remains open.
+
+**Service proxy security fix CI — 2026-11-05.** Daemon PR [#44](https://github.com/rheic/sandboxes-daemon/pull/44), head `6f81409`, has green CI run `42068135189`: dependencies, build, race tests, vet, format, strict lint, Windows build/tests, fuzz smoke, vulnerability scan, SBOM and module tidy all passed; the optional attest job was skipped. The matching fresh local checks also passed. PR is open with no review submitted, so it is not merged. Independent review and the D4b secret-in-environment product decision remain outstanding; no release/M7 claim is made.
+
+**D4b guest-visible secret reference removal — 2026-11-05.** The accepted decision table already selects host proxy/MCP and prohibits env/argv delivery. Implemented the missing enforcement rather than revising that contract: daemon rejects `${secret:service}` on Create and Exec before runtime activity, and CLI rejects it from `run`, `exec`, and env files before daemon connection; the previous silent create-time stripping was removed. Added deny tests for direct and embedded refs while ordinary values and supported `${proxy:...}` tests remain intact. Updated daemon/CLI READMEs, bilingual credentials docs, P-04/P-38 status, and marked the 2026-11-01 parity snapshot historical. Daemon change is in PR [#44](https://github.com/rheic/sandboxes-daemon/pull/44) at `a074358`; CLI change is in PR [#41](https://github.com/rheic/sandboxes-cli/pull/41) at `aa9729f`. Local full daemon and CLI race/static checks pass; daemon Windows test compile, CLI Windows test compile and macOS/arm64 build pass; strict bilingual MkDocs build passes. Latest daemon CI run `42070444863` and CLI CI run `42070585187` are still running. Neither PR has a review; no merge/release is claimed. M7 and independent security review remain open.
+
+**D4b enforcement CI checkpoint — 2026-11-05.** Both PRs are green on their latest heads: daemon #44 `a074358` / CI `42070444863`, and CLI #41 `aa9729f` / CI `42070585187`; all required build/test/race/vet/lint/Windows/fuzz/supply-chain jobs passed, optional attest was skipped. Local daemon+CLI race/static checks, daemon and CLI Windows test-package compiles, CLI macOS/arm64 build, and strict bilingual docs build passed. The host-only secret boundary is now enforced in the pending PR branches, but the PRs remain unmerged because neither has a submitted review. Independent security review, owned-VM proxy acceptance, and M7 gates remain open.
+
+**Canonical secret removal and rollback security follow-up — 2026-11-05.** Extended daemon PR #44 after a second pass found two vault/index consistency gaps: an SQLite index failure during overwrite could delete the prior keychain value, and `RemoveServiceSecret` passed raw scope/sandbox aliases into proxy revocation and index deletion even though the vault normalized them (empty scope is global). Set now restores the prior value on index failure, revokes proxy routes if restoration fails, and reports all rollback errors. Remove canonicalizes inputs and continues route/index cleanup when retrying a stale index whose vault value is already gone. Synthetic tests use an injected SQLite trigger and a stale-index setup. Commit `b6af493` is pushed; current CI `42072978377` is running. Latest CLI PR #41 CI `42070585187` is green. Merge rule in this workspace's AGENTS.md now permits either a review or explicit written project-owner approval; your approval for a specific PR is still pending. No PR merged.
+
+**Service secret rollback fail-closed and Windows CI recheck — 2026-11-05.** A further fault-injection pass covered simultaneous SQLite index and keychain restore failures. Daemon commit `78eedfd` now deletes the uncertain credential as a fallback, clears the index where possible, and revokes active proxy routes; the synthetic regression verifies the vault item and route are gone. Windows CI initially found Unix-socket assumptions in two new tests; commit `1405a75` scopes the socket lifecycle cases to supported platforms while preserving canonical index cleanup coverage on Windows. Latest daemon PR #44 head `78eedfd` CI run `42074796088` is green across build, tests/race, Windows build/tests, vet, strict lint, fuzz smoke, vulnerability, SBOM and module tidy; optional attest skipped. CLI PR #41 head `aa9729f` CI `42070585187` is green across all required jobs. Fresh local daemon race/static/Windows compile and 30-second OAuth error-classifier fuzz passed; CLI race/static, Windows compile, macOS/arm64 build and bilingual docs build passed. Both PRs remain open and unmerged pending the specific written owner approval described in AGENTS.md. Independent security review and owned-VM proxy acceptance remain M7 gates.
+
+**P-04 security self-review recheck — 2026-11-05.** Re-read the complete current diff for daemon PR #44 and CLI PR #41, including service proxy DNS/policy authorization, vault/index rollback and deletion ordering, canonical credential gates, guest env validation, and test failure paths. Confirmed that DNS answers are unwrapped before policy checks, non-public answers are rejected, each remaining IP is authorized before the dial is pinned to it, and policy-aware transports disable keep-alives. No additional confirmed issue was found in this bounded pass. Fresh focused race suites passed: daemon `./internal/service ./internal/secretproxy ./internal/servicesecrets`, CLI `./internal/command`. This is an internal self-review only, not independent security review, full system validation, or M7 sign-off. PR #44/#41 remain open with green CI and clean merge state; there is no written approval identifying either PR, so neither was merged.
+
+**Approved P-04 merge train — 2026-11-05.** The owner explicitly instructed merging all open Rheic PRs after green CI. Runtime PR #28 merged first at `b027665` (multi-service proxy routes); its post-merge main CI run `42079747812` passed. Daemon PR #44 merged at `96ca84f`; CLI PR #41 merged at `4c67cd4`. Their required PR checks were green before merge, and post-merge main CI runs `42079977466` (daemon) and `42080000954` (CLI) both completed successfully, including Windows jobs, race tests, strict lint, vulnerability scans and SBOM. No releases/tags were created. This closes only the merge/CI checkpoint: no independent security review or same-platform `sbx` runtime acceptance is claimed; M7 remains open.
+
+**Post-merge credentials surface comparison — 2026-11-05.** Built `rsbx` from the merged CLI #41 head (`aa9729f`; binary SHA-256 `636d66e668be47171f4624d274420149ecb9e113a0da0fdb15486e344fcb5aec`) and captured read-only help beside installed `sbx v0.50.1` (`ddb0268…`). Docker advertises `secret set --ref/--command/--refresh/--no-verify/--show-error`, registry options on the same command, and custom-secret placeholder substitution for selected hosts. Rheic currently fails closed for dynamic sources and `secret set-custom`. Raw help hashes and exact behavior differences are recorded in `docs/REVERSE-ENGINEERING.md`; outputs are under `/private/tmp/*-20261105.log`. This is CLI-surface comparison only, not runtime parity. Next P-04 slice is the dynamic credential source/lifecycle design; arbitrary host commands require isolated cwd/env, output limits, deadline and process-tree cleanup before they can be enabled. Upstream gvisor-tap-vsock PR #765 remains open, blocked on maintainer review/labels despite passing build checks; it is outside Rheic repositories and was not merged.
+
+**P-04 fixed-provider `--ref` implementation checkpoint — 2026-11-05.** Started clean API, SDK, daemon and CLI worktrees on `feature/P-04-dynamic-secret-refs` from each module's current remote main. API and SDK contracts are bumped to v0.0.16; daemon/CLI consume those module versions. Added source envelope storage in the host keychain, fixed `op read` and AWS Secrets Manager CLI invocations without a shell, reference validation, `--refresh` duration/`on-demand`, cache bounds, temporary working directory, reduced environment, timeout/output limits, and process cleanup. Source values resolve on the host during initial verification and when an authenticated proxy route needs a credential; verification output is discarded, the source envelope is not sent to the guest, and resolved values stay out of guest state. Static overwrites clear any dynamic resolver callback. Local API, SDK, daemon and CLI builds passed; daemon macOS/arm64 and Windows/amd64 builds passed; API/SDK/CLI vet and strict lint passed; daemon vet and strict lint passed. These checks used temporary workspaces because new API/SDK tags are not published. No tests were added or run, no real provider credential was accessed, and no live VM or Windows runtime probe was performed. This is implementation/build evidence only: branches are not published, no CI/review/security review exists, and Docker behavior parity is unknown. `--command`, source lifecycle test coverage, owned-VM proxy acceptance, output/error comparison, OAuth providers and M7 remain open. Upstream gvisor-tap-vsock PR #765 is outside this implementation.
+
+**P-04 host command source and IDE workspace follow-up — 2026-11-06.** Extended the same local API/SDK/daemon/CLI worktrees so `SecretSource` carries either a validated provider reference or an explicitly opted-in host shell command, plus `OP_ACCOUNT`/`AWS_PROFILE` captured by the CLI for reference resolution. `--command` uses `/bin/sh -c` on macOS/Linux and `cmd.exe /d /s /c` on Windows; all sources keep the existing 30s timeout, 8 KiB stdout/4 KiB stderr bounds, fresh temp cwd, allowlisted environment and cache/on-demand policy. Windows uses a suspended child assigned to a kill-on-close Job Object before resuming its primary thread. TUI was launched from the final CLI build in an interactive PTY, rendered the brand/dashboard and daemon-unavailable state (expected: no daemon/socket is running), and exited with status 0 on `q`; raw PTY log `/tmp/rheic-p04-tui-pty-20261106.log` SHA-256 `67d7b8368f9507bc48494bfce94b5e8525faff0587290d7ce2515ccec1f60325`; it did not mutate sandbox state. `secret set --help` now includes both service/dynamic-source and currently supported registry options, and explicitly calls out the unsupported cross-host auth endpoint. Read-only help comparison against pinned `sbx v0.50.1` confirms that both expose `--ref/--command/--refresh/--no-verify/--show-error` and registry scope flags; `sbx` additionally supports `--registry-auth-endpoint`, still open here. Raw help hashes: sbx `16751cdcb2705c2c990a37a095f792961091c217ee1700a5159dc07e8d797110`, local CLI `c51d3579f1d950eb15738bc6edb4012259e377efcdf70ee901f9ecc1bc6657ea` (`/tmp/{sbx,rsbx}-secret-set-help-20261106.log`). IDE diagnosis: JetBrains GoLand 2025.3 had Go 1.27.3 configured and recognized `modules/go.work`, but daemon resolution used the stale local API module and failed on missing RPCs. Updated the ignored local `modules/go.work` to use current API/SDK/daemon/CLI worktrees and local versioned workspace replacements; GoLand's subsequent `go list -m -json all` returned 0, `gopls check` reports no diagnostics in the touched daemon/CLI files, and `go build ./...` succeeds in all eight workspace modules. `./docs/site/dev.sh check` renders English and Russian pages successfully (raw log `/tmp/rheic-docs-check-20261106.log`, SHA-256 `5e4c3aea388a0d45f67f055cbb1fe5d1c76dd038e257c24f0dbc928b5fd44824`). Standalone `go mod tidy -diff` remains blocked because API/SDK v0.0.16 tags are not published (`unknown revision`). API/SDK/daemon/CLI `make check lint vuln build` pass; govulncheck reports no vulnerabilities in all four; daemon Linux/amd64 and Windows/amd64 cross-builds plus resolver test-package compiles pass; the Windows environment-allowlist test is cross-compiled only, not executed on Windows. Static logs: API/SDK/daemon SHA-256 `ed08811d82bd354b0b19cf9c748309c55319b9c21f6aa8c8b28ec8a7107adb17`; CLI `1c9db05bceb60549e06c683229c3a41a64a74bc85f2cce54f65a29129a76598c` (log files `/tmp/rheic-p04-dynamic-secret-{api,sdk,daemon,cli}-static-20261106.log). `buf generate` leaves generated files unchanged. Added tests verify resolver output limits, filtered environment/fresh cwd, host-command help warning, cache modes, cancellation and proxy routing. Fresh full race suites pass (API 4 packages, SHA-256 `47a43ddf8abe27bb1787432ccc6b1c7c9b7fbfedea950199700fc2e77f16fb16`; SDK 1, `e2731833ebe7bed7746a22e9d50b18cafa24c20007c7e65aeb362adca30b366e`; daemon 12, `148748f7a4ba0d66d24b846b3f3d4ea8e232cd2b540af1cf9e26ea596899c4d5`; CLI 6, `a7eefe49474ace483007701ff4fd5c012a179e908d79942ad5212b8da9eae760`). Fresh 30-second fuzz runs passed: decode source 7,787,822 executions (SHA-256 `a048cc71a8aeadbb0ad97c0acc8750d101b9ab6810dbbb17d36e027b5573fcfe`) and validate reference 6,995,369 (SHA-256 `2300b7199c10f11af5d8857a7bd0d83f36e2fe09af0d931acb27813f7c81c1d4`). Raw logs are in `/tmp/rheic-p04-{dynamic-secret-{api,sdk,daemon,cli}-race,decode-fuzz,reference-fuzz}-20261106.log`. No real provider credential/keychain item was accessed; command execution was only via synthetic unit fixtures. API contract commit `2d87a5d` is pushed in PR [#14](https://github.com/rheic/sandboxes-api/pull/14); its CI run `42110026151` passed all 10 jobs; the PR has no review yet. Open-PR inventory across all eight modules found only API #14; no other PRs are waiting. SDK/daemon/CLI commits `7520bc4`, `8b09cdd`, and `dd5955c` remain local because standalone CI needs the API v0.0.16 tag. No merge/tag was made. Windows runtime, owned-VM proxy acceptance, `sbx` behavior parity and independent review remain open.
+
+**P-05 agent access implementation — 2026-11-06 (local CLI feature branch, not released).** Compared installed Docker `sbx v0.50.1 ddb0268d7124b9cf98955d0b08ffd71a0dfcebe4` (binary SHA-256 `a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`): its run help lists Claude, Codex, Copilot, Cursor, Devin, Docker Agent, Droid, Gemini, Kiro, OpenCode, and Shell. CLI worktree `modules/.worktrees/sandboxes-cli-agent-availability`, branch `feature/P-05-agent-availability` based on local OAuth CLI commit `36e3957`, now maps all eleven built-ins to Docker template images pinned by SHA-256 manifest digest, selects the dedicated guest Docker profile, and exposes `rsbx agents list`. All eleven remain `preview` (launchable) until provider authentication, image/runtime startup, nested Docker, stop/start, cleanup, licensing/SBOM and independent security acceptance pass. Rheic `kimi`/`dsh` extensions remain separate; `cline` remains unsupported. `run` now follows the documented Docker rule that a first flag after `--` extends default args while a bare subcommand/prompt replaces them; exact default-command parity against v0.50.1 remains unverified because its run help does not show per-agent argv and no sandbox was started. Official image manifests for all eleven advertise linux/amd64 and linux/arm64; ARM64 configs identify user `agent`, workdir `/home/agent/workspace`, entrypoint `tini --`, and label `com.docker.sandboxes.start-docker=true`. The no-pull OCI/config evidence is `/tmp/rheic-p05-docker-agent-images-20261106.txt`, SHA-256 `9d6fde2e0b35390d37cb8afaa63ec49a67913b90c944877dcfc3df6b1003fc3b`. No Docker image layers were pulled, no sandbox/agent was launched, and no account or credentials were accessed.
+
+The branch adds offline JSON/table agent discovery and tests that every Docker built-in resolves to a digest-pinned image and Docker profile, plus Docker-style argv selection. `GOWORK=/tmp/rheic-agent-go.work go test -race -count=1 ./...`, `go vet ./...`, strict `golangci-lint run ./...` (0 issues), `govulncheck ./...` (no findings), `go build ./cmd/rsbx`, and `gofmt -l .` passed against the local API/SDK OAuth-kit worktrees. `go mod tidy` updated the indirect API requirement from v0.0.14 to v0.0.15. Standalone tagged-module compilation is still blocked by the existing CLI/API/SDK feature-version mismatch; this slice is uncommitted and unpushed. The binary smoke `rsbx agents ls --format table`, `rsbx run --help`, and root help passed without contacting the daemon. Docker docs used for default flag/auth details are current pages, not pinned to sbx v0.50.1; those claims are documented as limits in `docs/REVERSE-ENGINEERING.md`. Owned-VM agent/auth acceptance, exact same-version argv capture, image licensing/SBOM review, and M7 gates remain open.
+
+**P-05 host credential handoff follow-up — 2026-11-06.** The local CLI feature branch now detects a stored host-scoped or matching sandbox-scoped `anthropic` API key for `claude` and supplies only `ANTHROPIC_API_KEY=${proxy:anthropic}`; the daemon's existing fixed Anthropic route performs host-side injection. Explicit `ANTHROPIC_API_KEY`/`ANTHROPIC_BASE_URL` overrides remain untouched. Tests cover secret selection and override behavior. Codex continues to select stored OpenAI API credentials or host OAuth. Gemini now selects a stored Google API key through a new fixed `generativelanguage.googleapis.com` host-proxy route. The route overwrites guest-supplied `x-goog-api-key`, uses the existing per-sandbox token/policy checks, and sets Gemini CLI’s proxy base URL. OpenCode and Docker Agent also select matching stored keys for the daemon-supported OpenAI, Anthropic, Google, Groq, Mistral, OpenRouter and xAI routes; focused tests confirm that only scoped proxy references are placed in guest env and that unrelated sandbox secrets are omitted. Agent-side provider configuration and live requests remain unverified. Offline smoke logs: `/tmp/rheic-p05-agents-list-final-20261106.log` (SHA-256 `da354d01e560ee270e6ed6bfcd76aec74806914e17381e20ddd3572be0eec4c8`) and `/tmp/rheic-p05-run-help-final-20261106.log` (SHA-256 `6089d978107c89cd45bb85a9c632ed5d3eb5451d1b5c6db9e2353c9d150b19dc`). Fresh full CLI race suite passed (raw `/tmp/rheic-p05-cli-race-final-20261106.log`, SHA-256 `966432cc887dd04961a1502e9861fe505c4cffeced624a44070af5a0415a7656`); vet, strict lint (0 issues), build, docs rendering, and govulncheck also passed against local API/SDK feature worktrees. Standalone tagged-module compilation remains blocked by unpublished/mismatched dependency versions. No real credentials or provider account were accessed. This narrows the API-key gap for Claude but is not live VM/provider acceptance. Claude subscription OAuth, Google account/Vertex auth, Cursor/Droid OAuth, Devin host credential relay, and Kiro device-flow host relay; multi-provider live acceptance for Docker Agent/OpenCode, same-version default argv capture, image licensing/SBOM, and independent security review remain blockers. Current Docker credential docs are newer than the pinned v0.50.1 binary and are supplementary research, not v0.50.1 parity evidence.
+
+
+**P-05 fixed host credential routes — 2026-11-06.** Extended the daemon's fixed-service proxy and the CLI credential preparation for the Docker built-ins. Gemini uses the `google` secret at `generativelanguage.googleapis.com` with `x-goog-api-key` and `GOOGLE_GEMINI_BASE_URL`. Copilot selects the stored `github` token and enables six fixed routes (`api.github.com`, `github.com`, `raw.githubusercontent.com`, `gist.github.com`, `copilot.github.com`, `api.githubcopilot.com`). Cursor selects stored `cursor` API keys for four documented hosts; Droid selects stored `droid` Factory API keys for three documented hosts. Every host has a unique local proxy port and per-route network-policy authorization; aliases resolve credentials from the provider's own vault service, and guest-provided auth headers are replaced at the proxy. Synthetic tests cover route/host/key contracts, alias initialization, scoped-secret selection and Google header overwrite. Docker host/domain docs are current pages and not pinned to v0.50.1, so these host lists are provisional integration contracts requiring runtime confirmation. Daemon and CLI full race suites, vet, strict lint and `go mod tidy -diff` passed. `govulncheck` found daemon's transitive `klauspost/compress v1.20.0` affected by GO-2026-6865; upgraded to fixed v1.20.2 and reran `govulncheck` successfully (no findings). Daemon race log `/tmp/rheic-p05-daemon-race-final2-20261106.log`, SHA-256 `ee98cb189d111fdbf41aab4de625b89d243fdc685a27bd13dd8d592db6559e44`; CLI race log `/tmp/rheic-p05-cli-race-final2-20261106.log`, SHA-256 `ce3019a4dfc34cd0d527cce551238176a207e44b7aedd450e1c9e4cd2578d44f`. No real tokens, provider accounts, or agent sandboxes were used. Remaining blockers: per-agent live VM and exact `sbx v0.50.1` auth/argv comparison; Claude/Cursor/Droid OAuth brokers; Devin host auth relay; Google account/Vertex auth; Kiro device-flow relay (Docker persists auth inside the guest, which conflicts with Rheic host-only secret storage); agent image licenses/SBOM; independent security review; published API/SDK feature tags needed for green standalone CLI CI. The feature worktrees remain uncommitted/unpushed.
+
+
+**P-05 final local verification — 2026-11-06.** Re-ran after the last CLI/daemon edits. Daemon `GOWORK=off go test -race -count=1 ./...`, `go vet ./...`, `go mod tidy -diff`, `govulncheck ./...` (no vulnerabilities), and `golangci-lint run ./...` passed. CLI race suite passed using the temporary local API/SDK workspace; `go vet`, `go mod tidy -diff`, `govulncheck` (no vulnerabilities), strict lint (0 issues), and `go build ./...` passed. Fresh race logs: daemon `/tmp/rheic-p05-daemon-race-final3-20261106.log`, SHA-256 `9dff758cec123e4e808a67c66686fcb37627d6bfd772cac6c0fcf7a8813fa925`; CLI `/tmp/rheic-p05-cli-race-final3-20261106.log`, SHA-256 `448985f1dd4ce0de42de514e5a85ab1768271d31724de5d494e78ceb120fb208`. `docs/site/dev.sh check` rendered English and Russian successfully. The CLI still cannot be validated as a standalone tagged module until the dependent API/SDK changes are published. No VM/provider login was attempted; all OAuth, live VM, Docker-version-matched agent behavior, SBOM/license acceptance and independent security review blockers remain open. Changes are local and uncommitted.
+
+
+**P-05 macOS arm64 owned-VM acceptance — 2026-11-06.** Built the guest kernel/rootfs and shim from pinned `containerd/nerdbox` commit `28c86e8e16c62a08079531ebe99e24a7bdad3d62`, applying the checked-in GPT-threshold and proxy-channel patches; built patched gvproxy from pinned `gvisor-tap-vsock` commit `0b0819c174331f5b86d96db3ab7aad7dd126078e`. Local containerd 2.4.2 exposed EROFS snapshotter+differ. Daemon P-05 service acceptance passed on an owned VM: synthetic service key remained placeholder-only in guest env, survived stop/start through host vault, revoke closed the proxy, Delete removed metadata, and the canary was absent from SQLite. Raw `/tmp/rheic-p05-owned-vm-service-final-20261106.log`, SHA-256 `ea437cff54747e2808164439c2532923f24225a0dd8eb426b773517ddbe07abb`. Two-VM vsock acceptance passed: VM A received controlled authenticated responses before/after broker restart, VM B was denied, broker loss/helper termination failed closed, token rotation worked, and secret was absent from guest env/owned host files; raw `/tmp/rheic-p05-owned-vm-vsock-final-20261106.log`, SHA-256 `1e3ee33c40a35b10d5fe1cfb66df1c1c9a278ca4ac5ec5b92e3622efd34f8414`.
+
+**P-05 standalone CLI gate follow-up — 2026-11-06.** Running with `GOWORK=off` exposed two downstream integration defects against the now-published SDK v0.0.15: CLI called create-only storage through the base `SecretService` interface instead of optional `SecretCreator` (`SecretCreation`), and built OAuth metadata using value fields where the SDK intentionally uses pointers to preserve optional protobuf-message presence. Both were corrected in the local CLI feature branch. Fresh `GOWORK=off go test -race -count=1 ./...`, `make check`, strict `make lint` (0 issues), `make vuln` (no vulnerabilities), `go build ./cmd/rsbx`, `go mod tidy -diff`, and `git diff --check` pass. Raw combined output `/tmp/rheic-p05-cli-final-20261106.log`, SHA-256 `a5d0f1a65e8a648739a80d505c6773204fc033c908c3b15bb302c5566cacdbf9`. This closes the local standalone compile/test gap; it does not constitute a tagged release or CI result. Commit `449e5a7` is rebased on current CLI `main`, pushed in [PR #42](https://github.com/rheic/sandboxes-cli/pull/42); all PR CI jobs pass, review is pending. Agent provider/runtime acceptance, licensing/SBOM, parity, and independent review remain open.
+
+**P-05 PR follow-up — 2026-11-06.** Added daemon fixed host-proxy routes for Google, GitHub/Copilot, Cursor, and Factory Droid in [daemon PR #45](https://github.com/rheic/sandboxes-daemon/pull/45), commit `4ed4387`. Fresh standalone daemon race tests, vet, strict lint (0 issues), govulncheck (no vulnerabilities), tidy and diff checks pass; raw output `/tmp/rheic-p05-daemon-final-20261106.log`, SHA-256 `df076c61788cf803346dc5ed66b6a41296e5a20561852361eb21b34f7ff38c3b`. All daemon CI jobs pass (attestation job skipped); the change is security-sensitive and requires independent review before merge. Runtime patch/dependency correction is [runtime PR #29](https://github.com/rheic/sandboxes-runtime/pull/29), commit `af8b544`; full local race/vet/lint/vuln/tidy checks pass (raw `/tmp/rheic-p05-runtime-final-20261106.log`, SHA-256 `8988aa4047cc835e2efe9a69d6d04040ebcc7d6fb73b84ffbfe6195430dfca88`) and all PR CI jobs pass, review pending. Agent documentation was corrected in both languages; the site build passes (raw `/tmp/rheic-docs-final-check-20261106.log`, SHA-256 `5cc3ab03457e570e806d81b95b2e1fb6e313bf8ce1124519b6648fb3ebf8f006`). None of these PRs is merged or released. Remaining plan work includes same-version per-agent auth/runtime comparisons, image licensing/SBOM, other provider OAuth, kits/templates/env/clone, MCP, network policy gaps, durable recovery, cloud/governance, Linux KVM, Windows WHP runtime, and M7 release gates.
+
+**P-05 daemon PR rebase — 2026-11-06.** Rebasing daemon PR #45 onto current `main` exposed no conflicts; updated head is `e893d89784a0e9c4b006a0307390ab48a3f5231c`. Fresh CI run `42188431974` passed build, format, fuzz smoke, lint, module tidy, SBOM, tests, vet, vulnerability, Windows build, and Windows tests; attestation was skipped by workflow policy. The PR remains unreviewed and security-sensitive, so merge and independent security review are still open.
+
+**P-05 run-help and agent inventory comparison — 2026-11-06.** Read-only probe against the installed Docker `sbx v0.50.1` (`/opt/homebrew/bin/sbx`, SHA-256 `a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`) showed its `sbx run --help` covers reuse/prompt behavior, local and cloud modes, kit forms, examples, and cloud-only options. Its help names 11 built-ins: claude, codex, copilot, cursor, devin, docker-agent, droid, gemini, kiro, opencode and shell. The Rheic `agents list` reports these same 11, all as `preview`, alongside Rheic extensions; it does not claim their Docker availability state. Capture `/tmp/rheic-p05-rsbx-agents-list-20261106.txt`, SHA-256 `895b7dbff1cd53f0999781e1c58ff1336fd6b5d60c3e32f086c60b860f981cd0`. The Rheic P-05 CLI commit `9573452` now explains local naming/reuse, TTY vs non-TTY behavior, `--new`, `--detach`, workspace paths, agent arguments, and explicitly unsupported cloud/remote kit paths. Its built binary SHA-256 is `0f3e1ac3b934933ccfbeaa71ce21b60106e8ccd15c5a323945594e97cf6b52cf`; raw help captures are `/tmp/rheic-p05-sbx-run-help-20261106.txt` (125 lines, SHA-256 `5ff8202c0faff7e988a0c93391b900a9d41fbaaefb6bae390576ca2857179725`) and `/tmp/rheic-p05-rsbx-run-help-20261106.txt` (48 lines, SHA-256 `49180840b46ee8086fb2478daaf6336459a6a9dd03070a8eade44cc5f8633730`). Focused help test, `go vet` and build pass locally; updated CLI PR #42 CI run `42189333175` passed all required jobs, including Windows tests, lint, SBOM and vulnerability scan. This is command/help evidence only: no sandbox was started and it does not establish agent runtime parity. Cloud/OCI kits, mixins, skills, MCP and several other Docker options remain unimplemented.
+
+**P-04 dynamic-source cache security follow-up — 2026-11-06.** Static review of the unreleased `feature/P-04-dynamic-secret-refs` daemon branch found that the resolver cache was keyed only by service/scope account. A concurrent source rotation could allow an in-flight lookup holding the old reference to repopulate that account cache after invalidation; a later lookup using the new reference could then receive the old resolved value. Commit `e494c00` binds cache entries to SHA-256 of the normalized source envelope, retains per-account single-flight locking, and invalidates every fingerprint for an account. Added `TestSourceCacheDoesNotReuseCredentialAfterSourceChanges`. The same branch had `klauspost/compress v1.20.0`; `govulncheck` reported GO-2026-6865, so it now uses v1.20.2. Fresh workspace daemon race suite, vet, strict lint (0 issues), and govulncheck (no vulnerabilities) pass; raw `/tmp/rheic-dynamic-secret-stale-cache-final-20261106.log`, SHA-256 `c7756674aa388205d8a2b0fc6807723238369e9518931fff51d97f655dad471c`. The revised resolver test package and daemon also cross-compile for Windows/amd64 (SHA-256 `79963dcb50668b70827e9ed1df185a4070678ff5c2b0a6c7684ec7ef822bd3a8` and `6b21175cdbfc19c360d264e03a5495ed76a4ca1a9f89b6faf0cc67946b971403`); this is compile evidence only, not Windows runtime validation. API/SDK/CLI dynamic-source race suites, vet, strict lint, and govulncheck also pass locally. This branch depends on API v0.0.16, which is not published; API PR #14 is CI-green but has no review. Downstream tagged CI cannot pass until that contract is reviewed, merged, and tagged. No provider credentials or external resolvers were used. This is not independent security review or Docker behavior parity.
+
+The first full CLI launch exposed that unqualified `docker/sandbox-templates@sha256:…` is interpreted by containerd as registry host `docker`; changed all eleven pinned references to `docker.io/docker/sandbox-templates@sha256:…` and added a full-authority regression assertion. An isolated CLI→daemon→containerd live run launched the Docker shell built-in from pinned manifest `sha256:b178ca62ec2e79af2a044e3ec321bdb72188690e1c15d573ea5524b397554d3d`, executed a guest shell fixture (`P05_SHELL_AGENT_OK`), exited 0, and left `rsbx ls` empty after `--rm`. Raw `/tmp/rheic-p05-shell-agent-live-20261106.log`, SHA-256 `277e7dc3caafe182891124f0ede5d8f6249197c4f296618405af90b056baed1f`. A second live run launched the pinned Gemini CLI image (`sha256:c7a31819508e076e2761a9140316cee4d32832b81dddbeb2e6f30e20e27966c3`) with only `GEMINI_API_KEY=synthetic-invalid`, executed `gemini --version` (`0.65.0`), exited 0 and left `rsbx ls` empty; no provider endpoint was called. Raw `/tmp/rheic-p05-gemini-agent-live-20261106.log`, SHA-256 `59d38f48e2981a04da830e8a7f0751ef36d5ed04a17fe789115650c1285f481b`. These prove two image launch/version fixtures, not model prompt completion, authenticated provider requests, stop/start of active agent sessions, or same-version Docker side-by-side. Kimi is marked `available` in open CLI PR #42 based on separate live evidence; Docker built-ins remain `preview` pending full provider behavior. Provider auth, licensing/SBOM and independent security review remain open.
+
+The gvproxy build initially failed because its tracked patch had malformed hunk counts and an invalid trailing context line. Fixed patch formatting in runtime worktree `modules/.worktrees/sandboxes-runtime-p05-gvproxy-patch-format` (`fix/P05-gvproxy-patch-format`), verified `git apply --check` against the pinned clean source, rebuilt gvproxy, and added `TestGVProxyPatchHunkCounts` so malformed patch sections fail CI. Updated manifest patch hash to `4346fabeb3b2c6679d113d419577a9675ac088a4b121f5018be0a98b2835cec8`. Upstream focused DNS/forwarder/types race suites passed. Runtime full race suite passed (raw `/tmp/rheic-p05-runtime-race-final2-20261106.log`, SHA-256 `47e309b9c28618a25fc5ced64cd5feca52223fdf63197308539c266f2032787d`); manifest parser fuzz ran 30s. `govulncheck` then found GO-2026-6865 in runtime's transitive `klauspost/compress v1.20.0`; upgraded runtime to v1.20.2. Repeated runtime race suite, strict lint, vet, tidy and `govulncheck` passed with no vulnerabilities. CLI strict lint, vet, tidy, build, race suite and `govulncheck` also pass after image-reference changes; CLI race log `/tmp/rheic-p05-cli-race-final5-20261106.log`, SHA-256 `3af1fc16228b65751305f90e98c3e94f5f63e171a222afac48ae69fb3ff12fe8`; `FuzzDecode` ran 30s. Runtime race log after dependency upgrade `/tmp/rheic-p05-runtime-race-final2-20261106.log`, SHA-256 `47e309b9c28618a25fc5ced64cd5feca52223fdf63197308539c266f2032787d`. Standalone CLI CI still awaits published local API/SDK OAuth feature tags. These are local, uncommitted branches; no full parity or M7 claim.
+
+**P-13 static environment preview and status reconciliation — 2026-11-06.** CLI PR [#43](https://github.com/rheic/sandboxes-cli/pull/43), commits `828ad16`, `9dd0776`, `9d94005`, `24e9a34`, `ec2ef8f`, `11d4bd4` and `87a1278`, adds `rsbx env plan [PATH...]` for explicit YAML files/directories and default path resolution. With no paths it loads current-directory `sbxenv.yaml` and optional `~/.sbxenv.yaml` defaults first; explicit paths skip home defaults. `--name` overrides the preview name, including when supplied after a positional path. It strictly validates the implemented subset, merges inputs in order, bounds files to 1 MiB, resolves relative workspace paths, discards values while listing environment variable names, quotes workspace paths so control characters cannot inject terminal output, rejects YAML aliases, caps parse-tree depth/nodes, and includes a parser fuzz target. It never calls the daemon or changes state; environment apply/create/run/exec/rm, stale-plan detection and host commands remain absent. Default paths follow pinned `sbx v0.50.1` help; same-version runtime output comparison remains unknown. `GOWORK=off make check test lint vuln`, Linux/amd64 and Windows/amd64 builds passed locally; `FuzzDecodeDocument` ran 30 seconds without failure (619,183 executions). Default-path CI run `42201473935` and name-override CI run `42202070681` both passed all 11 jobs, including Windows tests. The bilingual docs build passed after both guides were updated. The synthetic Docker runtime probe was rejected before process start; this is not output/runtime parity. PR #43 is open without review and was not merged. The plan repository has no remote, so these plan/site status corrections remain local commits on `docs/stage0-housekeeping`; no publishable PR can be created from this checkout.
+
+2026-11-06 follow-up: CLI PR #43 advanced to `a80620f`; it now supports the
+documented `env.projectDir`/`env.fileDir` workspace references and a bounded
+static preview of declared ports. CI run `42205492288` passed all 11 jobs;
+review and Docker runtime parity remain open. The bilingual CLI docs and
+`docs/EXECUTION-PLAN.md` describe the current limits.
+
+Fresh main security audit 2026-11-06: standalone `govulncheck` found reachable
+GO-2026-6865 in runtime and daemon at `github.com/klauspost/compress v1.20.0`.
+The findings were reproduced against the exact pre-fix `origin/main` commits;
+raw scan hashes and all-module audit/fuzz evidence are in
+`docs/EXECUTION-PLAN.md`. Runtime PR #30 and daemon PR #46 update to v1.20.2.
+Their CI runs `42206547926` and `42206545452` pass all jobs, including Windows
+tests, SBOM and fuzz smoke. Both PRs await review; until merge and tagged
+releases, published main/tags retain the affected dependency. This does not
+close the independent security-review or M7 gates.
+
+
+**P-13 preview redaction security follow-up — 2026-11-06.** Security review CLI PR [#43](https://github.com/rheic/sandboxes-cli/pull/43) found that a declared argument could be interpolated into visible preview metadata (`name`, `agent`, workspace, ports or sandbox options), bypassing the existing redaction of env and argument lists. Commit `57a0dd0` tracks argument-reference use per preview field and redacts affected fields without disabling interpolation; an explicit `--name` override remains visible. Regression tests verify that synthetic values do not appear in stdout. `GOWORK=off make check test lint vuln`, tidy, Windows/amd64 test-package compile/build and CI run `42235592810` passed. PR review remains pending. This closes the preview output leak only; it does not establish live Docker parity or complete P-13.
+
+
+**P-13 reference-redaction fuzz follow-up — 2026-11-06.** CLI PR #43 commit `aa9bfdd` adds argument-reference scanning to the bounded YAML decoder fuzz target. A 30-second `FuzzDecodeDocument` run completed 532 071 executions without failures, though throughput stalled during part of the run; raw log `/tmp/rheic-p13-env-redaction-fuzz-20261106.log`, SHA-256 `8e4047adbc4850ef6bcc80d81aa510224e3a967c6b3b059a45820e4f5b2ea467`. CI run `42236268906` passed all 11 jobs. Treat the local throughput stall as a limitation requiring future investigation, not as evidence of a hang or a clean performance bound.
+
+
+**P-05 daemon PR #45 internal security review — 2026-11-06.** Reviewed fixed upstream selection, per-sandbox route tokens, guest-auth header replacement, host credential scope, proxy policy checks and address authorization in daemon PR [#45](https://github.com/rheic/sandboxes-daemon/pull/45), head `e893d89784a0e9c4b006a0307390ab48a3f5231c`. No confirmed finding in this bounded maintainer pass. Fresh `GOWORK=off make check test lint vuln` passed (race tests, vet, strict lint 0 issues, govulncheck no findings); raw `/tmp/rheic-p05-daemon-pr45-review-20261106.log`, SHA-256 `c9854bbb485a3bc6ab3e0b1f8c82408a8c5b1b07fe68f648b8047a942390cc7c`. Focused domain-allow/CIDR-deny test passed; raw `/tmp/rheic-p05-daemon-pr45-policy-control-20261106.log`, SHA-256 `d6c678aea1231b34fa9882aa1d68831ff07103f4fd138ff690c80ab52eb373fd`. Tidy, Windows/amd64 build and test-package compile passed; raw `/tmp/rheic-p05-daemon-pr45-cross-checks-20261106.log`, SHA-256 `6c943298e872756dfbae157465d74495f2f40ff8bae342b2c2887c6e2c8b6880`. The first local cross-check omitted `GOWORK=off` on subsequent shell commands and failed because the parent workspace does not include the isolated module worktree; the commands passed when rerun correctly with `GOWORK=off`. PR CI run `42188431974` is green across 12 required jobs; reviewDecision is empty. This is an internal self-review, not independent security review, provider runtime acceptance, same-version Docker parity or M7 sign-off.
+
+**P-13/P-39 continuation — 2026-11-07 (historical snapshot; superseded by checkpoints above and below).** At this point CLI env lifecycle and MCP API/SDK/daemon work were still in candidate branches. The contemporaneous API payload-limit, fuzz, SBOM and workspace-check evidence is retained here as historical evidence. Current status: CLI env lifecycle PR #49 is merged (see the updated P-13 checkpoint above); MCP remote API/SDK/daemon changes are merged, CLI remote registration/host allowlist is merged, and CLI MCP host-vault PR #54 was merged and released as `v0.0.40` against SDK `v0.0.20` (this supersedes the earlier dependency note). Production trusted approval and MCP policy enforcement remain fail-closed blockers. Current CI, release and M7 state is in the security completion checkpoint at the top of this plan.
+
+**P-39 MCP implementation continuation — 2026-11-07.** API PR #16 is at `b12e910be20395a8582d3cc19af7916fc4e7b0a7`; CI run `42312624488` passed all 10 jobs. Approval RPCs accept only challenge IDs; these select pending work and are not proof of consent. API contract requires a daemon-trusted host approval provider. PR remains open without review. SDK local branch `feature/MCP-call-SDK` adds registration/removal and approval wrappers without a caller-provided boolean, plus typed approval-required errors; tests, race, vet, strict lint, vulnerability scan and Windows cross-build pass using `/tmp/rheic-mcp.work`, which maps the candidate API source. SDK changes remain unpublished because API `v0.0.18` is not yet a tagged dependency.
+
+Daemon local branch `feature/P-39-mcp-runtime` implements a persisted local-stdio registry, redacted listing, one-use challenge selection, lazy persistent MCP sessions, bounded JSON arguments/results and timeouts, executable identity checks, restricted child environment, and owned process-tree cleanup (Unix process groups; Windows Job Object). Consent is delegated to an injected daemon-trusted `ApprovalProvider`; RPC challenge IDs and CLI prompts are not proof. No production OS approval provider is configured, so MCP registration and calls fail closed in production. Registration/replay/expiry/deny, missing-provider fail-closed, sandbox-state revalidation, executable-change, tool call, session reuse and removal cleanup have synthetic tests. Full workspace race tests, vet, strict lint (0 issues), govulncheck (no findings) and Windows/amd64 test-package compile pass with `/tmp/rheic-daemon-mcp.work`; `go mod tidy -diff` and standalone CI cannot resolve API `v0.0.18` until it is tagged. CLI branch `feature/P-39-mcp-cli` extends the existing command parser with `mcp ls/add/call/rm`; tests cover flag reordering, output formats and that non-interactive calls/registers make no daemon RPCs. CLI prompt is only a user-facing preflight; daemon approval remains authoritative. CLI race/vet/strict lint/vulnerability and Windows tests pass with `/tmp/rheic-cli-mcp.work`; standalone checks await SDK `v0.0.18`. No MCP server was started outside synthetic test fixtures, and no credentials were used.
+
+This is an implementation slice, not P-39 completion or Docker parity. It supports local stdio registration only; remote URL/OCI servers, Docker's separate load/unload/inspect/auth flows, gateway integration, OAuth and identity display are not implemented. `mcp call` remains a Rheic extension. MCP command arguments are persisted as registry metadata and reject recognizable credential-option names; arbitrary positional secrets cannot be detected, so do not pass secrets in command arguments. Local stdio processes have host permissions and are not VM-isolated. The production OS-backed trusted approval provider is a release blocker. Independent security review and same-version runtime comparison remain open. Do not merge or tag any PR without review or written approval naming that PR; M7 remains open.
+
+**P-39 local commit record — 2026-11-07.** The no-boolean SDK changes are committed as `7a340de`; the daemon fail-closed implementation and no-provider tests are `839f10e`, `d6a56c3`, `e749d5d`, and `dde995c`; the CLI branch is rebased onto current `origin/main` `749df78` with commits `732455e`, `be06548`, `e2010d9`, and `5ac97d2`. They remain local and unpushed because their tagged API/SDK dependencies are not yet available. Workspace suites after the latest source changes passed: SDK race/vet/strict lint/vuln and Windows cross-compile; daemon race/vet/strict lint/vuln and Windows test-package compile; CLI race/vet/strict lint/vuln and Windows test-package compile. API PR #16 remains the only pushed MCP change; its latest head `c1d5a8c` passed all 10 CI jobs and has no review. No merge or release tag was created.
+
+**P-39 approval prompt data minimization — 2026-11-07.** Daemon commit `dde995c` gives the trusted approval provider only executable identity, counts, sandbox/tool identity, argument key names and byte length; raw command argument and tool argument values are excluded from the approval context. Rebased CLI commit `be06548` likewise shows argument counts only; `e2010d9` documents host execution and secret limits, and `5ac97d2` registers the subcommands in the current command/completion trees. Focused daemon race/static/vulnerability and CLI race/static checks pass in the candidate workspaces. Registry command arguments remain plaintext metadata and callers must not put secrets there; a host credential broker is still needed for secret-bearing MCP configurations.
+
+**P-39 candidate module SBOMs — 2026-11-07.** `cyclonedx-gomod v1.12.0` generated candidate SBOMs for API/SDK/daemon/CLI with 6/8/68/16 components and zero components missing license evidence. Artifact SHA-256 values: API `3707a78c9f8faf204555a48f33f57e2f06ef7b581c22ea87e2af885ca0ca478e`; SDK `6b318fc349e217ef4b3ba72744448b4c9271ece0539f1d926cc23772b080cdc3`; daemon `1a0aa98511d16ea295aac7c1ca1952a5f75393a0eaa2bf6c47477668abd3c446`; CLI `31d266c56425bb4da5be460691a3cae525ab24f99894d4991f5fdfc339564248`. Raw metadata `/tmp/rheic-mcp-sbom-metadata-20261107.log`, SHA-256 `3b48f7ca4bee4a9644fb93c94ca715579904088294ddad0beea984b365561f6f`. The generator could not infer version from untagged local branches; these are candidate artifacts, not release SBOMs.
+
+**P-39 API contract review correction — 2026-11-07.** Internal cross-module review found the `MCPCall` proto comment claimed the daemon authorizes calls against current policy, while the implementation only checks that the sandbox exists and is running before issuing an approval challenge. The contract comment was corrected to state this limitation and require policy enforcement before host execution. API commit `c1d5a8c` is pushed to PR #16; focused race tests, vet, strict lint (0 issues), govulncheck, and protobuf regeneration passed locally. CI run `42315885239` passed all 10 jobs; review remains absent. The daemon still has no MCP-specific policy evaluator or production trusted approval provider, so host execution remains fail-closed and blocked. This correction is not a policy implementation or security sign-off.
+
+**Pinned MCP inventory probe — 2026-11-07.** Read-only `sbx mcp ls --json` against v0.50.1 exited 1 because this environment is not signed in to Docker. No login was attempted, no registry data was returned, and no state changed. Raw `/tmp/rheic-sbx-mcp-ls-runtime-20261107.txt`, SHA-256 `d314ccc8c6e0f31af9496275a3175016db755666579e543f0275a8511c2235ed`. Docker registry/gateway runtime semantics remain unknown.
