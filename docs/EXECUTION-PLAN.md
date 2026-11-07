@@ -240,23 +240,28 @@ check. Для релизного E2E использовать только tagge
 | 2 | Секреты/OAuth: провайдер-адаптеры, `--ref/--command`, scopes/audit, fault matrix | P-04/P-38 | multi-service broker fixes merged; remaining work open | synthetic accounts, independent review |
 | 3 | Registry pull/push в guest через broker | P-04/P-06 | Docker Hub pull/push protocol merged; owned-VM acceptance и другие registries открыты | этап 2, nested Docker |
 | 4 | Агенты (11 Docker built-ins), models, skills, SSH | P-05/P-39 | CLI PR #42 and daemon PR #45 CI-green; both await review; shell/Gemini launch probes passed; Kimi is marked available in PR #42, other Docker built-ins remain preview | PR reviews, remaining provider runtime acceptance, licensing/SBOM, exact baseline comparison, security review |
-| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | partial (CLI PR #43 merged static preview; PR #49 head `a2ef8ef` adds create/run/exec/rm; all 11 CI jobs pass; credential scopes/reconciliation/full schema/runtime parity absent) | PR review; same-version env runtime fixture |
-| 6 | MCP gateway | P-39 | partial: API PR #16 has `MCPCall` + redacted `ListMCPServers` at candidate v0.0.18; local SDK wrappers pass only with workspace replacement | API review/merge/tag; daemon registry/stdio/approval; SDK standalone; CLI and security review |
-| 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (6 command families unsupported; env plan/create/run/exec/rm in PR #49, CI-green; small settings and 4-section diagnose) | PR review; APIs and prior security-dependent stages |
+| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | partial (CLI PR #43 static preview and #49 env create/run/exec/rm merged; post-merge CI `42377058033` green; credential scopes/reconciliation/full schema/runtime parity absent) | same-version env runtime fixture |
+| 6 | MCP gateway | P-39 | partial: API/SDK/daemon remote MCP and host-vault header references merged; CLI remote registration/allowlist merged; CLI vault-header PR #54 CI-green but blocked on SDK tag; local stdio manager is fail-closed without production trusted approval provider | standalone tagged dependency path, trusted approval/policy enforcement, full Docker workflow and runtime parity |
+| 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (6 command families unsupported; env plan/create/run/exec/rm merged; small settings and 4-section diagnose) | APIs and prior security-dependent stages |
 | 8 | Runtime depth: 27+ слоёв, fault matrix, durable journal | P-06/M7 | gvproxy patch/dependency PR #29 CI-green; 27+ layer and durable journal gaps remain | PR review; новый GPT/merge design |
 | 9 | Cloud control plane + TS SDK | P-39/M8 | absent | tenant/budget |
 | 10 | Governance/audit | M9 | absent | org policy contract |
 | 11 | Платформы (Linux KVM, Windows WHP), installer, M7 | release | Windows host-слой слит; остальное открыто | independent review, железо |
 
-**P-13 environment CLI gate — 2026-11-07.** CLI PR #49 head `a2ef8ef`
-passed all 11 CI jobs in run `42285475984`; review is not recorded. Fresh
-standalone `GOWORK=off make check test lint vuln`, module tidy/list, Windows
-amd64 build and command/envfile test-package compilation passed. Raw output:
-`/tmp/rheic-cli-env-lifecycle-final-checks-20261107.log`, SHA-256
-`ca04bf5e61c870ff7b96bbc03a4065925b2f792928256a2f1755be3928670d5d`. Docker
-help captures for env run/exec/rm are `/tmp/rheic-p13-sbx-env-{run,exec,rm}-help-20261106.txt`;
+**P-13 environment CLI gate — 2026-11-07.** CLI PR #49 was rebased onto current
+main as `0790ea4d4884ccaffd4d6654e4a708f247e547d6`, merged as
+`cc74301b9fc00f3d0de652f2b1195615627df2dc`, and its post-merge main CI run
+`42377058033` passed all 11 jobs, including Windows build/test, race, lint,
+vulnerability scan and SBOM. Fresh standalone macOS checks also passed:
+`GOWORK=off go test -race -count=1 ./...`, vet, tidy, strict lint (0 issues),
+govulncheck (no findings), formatting and diff checks. Three 30-second fuzz
+targets passed; raw logs and hashes are recorded in the task evidence under
+`/tmp/rheic-env-lifecycle-20261107/`. Docker help captures for env
+run/exec/rm are `/tmp/rheic-p13-sbx-env-{run,exec,rm}-help-20261106.txt`;
 their hashes and behavioral limits are in `docs/REVERSE-ENGINEERING.md`. No
-live VM was started. PR remains open pending review; no tag was created.
+live VM was started, so this closes the CLI implementation slice only, not
+runtime parity, credential bindings, complete schema, reconciliation, kits,
+volumes, clone or host-command support. No tag was created.
 
 После каждого этапа повторять side-by-side smoke и не переходить к cosmetic UX,
 пока предыдущий security-зависимый путь не закрыт.
@@ -654,10 +659,10 @@ unpinned/unsigned image, auth missing; лицензии/NOTICE/SBOM на каж�
 
 Статус: `kit ls/inspect` + `--kit FILE` (локальные kits, host-side git seed —
 частично); `template` ls/inspect (save/load/rm — заглушки); `env plan` —
-ограниченный preview; CLI PR #49 adds approved `env create` for the supported
-subset (agent/name/workspace/ports/env/resources). `env run/exec/rm`, plan
-reconciliation, credentials, kits, lifecycle commands and complete runtime
-parity remain absent; `volume`/`--clone` отсутствуют.
+ограниченный preview; merged CLI PR #49 adds `env create/run/exec/rm` для
+поддерживаемого подмножества (agent/name/workspace/ports/env/resources).
+Credential bindings, reconciliation, full schema, kits integration and complete
+runtime parity remain absent; `volume`/`--clone` отсутствуют.
 
 ### 5.1 Kits и templates
 
@@ -804,19 +809,16 @@ Docker CLI check against installed `sbx v0.50.1` on macOS/arm64 confirms the
 environment command set is `plan/create/run/exec/rm`; there is no `env apply`
 or `env ls`. Continue to use Docker's `create` as the provisioning operation,
 and do not invent aliases unless the product plan deliberately changes.
-CLI PR [#49](https://github.com/rheic/sandboxes-cli/pull/49), head `a2ef8ef`,
-adds the supported create/run/exec/rm lifecycle. Standalone race/vet/lint/vuln,
-tidy, Windows/amd64 build and test-binary compilation, and help smoke passed;
-all 11 PR CI jobs passed in run `42285475984`; review is pending. Raw log
-`/tmp/rheic-cli-env-lifecycle-final-checks-20261107.log`, SHA-256
-`ca04bf5e61c870ff7b96bbc03a4065925b2f792928256a2f1755be3928670d5d`.
+CLI PR [#49](https://github.com/rheic/sandboxes-cli/pull/49) is merged at
+`cc74301b9fc00f3d0de652f2b1195615627df2dc`; all 11 post-merge CI jobs passed
+in run `42377058033`. Standalone checks and three 30-second fuzz runs passed.
 No live VM was created; this is not full lifecycle parity.
 
 ## Этап 7. Полный local CLI, TUI и diagnostics (P-14/P-22/P-39)
 
-Статус: 6 семейств — явные заглушки (`volume`, `mcp`, `move`, `ttl`, `setup`,
-`skills`); `env plan/create/run/exec/rm` реализованы частично в CLI PR #49,
-который ожидает review; `template save/load/rm` — заглушки; `kit` — только `ls`;
+Статус: 6 семейств — явные заглушки (`volume`, `move`, `ttl`, `setup`,
+`skills` и часть MCP workflow); `env plan/create/run/exec/rm` реализованы
+частично и merged в CLI PR #49; `template save/load/rm` — заглушки; `kit` — только `ls`;
 settings — единицы ключей против ~40 у sbx; `diagnose` — 4 секции против 17
 проверок; TUI — read-only list/detail (sbx TUI начинается с create-flow);
 UUID IDs — решение открыто.
