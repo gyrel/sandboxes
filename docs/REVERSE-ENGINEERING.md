@@ -205,12 +205,12 @@ Captures and SHA-256: `mcp add --help`
 `load` `81743c79a87d1e50a2e7bff85889e095f24daf4bd0ddd7f2e117cd2528d39dd1`,
 `inspect` `e933567b3889b463a84cd3e02bbe38873328b7d7617042b78554dd51035a8892`,
 and `auth` `a750351ee075e2dcabae71b434a67ce361afb240fa60b12a2cf97e8d4a460eaa`
-(all under `/tmp/rheic-p39-sbx-mcp-*-help-20261107.txt`). No command was run
-to register, authorize, load, or invoke an MCP server. Rheic currently has no
-daemon registry or persisted registration lifecycle; the API list RPC is only
-a contract. Implementing stdio safely requires an owned process manager with
-restricted env/cwd, explicit approval, bounded lifetime/output, and platform
-process-tree cleanup before `mcp call` can be enabled.
+(all under `/tmp/rheic-p39-sbx-mcp-*-help-20261107.txt`). At this initial
+baseline-inspection checkpoint, no command had been run to register, authorize,
+load, or invoke an MCP server, and the Rheic implementation had not yet been
+started. The later implementation evidence below supersedes the earlier
+statement that no daemon registry existed. The implementation remains
+fail-closed until trusted approval and policy enforcement are provided.
 
 The official Go MCP SDK v1.8.0 `mcp.CommandTransport` starts the configured
 `exec.Cmd`; its close path signals/kills that direct process. Source capture
