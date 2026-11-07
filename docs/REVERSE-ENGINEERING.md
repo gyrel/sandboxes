@@ -774,6 +774,14 @@ read-only help lists `mcp add/auth/inspect/load/ls/rm/unload`; it does not
 provide `mcp call`. No Docker server registration, auth, load, or tool-call
 runtime probe was run, so those semantics remain unknown.
 
+**Pinned MCP inventory runtime attempt, 2026-11-07.** Read-only
+`sbx mcp ls --json` against the same v0.50.1 binary exited 1 with “not signed
+in to Docker” before returning inventory. No login was attempted and no state
+was changed. Raw output `/tmp/rheic-sbx-mcp-ls-runtime-20261107.txt`, SHA-256
+`d314ccc8c6e0f31af9496275a3175016db755666579e543f0275a8511c2235ed`. This
+establishes only that inventory requires a signed-in Docker user in this
+environment; it provides no registry or gateway runtime semantics.
+
 API PR #16 head `b12e910be20395a8582d3cc19af7916fc4e7b0a7` passes all 10 CI
 jobs in run `42312624488` and is still open without review. Approval RPCs
 accept only one-use challenge IDs; those IDs select pending operations and
