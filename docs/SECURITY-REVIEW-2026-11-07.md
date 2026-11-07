@@ -100,7 +100,9 @@
 ## 4. Evidence pointers
 
 - Green CI runs: daemon remote MCP `42358411365`, CLI host allowlist `42358446200`,
-  daemon resolver race fix `42357646182`.
+  daemon resolver race fix `42357646182`, daemon MCP vault #54 `42360107994`,
+  SDK MCP vault #19 `42360108269`, CLI MCP vault #54 `42360107757`, and merged
+  main runs `42360542852` (daemon) / `42360529972` (SDK).
 - macOS/arm64 Go 1.27.3: `GOWORK=off go test -race -count=1 ./...` passed for
   all eight modules (API, core, gateway, runtime, Go SDK, daemon, CLI, guest).
   Raw logs: `/tmp/rheic-m7-macos-<module>-20261107.log`; SHA-256:
@@ -114,6 +116,9 @@
   guest `5979d77db5778de5a5b42991f0adf85a21d889aac6d8af9d50d0fa656795c274`.
 - Linux CI is green for the changed daemon and CLI commits. A fresh aggregate
   Linux suite across all release commits is still required for M7.
+- Daemon main CI run `42360542852` created GitHub/Sigstore provenance for the
+  Linux arm64 proxy helper with the daemon SBOM. This does not attest signed
+  module release binaries or all supported OS/architecture artifacts.
 
 ## 5. Readiness / evidence gaps (2026-11-07)
 
