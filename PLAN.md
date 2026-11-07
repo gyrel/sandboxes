@@ -685,9 +685,9 @@ challenge ID; that ID is not proof of consent. SDK commit `7a340de` adds
 approval boolean. Daemon commits `839f10e`, `d6a56c3`, `e749d5d`, and `dde995c`
 implement registry and process lifecycle, bounded frames, and a trusted
 approval-provider interface. No production OS-backed provider is configured,
-so registration and calls fail closed. CLI commits `52c8a9a`, `10422d3`, and
-`5ac97d2` (based on CLI `origin/main` `749df78`) adds `mcp ls/add/call/rm`
-through the existing command parser and completion tree; the
+so registration and calls fail closed. CLI commits `732455e`, `be06548`,
+`e2010d9`, and `5ac97d2` (based on CLI `origin/main` `749df78`) add
+`mcp ls/add/call/rm` through the existing command parser and completion tree; the
 terminal prompt is a preflight, not consent evidence. Workspace checks are
 green, but standalone downstream checks/CI wait for reviewed and tagged API
 `v0.0.18`, then SDK `v0.0.18`. No runtime parity is established.
@@ -3335,7 +3335,7 @@ Daemon local branch `feature/P-39-mcp-runtime` implements a persisted local-stdi
 
 This is an implementation slice, not P-39 completion or Docker parity. It supports local stdio registration only; remote URL/OCI servers, Docker's separate load/unload/inspect/auth flows, gateway integration, OAuth and identity display are not implemented. `mcp call` remains a Rheic extension. MCP command arguments are persisted as registry metadata and reject recognizable credential-option names; arbitrary positional secrets cannot be detected, so do not pass secrets in command arguments. Local stdio processes have host permissions and are not VM-isolated. The production OS-backed trusted approval provider is a release blocker. Independent security review and same-version runtime comparison remain open. Do not merge or tag any PR without review or written approval naming that PR; M7 remains open.
 
-**P-39 local commit record — 2026-11-07.** The no-boolean SDK changes are committed as `7a340de`; the daemon fail-closed implementation and no-provider tests are `839f10e`, `d6a56c3`, `e749d5d`, and `dde995c`; the CLI branch is rebased onto current `origin/main` `749df78` with commits `732455e`, `be06548`, `e2010d9`, and `5ac97d2`. They remain local and unpushed because their tagged API/SDK dependencies are not yet available. Workspace suites after the latest source changes passed: SDK race/vet/strict lint/vuln and Windows cross-compile; daemon race/vet/strict lint/vuln and Windows test-package compile; CLI race/vet/strict lint/vuln and Windows test-package compile. API PR #16 remains the only pushed MCP change; its latest head `c1d5a8c` has CI in progress and no review. No merge or release tag was created.
+**P-39 local commit record — 2026-11-07.** The no-boolean SDK changes are committed as `7a340de`; the daemon fail-closed implementation and no-provider tests are `839f10e`, `d6a56c3`, `e749d5d`, and `dde995c`; the CLI branch is rebased onto current `origin/main` `749df78` with commits `732455e`, `be06548`, `e2010d9`, and `5ac97d2`. They remain local and unpushed because their tagged API/SDK dependencies are not yet available. Workspace suites after the latest source changes passed: SDK race/vet/strict lint/vuln and Windows cross-compile; daemon race/vet/strict lint/vuln and Windows test-package compile; CLI race/vet/strict lint/vuln and Windows test-package compile. API PR #16 remains the only pushed MCP change; its latest head `c1d5a8c` passed all 10 CI jobs and has no review. No merge or release tag was created.
 
 **P-39 approval prompt data minimization — 2026-11-07.** Daemon commit `dde995c` gives the trusted approval provider only executable identity, counts, sandbox/tool identity, argument key names and byte length; raw command argument and tool argument values are excluded from the approval context. Rebased CLI commit `be06548` likewise shows argument counts only; `e2010d9` documents host execution and secret limits, and `5ac97d2` registers the subcommands in the current command/completion trees. Focused daemon race/static/vulnerability and CLI race/static checks pass in the candidate workspaces. Registry command arguments remain plaintext metadata and callers must not put secrets there; a host credential broker is still needed for secret-bearing MCP configurations.
 
