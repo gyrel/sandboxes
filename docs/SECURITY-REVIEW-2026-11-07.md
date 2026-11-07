@@ -140,3 +140,27 @@
   CI SBOM jobs do not establish signatures/provenance or upgrade/rollback.
 - DNS pin and flaky-test fixes are merged with the CI evidence above. The package
   is ready for external handoff, not an audit report or a passed review.
+
+### Follow-up probe — 2026-11-07
+
+- Started and stopped only owned Windows ARM64 UTM VM
+  `DDA9995F-B755-4C79-9C42-B818B383FB2B`. UTM reported `started`, but IP and
+  guest command requests failed because QEMU guest agent is not installed
+  (OSStatus `-2700`). This is not Windows WHP evidence. Previous owned Linux
+  UTM probes had the same agent limitation; no registry or cross-VM operation
+  was run.
+- The checked-in CLI `make dev-bundle` explicitly builds a state-only daemon
+  unless a containerd socket and runtime artifacts are configured. A successful
+  CLI/daemon build therefore does not establish VM boot or guest execution.
+- The daemon's legacy-schema migration regression was rerun on macOS/arm64 with
+  `GOWORK=off go test -race -count=1 ./internal/store`: pass. Raw output
+  `/tmp/rheic-m7-store-upgrade-20261107.log`, SHA-256
+  `d7f85877f0516db2bffce2d7ecd765d7521300a08ee9f6c48ce0253dbb5dfec2`.
+  This is a storage migration unit test, not binary upgrade/rollback evidence.
+- CLI env lifecycle PR #49 is merged at `cc74301b9fc00f3d0de652f2b1195615627df2dc`;
+  post-merge CI run `42377058033` passed all 11 jobs. It does not close live
+  registry acceptance or M7. CLI MCP vault PR #54 remains open because the
+  standalone dependency `sandboxes-go-sdk v0.0.20` predates the merged host-vault
+  placeholder support; the required SDK release is gated by M7.
+- No independent auditor was engaged or contacted. The reviewer gate remains
+  open and requires a third-party review of the current module commit set.
