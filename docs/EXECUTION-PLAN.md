@@ -246,7 +246,7 @@ check. Для релизного E2E использовать только tagge
 | 8 | Runtime depth: 27+ слоёв, fault matrix, durable journal | P-06/M7 | gvproxy patch/dependency PR #29 CI-green; 27+ layer and durable journal gaps remain | PR review; новый GPT/merge design |
 | 9 | Cloud control plane + TS SDK | P-39/M8 | absent | tenant/budget |
 | 10 | Governance/audit | M9 | absent | org policy contract |
-| 11 | Платформы (Linux KVM, Windows WHP), installer, M7 | release | Windows host-слой слит; live owned-VM acceptance не пройдена | Linux KVM/WHP runner, UTM guests без QEMU guest agent, independent review |
+| 11 | Платформы (Linux KVM, Windows WHP), installer, M7 | release | Windows host-слой слит; live owned-VM acceptance не пройдена; ADR-0003 self-hosted governance, ADR-0004 IPv6, ADR-0005 QUIC; verified install script merged | реализация ADR, Linux KVM/WHP runner, UTM guests без QEMU guest agent, independent review |
 
 **P-13 environment CLI gate — 2026-11-07.** CLI PR #49 was rebased onto current
 main as `0790ea4d4884ccaffd4d6654e4a708f247e547d6`, merged as
