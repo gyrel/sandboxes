@@ -23,21 +23,29 @@
   approval-terminal проверяется до резолва host-команды.
 
 ### 1.3 MCP remote streamable transport (API v0.0.20 / SDK v0.0.20, daemon #52, CLI #52)
-- Политика fail closed: https-only, exact allowlist host (без wildcards), без
-  IP-literal, userinfo, query/fragment, нестандартного порта; заголовки только
-  не-секретные (Authorization/Proxy-Authorization отклоняются на daemon, SDK и
-  CLI); <=16 заголовков; пустой allowlist отключает transport.
-- Merged daemon #52 disables proxy environment, requires TLS>=1.2, bounds
-  timeouts, disables standalone SSE and caps events at 5 MiB. It does **not**
-  pin DNS answers. Follow-up daemon #52 commit `c8d36f1` now resolves each fresh
-  dial, rejects the complete answer set if any address is non-public, and dials
-  a checked IP while retaining the URL hostname for TLS verification. Focused
-  live TLS and mixed public/private DNS denial tests plus the full daemon race,
-  vet, strict lint, vulnerability, tidy and Windows build gates passed locally;
-  CI is pending, so this follow-up is not yet merged/release evidence.
-- Тесты: таблица отказов, approval+revocation, живой TLS streamable session.
-- Открыто: secret/OAuth headers требуют host-vault wiring. Registration RPC и
-  MCP registry state не должны получать или сохранять значения секретов.
+- Fail-closed policy: HTTPS only, exact allowlisted host (no wildcards), no IP
+  literal, userinfo, query/fragment or non-default port; <=16 headers; an empty
+  allowlist disables the transport.
+- Daemon merge `aae378f` disables proxy environment, requires TLS>=1.2, bounds
+  timeouts, disables standalone SSE and caps events at 5 MiB. Each fresh dial
+  resolves the hostname, rejects the complete answer set if any address is
+  non-public, then connects only to a checked IP while retaining the URL
+  hostname for TLS verification. Exact host policy is configured in protected
+  daemon settings as `mcp_remote_allowed_hosts` and exposed by
+  `rsbx settings set mcp.remote.allowedHosts`; empty configuration denies.
+- CI run [42358411365](https://github.com/rheic/sandboxes-daemon/actions/runs/42358411365)
+  passed all daemon jobs. CLI configuration merged as `132f34c`; CI run
+  [42358446200](https://github.com/rheic/sandboxes-cli/actions/runs/42358446200)
+  passed all CLI jobs. Focused TLS session, mixed public/private DNS deny,
+  allowlist, and revocation tests pass locally.
+- Open: secret/OAuth headers require host-vault wiring. Registration RPC and MCP
+  registry state must not receive or persist secret values. Host-vault wiring is
+  implemented in daemon #54, SDK #19 and CLI #54. All required CI jobs passed:
+  daemon run `42360107994`, SDK run `42360108269`, CLI run `42360107757`. The
+  PRs are not merged yet. Secret keys use exact global vault names
+  `mcp:<server>:<placeholder>`; registration carries only `${placeholder}`.
+  A controlled TLS streamable-MCP test verifies the value reaches the approved
+  endpoint, while persisted registry state contains only the reference.
 
 ### 1.4 OAuth refresh metadata (API v0.0.19 / SDK v0.0.19, daemon #50, CLI #51)
 - Presence-only `refresh_present`/`refresh_coordinated` в AccountService.Status;
@@ -63,34 +71,47 @@
 ## 3. Open items для reviewer (не закрыто)
 
 1. Live owned-VM acceptance: registry pull/push, cross-VM isolation, MCP remote
-   в guest-контуре — synthetic fixtures only.
-2. Per-dial DNS pinning в MCP remote transport: implementation готов в daemon
-   PR #52 (`c8d36f1`), но остаётся открытым до зелёного CI и merge.
-3. Secret/OAuth MCP headers через host vault.
-4. Adversarial run-dir races (gateway), symlink-swap в parent dirs.
-5. Flaky тест `TestCommandSourceHidesProviderErrorsUnlessRequested`
-   (servicesecrets, ubuntu): root cause — `Wait` racing reads from
-   `StdoutPipe`/`StderrPipe`. Daemon PR #53 commit `746536c` заменяет readers
-   bounded synchronized writers and repeats both cases 20 times. Full local
-   daemon race/vet/strict-lint/vulnerability/Windows compile checks pass; CI is
-   pending, поэтому finding остаётся открытым до CI. macOS Go 1.27.3 race run
-   with `-count=500` (10,000 paired error checks) passes; raw log
-   `/tmp/rheic-secret-source-flake-500-20261107.log`, SHA-256
-   `5d04223d8165c259049e210cd3861c532f6834fbffa3336f666eb5dc14e1e065`.
-6. L7/IPv6/QUIC/DoH egress enforcement — отсутствует.
-7. M7 gates: macOS+Linux suite, SBOM/NOTICE (частично в CI), signatures/
-   provenance, upgrade/rollback, clean-room rebuild — не закрыты.
-8. Независимый security review данного пакета внешним аудитором.
+   in guest — synthetic fixtures only.
+2. Secret/OAuth MCP headers through the host vault: implementation and CI are
+   ready in daemon #54, SDK #19 and CLI #54; merge/release integration remains.
+3. Adversarial gateway run-dir races and symlink swaps in parent directories.
+4. L7/IPv6/QUIC/DoH egress enforcement remains incomplete.
+5. M7 release gates: full Linux suite across release commits, SBOM/NOTICE review,
+   signed release artifacts and verifiable provenance, binary upgrade/rollback,
+   and clean-room rebuild.
+6. Independent external security review of this package.
+
+### Resolved during this checkpoint
+
+- Per-dial MCP DNS pinning and production allowlist wiring are merged in daemon
+  `aae378f` with green CI run `42358411365`; CLI setting support is merged in
+  `132f34c` with green CI run `42358446200`.
+- `TestCommandSourceHidesProviderErrorsUnlessRequested` had a race between
+  `exec.Cmd.Wait` and `StdoutPipe`/`StderrPipe` readers. Bounded synchronized
+  writers and Windows Job Object descendant cleanup are merged in daemon
+  `e1e6d2e`; all 12 CI jobs passed in run
+  [42357646182](https://github.com/rheic/sandboxes-daemon/actions/runs/42357646182).
+  On macOS, `-race -count=500` passed 10,000 paired error checks. Raw log
+  `/tmp/rheic-secret-source-flake-500-20261107.log`, SHA-256
+  `5d04223d8165c259049e210cd3861c532f6834fbffa3336f666eb5dc14e1e065`.
 
 ## 4. Evidence pointers
 
-- CI runs: merged changes have green `main` runs. Follow-up daemon PR #52 CI
-  run [42357223709](https://github.com/rheic/sandboxes-daemon/actions/runs/42357223709)
-  has a Windows Test failure from resolver cleanup; that cleanup is addressed
-  in PR #53. PR #53's current run is still pending. Do not treat either follow-
-  up as merged until all required jobs are green.
-- Локальные прогоны: macOS arm64, Go 1.27.3, `GOWORK=off go test -race -count=1
-  ./...`, strict golangci-lint 0 issues для затронутых пакетов.
+- Green CI runs: daemon remote MCP `42358411365`, CLI host allowlist `42358446200`,
+  daemon resolver race fix `42357646182`.
+- macOS/arm64 Go 1.27.3: `GOWORK=off go test -race -count=1 ./...` passed for
+  all eight modules (API, core, gateway, runtime, Go SDK, daemon, CLI, guest).
+  Raw logs: `/tmp/rheic-m7-macos-<module>-20261107.log`; SHA-256:
+  API `670c90141082fd4ff73047c98c6ede3613bce51521e234607d3a18a62d6fcebb`,
+  core `ba996744aaf9b21a7c74993b0d224c505ae5ffca8daae28d606a8fbe36969a50`,
+  gateway `7134c79412e2e6bc7e8a9aaa2deb3ee51b703806cbe0f54b603675dc83daf763`,
+  runtime `5857d8f198ad187108340fa4fa9f61c38fc3ea589c63ef7783ab4f57f1a6d184`,
+  SDK `0f3b56a3880382e0bba621ceb14e379f9624f0ab1a1d0372782eeb9105ed7535`,
+  daemon `e36fa0bd95627eef4ea7232c051f10f81042e762a3c2e0b5c51486de564b8afa`,
+  CLI `d104a09c3a2b1228634dd40c9f7626fd181b477847efa68719fcb7297c641a87`,
+  guest `5979d77db5778de5a5b42991f0adf85a21d889aac6d8af9d50d0fa656795c274`.
+- Linux CI is green for the changed daemon and CLI commits. A fresh aggregate
+  Linux suite across all release commits is still required for M7.
 
 ## 5. Readiness / evidence gaps (2026-11-07)
 
@@ -100,9 +121,11 @@
   `utmctl attach` сообщает, что attach не реализован. VM остановлена после
   проверки. Installer, registry операции и cross-VM тесты не запускались;
   owned-VM acceptance остаётся blocked.
-- Остаток M7: полные macOS и Linux suites на intended release commits,
-  подписанные artifacts и проверяемое provenance, upgrade/rollback реальных
-  бинарников с сохранением состояния, clean-room reproducible rebuild. PR CI
-  SBOM jobs не закрывают signatures/provenance и clean-room gates.
-- DNS pin и flaky-test fixes остаются unmerged до зелёного CI daemon PR #52/#53.
-  Перед передачей auditor добавить итоговые commit IDs и ссылки на CI runs.
+- Остаток M7: full fresh Linux suite across every release commit, signed
+  release artifacts and verifiable provenance, and binary upgrade/rollback
+  with preserved state. macOS clean-room Go builds and deterministic CLI/daemon
+  binary comparison passed; manifest `/tmp/rheic-m7-cleanroom-20261107/manifest.txt`
+  SHA-256 `ea187fe4a3b55c749b907267aafa575a64c2862040118e54cac256635b979c33`.
+  CI SBOM jobs do not establish signatures/provenance or upgrade/rollback.
+- DNS pin and flaky-test fixes are merged with the CI evidence above. The package
+  is ready for external handoff, not an audit report or a passed review.
