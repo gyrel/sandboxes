@@ -114,8 +114,12 @@
   daemon `e36fa0bd95627eef4ea7232c051f10f81042e762a3c2e0b5c51486de564b8afa`,
   CLI `d104a09c3a2b1228634dd40c9f7626fd181b477847efa68719fcb7297c641a87`,
   guest `5979d77db5778de5a5b42991f0adf85a21d889aac6d8af9d50d0fa656795c274`.
-- Linux CI is green for the changed daemon and CLI commits. A fresh aggregate
-  Linux suite across all release commits is still required for M7.
+- Fresh Linux `Test` jobs passed on current source heads for all eight modules:
+  API `42348484524`, core `41673177389`, gateway `42350293143`, runtime
+  `42244961386`, guest `41700705848`, CLI `42360107757`, SDK `42360529972`,
+  daemon `42360542852`. The CLI head is still an open PR because its tagged SDK
+  dependency cannot be updated before the M7 release gate. Re-run the complete
+  matrix on the actual selected release commits before tagging.
 - Daemon main CI run `42360542852` created GitHub/Sigstore provenance for the
   Linux arm64 proxy helper with the daemon SBOM. This does not attest signed
   module release binaries or all supported OS/architecture artifacts.
