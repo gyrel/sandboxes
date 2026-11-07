@@ -233,9 +233,10 @@ date v0.51.0 to 2026-11-03 and say approval-gated MCP calls proceed after
 approval, including with newer clients; they don't establish when this flow
 first shipped. Treat this as current-documentation evidence only; confirm
 behavior with the pinned binary and a controlled positive/negative runtime
-probe before choosing Rheic's approval transport. This does not change the
-current rule that MCP calls are unavailable until daemon policy and approval
-enforcement exist.
+probe before choosing Rheic's approval transport. This evidence did not prove
+that the same flow exists in the pinned binary. Rheic's current local
+implementation still fails closed until its daemon has a production trusted
+approval provider and applicable policy enforcement.
 
 **Pinned binary approval-string probe, 2026-11-07.** The installed target is
 Mach-O arm64, SHA-256
