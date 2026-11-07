@@ -1,5 +1,7 @@
 # Rheic: финальный план и Go-реализация
 
+**Registry + IPv6 phase 1 — 2026-11-07.** ADR-0006 закрыт live acceptance: private pull/push через broker, unconfigured host deny, sandbox без allow → fail-closed, revoked credential → 401, guest без credential; релизы runtime `v0.0.25`, daemon `v0.0.37–v0.0.41`. Начата ADR-0004: CLI `v0.0.41` принимает IPv6 CIDR, bare IPv6, `[v6]:port` и IPv6 `policy check`; daemon `v0.0.42` оставляет capability-гейт fail-closed с явной ошибкой «IPv6 network rules require an IPv6-capable runtime». Datapath (ULA/RA, policy v6, AAAA, SNI binding), QUIC и self-hosted MVP ещё не реализованы. Решение владельца: Windows WHP — отдельный прогон, сейчас не делаем.
+
 **Release checkpoint — 2026-11-07 (после security checkpoint).** Закрыты два последних открытых PR и выпущены релизы:
 
 - **runtime PR [#31](https://github.com/rheic/sandboxes-runtime/pull/31) → `v0.0.24`.** Fail-closed IPv6 egress: IPv6 CIDR-правила отклоняются, IPv6 destination дропается до policy allow, policy-path AAAA возвращает SERVFAIL без binding; deny-all UDP/443 сохранён. Все 12 CI jobs зелёные; live owned VM подтвердил TCP allow positive control, deny TCP/443 и UDP/443 с audit, IPv6 `Network unreachable`.
