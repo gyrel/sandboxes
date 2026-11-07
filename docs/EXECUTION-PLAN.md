@@ -939,7 +939,7 @@ handling; независимый policy review.
    byte-reproducibility для gvproxy/shim уже есть).
 5. **SBOM/NOTICE** для Go modules и каждого agent image; license/vuln scan;
    неизвестные лицензии разрешать документированно.
-6. **Signing/provenance**: signed tags/artifacts, macOS codesign/notarization,
+6. **Signing/provenance** (частично закрыто 2026-11-07: daemon `v0.0.36` и CLI `v0.0.40` публикуют checksums+SBOM+SLSA provenance, проверено `gh attestation verify`; остальные модули и macOS notarization без Apple Developer ID остаются открытыми): signed tags/artifacts, macOS codesign/notarization,
    Windows signing; rebuild+republish текущих GHCR пакетов с attestations
    (workflows готовы, существующие теги не аттестованы).
 7. **Финальный side-by-side parity suite** против `sbx v0.50.1` (macOS;
