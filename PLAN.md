@@ -675,9 +675,9 @@ Remote HTTP, local stdio, OCI host execution; static/dynamic; OAuth/DCR/custom h
 
 Checkpoint 2026-11-07 (supersedes earlier checkpoints below): API PR
 [#16](https://github.com/rheic/sandboxes-api/pull/16) is at `c1d5a8c`; the
-corrected MCP policy contract is in CI run `42315885239`, currently in
-progress, and review remains pending. The previous head `b12e910` passed all
-10 CI jobs (run `42312624488`). Candidate API
+corrected MCP policy contract passed all 10 CI jobs in run `42315885239`, and
+review remains pending. The previous head `b12e910` also passed all 10 CI
+jobs (run `42312624488`). Candidate API
 `v0.0.18` contains `MCPCall`, redacted listing, local stdio registration and
 removal, bounded payloads, and approval RPCs that accept only a one-use
 challenge ID; that ID is not proof of consent. SDK commit `7a340de` adds
@@ -3341,4 +3341,4 @@ This is an implementation slice, not P-39 completion or Docker parity. It suppor
 
 **P-39 candidate module SBOMs — 2026-11-07.** `cyclonedx-gomod v1.12.0` generated candidate SBOMs for API/SDK/daemon/CLI with 6/8/68/16 components and zero components missing license evidence. Artifact SHA-256 values: API `3707a78c9f8faf204555a48f33f57e2f06ef7b581c22ea87e2af885ca0ca478e`; SDK `6b318fc349e217ef4b3ba72744448b4c9271ece0539f1d926cc23772b080cdc3`; daemon `1a0aa98511d16ea295aac7c1ca1952a5f75393a0eaa2bf6c47477668abd3c446`; CLI `31d266c56425bb4da5be460691a3cae525ab24f99894d4991f5fdfc339564248`. Raw metadata `/tmp/rheic-mcp-sbom-metadata-20261107.log`, SHA-256 `3b48f7ca4bee4a9644fb93c94ca715579904088294ddad0beea984b365561f6f`. The generator could not infer version from untagged local branches; these are candidate artifacts, not release SBOMs.
 
-**P-39 API contract review correction — 2026-11-07.** Internal cross-module review found the `MCPCall` proto comment claimed the daemon authorizes calls against current policy, while the implementation only checks that the sandbox exists and is running before issuing an approval challenge. The contract comment was corrected to state this limitation and require policy enforcement before host execution. API commit `c1d5a8c` is pushed to PR #16; focused race tests, vet, strict lint (0 issues), govulncheck, and protobuf regeneration passed locally. CI run `42315885239` is in progress; review remains absent. The daemon still has no MCP-specific policy evaluator or production trusted approval provider, so host execution remains fail-closed and blocked. This correction is not a policy implementation or security sign-off.
+**P-39 API contract review correction — 2026-11-07.** Internal cross-module review found the `MCPCall` proto comment claimed the daemon authorizes calls against current policy, while the implementation only checks that the sandbox exists and is running before issuing an approval challenge. The contract comment was corrected to state this limitation and require policy enforcement before host execution. API commit `c1d5a8c` is pushed to PR #16; focused race tests, vet, strict lint (0 issues), govulncheck, and protobuf regeneration passed locally. CI run `42315885239` passed all 10 jobs; review remains absent. The daemon still has no MCP-specific policy evaluator or production trusted approval provider, so host execution remains fail-closed and blocked. This correction is not a policy implementation or security sign-off.

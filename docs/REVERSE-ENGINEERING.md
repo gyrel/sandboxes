@@ -805,8 +805,8 @@ Local MCP implementation commits as of 2026-11-07: SDK `7a340de`, daemon
 `749df78`. They are
 intentionally not pushed while their candidate API/SDK tags are unavailable.
 API PR #16 at
-`c1d5a8c` is pushed and CI run `42315885239` is in progress; review remains
-absent. Standalone
+`c1d5a8c` is pushed and all 10 CI jobs passed in run `42315885239`; review
+remains absent. Standalone
 module validation, production OS-backed approval, independent review and live
 Docker runtime comparison are still required.
 
@@ -822,7 +822,7 @@ unsupported and must use a future host credential broker.
 the sandbox is present and running, then creates an approval challenge; there
 is no MCP-specific policy evaluator. The comment now makes this limitation
 explicit and requires policy enforcement before host execution. API PR #16
-head `c1d5a8c62b6a81cc0ad9f051adb859948408ebfa` has CI run `42315885239` in
-progress; review is still absent. Local race tests, vet, strict lint,
+head `c1d5a8c62b6a81cc0ad9f051adb859948408ebfa` passed all 10 CI jobs in run
+`42315885239`; review is still absent. Local race tests, vet, strict lint,
 govulncheck and protobuf regeneration passed. This does not resolve the
 production trusted-approval blocker or establish security review/parity.
