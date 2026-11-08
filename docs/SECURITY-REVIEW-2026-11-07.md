@@ -164,3 +164,46 @@
   placeholder support; the required SDK release is gated by M7.
 - No independent auditor was engaged or contacted. The reviewer gate remains
   open and requires a third-party review of the current module commit set.
+
+## 6. Candidate security review — 2026-11-08
+
+Reviewed local release candidate diffs against SDK `v0.0.20`, CLI `v0.0.41`,
+and daemon `v0.0.48`. This is an author self-review, not an independent audit.
+
+### Fixed
+
+- Case-insensitive duplicate remote MCP header names could be stored as
+  separate Go map keys and later overwrite each other in nondeterministic map
+  iteration order. SDK `cde3d39` now rejects duplicates before RPC; daemon
+  `caf9e45` independently rejects them before approval/state storage. Focused
+  regression tests and full SDK/daemon `GOWORK=off go test -race ./...` pass.
+
+### Open finding — custom header values are not typed as secrets
+
+- **Severity: high for users who place credentials in arbitrary custom headers.**
+  The SDK and daemon only require vault placeholders for `Authorization` and
+  `Proxy-Authorization`. A credential in a header such as `X-API-Key` or
+  `Cookie` is accepted as a literal, crosses registration RPC, and is stored
+  in the MCP registry. That conflicts with the documented rule that secret
+  values must not enter registration RPC or registry state.
+- The current `map[string]string` API has no reliable way to distinguish a
+  public static header from a secret value. A denylist of common names would
+  not close the issue for arbitrary header names. Correcting this requires an
+  explicit API/security-contract decision (for example, typed static and
+  vault-backed header values); it is not silently changed in this review.
+- **Release blocker:** do not publish the SDK/daemon candidates until this
+  contract is resolved and the resulting positive/negative controls pass.
+
+### Other scoped checks and limits
+
+- Remote MCP use rechecks the exact host allowlist, uses HTTPS with default
+  port only, refuses redirects, pins each fresh DNS result, rejects
+  non-public addresses, and retains hostname TLS verification. Vault lookup
+  occurs on the daemon for each request; missing/invalid values fail closed.
+- CLI candidate changes the release workflow and dependencies; review found
+  no additional issue in tag validation, artifact checksums, SBOM/provenance
+  subject selection, or refusal to replace mismatching release assets.
+- The daemon candidate's Windows-only change propagates `CloseHandle` errors;
+  Windows WHP flow remains outside this review scope per owner instruction.
+- This review does not close Linux/KVM qualification, runtime parity, live MCP
+  acceptance, or the required independent security review.
