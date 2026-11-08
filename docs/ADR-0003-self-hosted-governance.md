@@ -1,6 +1,6 @@
 # ADR-0003: self-hosted control plane and governance
 
-Статус: **accepted, preview implemented** (2026-11-08). `rheic-server` реализует single-node preview (TLS-only, SQLite, Ed25519 canonical bundles, NDJSON audit ingest); OIDC/RBAC, policy sync, audit export и multi-tenancy остаются открытыми.
+Статус: **accepted, preview expanded** (2026-11-08). `rheic-server` реализует single-node preview: TLS-only, SQLite, Ed25519 canonical bundles, NDJSON audit ingest, role-scoped RBAC (`admin`/`reader`), bounded audit export и опциональный OIDC (RS256/EdDSA, JWKS, org/role claims). Daemon содержит fail-closed policy sync client, который проверяет бандл локально и хранит его в schema v2, но не применяет к sandbox. Открыты: multi-tenancy, применение org policy в runtime, offline last-known-good, SIEM export, interactive OIDC login/revocation.
 Дата: 2026-11-07. Владелец: governance/cloud. Связано: этапы 9–10, P-30/P-33.
 
 ## Контекст

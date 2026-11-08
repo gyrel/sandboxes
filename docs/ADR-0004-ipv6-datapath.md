@@ -1,6 +1,6 @@
 # ADR-0004: IPv6 datapath
 
-Статус: **accepted, phase 1–2 candidate** (2026-11-08). Схема/CLI принимают v6; gateway и pinned gvproxy содержат candidate-datapath (ULA/RA, AAAA, v6 matching, SNI-binding, `guest-ipv6:` publish), но capability по умолчанию выключена и routed v6 egress live-матрица не пройдена. Fail-closed сохраняется.
+Статус: **accepted, phase 1–3 candidate, phase 4 partially validated** (2026-11-08). Схема/CLI/daemon принимают v6 CIDR только при capability; pinned gvproxy содержит ULA/RA, AAAA, v6 matching, SNI-binding, `guest-ipv6:` publish и явный host-services NAT `fd72:6865:6963:1::2 → ::1`. Live owned-VM матрица прошла: v6 CIDR allow/deny, v6 domain allow, wrong SNI, v4/v6 isolation, no-allow deny. Default NAT66 и global IPv6 egress не реализованы; two-VM матрица открыта; capability по умолчанию выключена.
 Дата: 2026-11-07. Владелец: network policy. Связано: P-02/P-03, этап 1.
 
 ## Контекст
