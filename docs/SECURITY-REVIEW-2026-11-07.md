@@ -167,8 +167,10 @@
 
 ## 6. Candidate security review — 2026-11-08
 
-Reviewed local release candidate diffs against SDK `v0.0.20`, CLI `v0.0.41`,
-and daemon `v0.0.48`. This is an author self-review, not an independent audit.
+Reviewed local release candidate diffs against API `v0.0.22`, SDK `v0.0.20`,
+CLI `v0.0.41`, and daemon `v0.0.48`. Updated 2026-11-08 after the typed
+secret-header contract was added to the candidate branches. This remains an
+author self-review, not an independent audit.
 
 ### Fixed
 
@@ -178,21 +180,29 @@ and daemon `v0.0.48`. This is an author self-review, not an independent audit.
   `caf9e45` independently rejects them before approval/state storage. Focused
   regression tests and full SDK/daemon `GOWORK=off go test -race ./...` pass.
 
-### Open finding — custom header values are not typed as secrets
+### Resolved in the current candidates — typed secret headers
 
-- **Severity: high for users who place credentials in arbitrary custom headers.**
-  The SDK and daemon only require vault placeholders for `Authorization` and
-  `Proxy-Authorization`. A credential in a header such as `X-API-Key` or
-  `Cookie` is accepted as a literal, crosses registration RPC, and is stored
-  in the MCP registry. That conflicts with the documented rule that secret
-  values must not enter registration RPC or registry state.
-- The current `map[string]string` API has no reliable way to distinguish a
-  public static header from a secret value. A denylist of common names would
-  not close the issue for arbitrary header names. Correcting this requires an
-  explicit API/security-contract decision (for example, typed static and
-  vault-backed header values); it is not silently changed in this review.
-- **Release blocker:** do not publish the SDK/daemon candidates until this
-  contract is resolved and the resulting positive/negative controls pass.
+- API candidate `v0.0.23` adds `secret_headers` as field 7 on
+  `MCPServerConfig`; ordinary `headers` remain a separate static-value map.
+  SDK candidate `v0.0.21` exposes `SecretHeaders`, validates references, and
+  refuses to send this field to API versions older than `v0.0.21`.
+- CLI candidate `v0.0.42` exposes `--secret-header Name:${PLACEHOLDER}` and
+  refuses credential-looking header names through `--header`.
+- Daemon candidate `v0.0.49` validates both maps, rejects duplicate names
+  across them, requires references for common credential headers, persists
+  only references in `secret_headers`, and resolves values in the host for
+  each outbound request. Placeholder expansion is limited to placeholders in
+  the original header input, so placeholder-like text inside a resolved
+  secret is not recursively expanded.
+- Regression coverage includes common sensitive header names on the static
+  path, duplicate names, invalid references, and the non-recursive expansion
+  case. Candidate API/SDK/daemon/CLI race tests and strict lint passed on
+  macOS/arm64; daemon full race suite was rerun uncached after this change.
+- Residual limitation: software cannot reliably infer whether an arbitrary
+  custom header value is confidential from its name or contents. Callers must
+  put every credential in `SecretHeaders` / `--secret-header`; static header
+  values are sent through registration and stored as configuration. This
+  boundary is explicit in the SDK and CLI documentation.
 
 ### Other scoped checks and limits
 
