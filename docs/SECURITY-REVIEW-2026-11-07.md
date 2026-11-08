@@ -275,3 +275,91 @@ The pinned nerdbox v0.2.5 Docker recipe builds libkrun v1.19.0, whereas this
 project manifest names libkrun v1.19.6; libkrunfw is not separately pinned in
 the project manifest. The Linux shim build therefore needs its own verified,
 reproducible dependency recipe before claiming backend support.
+
+## 8. Candidate follow-up — 2026-11-09
+
+This is an update to the maintainer review package, not independent sign-off.
+The candidate branches remain local. Current heads are API `b95683b`, SDK
+`73f239c`, daemon `c6dc497`, CLI `6514389`, and Linux runtime
+`4103080`. The CLI code-validation head is `aef1920`; later CLI commits update
+its changelog and release-note workflow only.
+
+### Resolved: CLI parser errors no longer echo header values
+
+A cross-module read-only review found that malformed `--header` and
+`--secret-header` values were included verbatim in parse errors. CLI commits
+`26553b7` and `614607e` replaced the secret and static header errors with
+value-free text; `aef1920` adds parser-level canary cases and a runner-level test
+that exercises the actual `mcp add` stderr path for both flags. Parser-level
+inputs cover a bare credential canary and CRLF injection; the runner-level
+stderr test passes the bare canary through both flags and confirms it is absent
+from stderr.
+
+Fresh macOS/arm64 Go 1.27.3 validation on code head `aef19206` passed
+`GOWORK=off make test check lint vuln`, `go build ./...`, `go mod tidy -diff`,
+`go mod verify`, and Linux/amd64, macOS/arm64, Windows/amd64 builds. Strict lint
+reported zero issues; govulncheck reported no findings. Raw logs, source
+identity, cross-build outputs and per-file hashes:
+`/private/tmp/rheic-cli-secret-header-redaction-final-20261109/SHA256SUMS`
+(manifest SHA-256
+`97804c501e4f6b1ca4ac90d408f99cc5b3b7363db0cc474ab8bb23b8c43af7f2`).
+A read-only SDK/daemon RPC, logging and audit trace found no additional header
+value disclosure. This remains an author-side review.
+
+### Release workflow improvements
+
+Daemon `c6dc497` and CLI `6514389` use an executable release-note extractor
+that matches the SemVer heading literally, requires exactly one non-empty
+section, and supplies that section to `gh release create --notes-file`. Its
+synthetic test rejects wildcard-like version mismatches, duplicates, missing
+sections, empty sections, and invalid version arguments; temporary fixtures are
+removed with an EXIT trap. `actionlint v1.7.12`, shell syntax checks, and both
+module-specific synthetic scripts passed. Raw output and source identities:
+`/private/tmp/rheic-release-notes-validation-20261109/SHA256SUMS` (manifest SHA-256
+`397a754ef1363bb6efe1e0008d6b5fc312d5c1fed2c99ae32c3481e0889b097f`).
+The CLI tag workflow has no M7-specific approval gate. The repository release
+process must prohibit tag creation until M7 is independently closed. Normal CI
+still uses mutable runner/action references; release-build containers are
+pinned by digest. No candidate branch or tag was pushed and no PR was opened.
+
+### Docker MCP header syntax baseline
+
+Read-only same-platform help for pinned `sbx v0.50.1` (binary SHA-256
+`a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`)
+documents secret placeholder substitution through repeatable `--header`.
+Rheic candidates separate static `--header` from vault-backed `--secret-header`.
+This is a confirmed help-surface syntax difference, not runtime parity; no
+registration or server probe was run. Evidence:
+`/private/tmp/rheic-sbx-mcp-baseline-20261109/SHA256SUMS` (manifest SHA-256
+`a429e1602b05171e180de3dfe2d54c20a2cb5ffe57e71c1fbdaf4c8ea478e8d0`).
+Owner direction on preserving the explicit flag as a security invariant versus
+accepting the Docker syntax is still required. The custom static-header
+classification limit described above also remains unresolved.
+
+### Linux backend qualification and remaining blockers
+
+The Linux runtime branch adds source pins and a build recipe for libkrun,
+libkrunfw and the kernel, plus Linux negative controls. The pinned recipe and
+Alpine task passed in a macOS-hosted Lima VM with nested KVM; this is not native
+Linux-host, full daemon lifecycle, or Docker parity evidence. Full 84-file
+Linux ARM64 evidence manifest:
+`/private/tmp/rheic-linux-evidence-20261109/final/SHA256SUMS` (SHA-256
+`dae33c0c17cfd23f2d865d13891058647e76f6eb6d5bbe7993489326cd13f954`).
+Static review found that pinned nerdbox searches `PATH` before `LIBKRUN_PATH`
+and treats empty PATH elements as the current directory. No conflicting-library
+negative control was run. The smoke proves only the controlled path selected its
+intended library. Owner decision is required before changing this security
+contract. Prefix metadata is unsigned/self-generated, the build image/toolchain
+is not digest-pinned, and earlier build output hashes differed; independent
+provenance and bit-for-bit reproducibility are unproven.
+
+The v0.0.48 → v0.0.49 migration still loads legacy `mcp_stdio_servers_v1`
+records without validating old static `Headers`; `headerTransport.RoundTrip`
+can send those values after approval. The safe proposal is schema-aware
+quarantine of every legacy remote record with non-empty `Headers`, preserving
+recoverable data without sending or displaying values, then explicit
+re-registration or host-vault migration. This needs owner approval and synthetic
+upgrade/fault controls. Approval scope still omits destination/header metadata
+needed by a trusted MCP provider; no provider is enabled and the default remains
+fail-closed. Independent security review, tagged dependency CI, native Linux
+acceptance, complete `sbx` parity, shutdown-warning triage, and M7 remain open.
