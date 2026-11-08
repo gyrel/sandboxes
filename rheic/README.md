@@ -1,5 +1,7 @@
 # Rheic Sandboxes (MVP)
 
+<img src="../docs/site/docs/assets/rheic-shark.png" alt="Rheic shark logo" width="180">
+
 Rheic — локальные microVM-песочницы для coding-агентов. Это **работающий MVP**, а не полный функциональный аналог Docker Sandboxes: он реализует ядро локального сценария на открытых компонентах (containerd + nerdbox/libkrun + gvisor-tap-vsock) и не использует бинарники, код или внутренние протоколы Docker Sandboxes.
 
 Проверено 2026-10-29 на macOS 27.0 ARM64: создание VM, `exec`, workspace bind mount, `cp` в обе стороны, stop/start, удаление, IPv4 egress policy с audit, публикация TCP-порта.

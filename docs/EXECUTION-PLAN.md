@@ -46,16 +46,25 @@ host-vault путь для MCP headers, обновлены generated API sources
 проверки. Логотип находится во всех README восьми модулей; TUI CLI рисует синюю
 акулу блоковыми Unicode-символами. Candidate tests, vet, strict lint,
 govulncheck, module checks, SBOM/license evidence и cross-builds проходят на
-macOS/arm64; точные commits, hashes и ограничения — в [PLAN.md](../PLAN.md).
+macOS/arm64. На Ubuntu 24.04 ARM64 повторены uncached race suites, vet, строгий
+lint, govulncheck и module checks для API/SDK/daemon/CLI; nested KVM synthetic
+guest boot подтверждён. Linux product backend build/runtime не квалифицирован:
+shim script зависит от macOS codesign/Homebrew, manifest не pin'ит libkrunfw,
+а upstream nerdbox recipe собран с libkrun 1.19.0 при manifest pin 1.19.6.
+Точные commits, hashes и ограничения — в [PLAN.md](../PLAN.md).
 Кандидаты не опубликованы и не имеют CI по tagged dependency graph.
 
 **Следующие gaps по приоритету:**
 
 1. Получить независимый security review текущего набора candidate commits (M7).
    Само-ревью в [`SECURITY-REVIEW-2026-11-07.md`](SECURITY-REVIEW-2026-11-07.md)
-   его не заменяет.
-2. Провести Linux/KVM qualification и полную version-matched `sbx v0.50.1`
-   parity matrix. Текущие live runtime результаты в основном macOS/arm64.
+   его не заменяет. До включения MCP trusted provider закрыть approval-context
+   disclosure и legacy `Headers` migration blocker; решение по статическим
+   заголовкам владельца пока ожидается.
+2. Зафиксировать воспроизводимую Linux libkrun/libkrunfw сборку и квалифицировать
+   product backend runtime; затем провести полную version-matched `sbx v0.50.1`
+   parity matrix. Linux Go/KVM host checks пройдены, но Rheic backend runtime не
+   проверен; текущие продуктовые live результаты в основном macOS/arm64.
 3. Воспроизвести двух-VM IPv6 matrix после RA fix; закрыть QUIC ECH/full
    Retry/0-RTT и другие claims только после положительных и отрицательных
    runtime controls.

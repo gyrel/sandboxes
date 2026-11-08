@@ -217,3 +217,61 @@ author self-review, not an independent audit.
   Windows WHP flow remains outside this review scope per owner instruction.
 - This review does not close Linux/KVM qualification, runtime parity, live MCP
   acceptance, or the required independent security review.
+
+## 7. Candidate follow-up — MCP approval scope (2026-11-09)
+
+Maintainer review of daemon candidate `881b445` found that the injected trusted
+approval provider does not receive enough information to make an informed
+decision for remote MCP:
+
+- Registration approval includes the server URL, but not configured header
+  names, whether values are static or vault-backed, or vault placeholder IDs.
+- Per-call approval omits the destination URL and header scope entirely.
+- `ApproveCall` compares the stored server snapshot with the current server,
+  including `SecretHeaders`, before approval. A regression test that mutates
+  destination/header configuration after challenge creation is still needed.
+
+No production trusted provider is configured, and the no-provider path fails
+closed. This is a release blocker before enabling any provider, not a currently
+reachable production bypass. A provider must receive action/server, normalized
+HTTPS destination, header names, static-vs-vault classification and vault
+reference IDs, while never receiving header values. It must revalidate the
+same scope immediately before network access.
+
+Separate residual: caller-supplied static custom header values that look like
+credentials can evade a name-based heuristic and persist in registry state if
+the caller marks them non-secret. The owner has not yet selected whether static
+headers remain documented as unsafe, use an explicit safe-name allowlist, or
+are rejected in favor of vault-only values. No contract change was made while
+that decision is pending. Do not wire/enable a production approval provider
+until approval-scope disclosure and the static-header policy are resolved and
+independently reviewed.
+
+### Upgrade compatibility blocker
+
+The previously released daemon accepted literal values for custom header names
+such as `X-API-Key` in remote MCP registry state. The new candidate rejects
+those names during fresh registration, but its `validateStoredRemoteServer`
+checks only `SecretHeaders`; existing `Headers` continue through
+`headerTransport` as static values. Thus a credential saved before upgrade can
+still be transmitted after upgrade if an approved call is ever enabled. The
+value remains in registry storage and cannot be safely moved to the host vault
+without a deliberate migration. Add a synthetic v0.0.48 registry fixture and
+prove the candidate either performs an explicit data-preserving vault
+migration or blocks that server with actionable remediation without printing
+or deleting the old value. Include legacy placeholder references as a separate
+case. This is a release blocker independent of the new-registration check.
+
+The three candidate static-header policies have different limits: keeping
+documented static headers preserves interoperability but relies on callers to
+classify values correctly; a safe-name allowlist cannot prove values are
+non-secret; vault-only is enforceable but changes the contract and requires a
+forward migration. The owner decision remains pending.
+
+Linux candidate qualification added 2026-11-09 is recorded in `PLAN.md`; it
+covers API/SDK/daemon/CLI Linux ARM64 race/static/vulnerability checks and a
+nested KVM synthetic guest boot, not Rheic's Linux product backend or full M7.
+The pinned nerdbox v0.2.5 Docker recipe builds libkrun v1.19.0, whereas this
+project manifest names libkrun v1.19.6; libkrunfw is not separately pinned in
+the project manifest. The Linux shim build therefore needs its own verified,
+reproducible dependency recipe before claiming backend support.
