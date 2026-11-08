@@ -47,11 +47,18 @@ host-vault путь для MCP headers, обновлены generated API sources
 акулу блоковыми Unicode-символами. Candidate tests, vet, strict lint,
 govulncheck, module checks, SBOM/license evidence и cross-builds проходят на
 macOS/arm64. На Ubuntu 24.04 ARM64 повторены uncached race suites, vet, строгий
-lint, govulncheck и module checks для API/SDK/daemon/CLI; nested KVM synthetic
-guest boot подтверждён. Linux product backend build/runtime не квалифицирован:
-shim script зависит от macOS codesign/Homebrew, manifest не pin'ит libkrunfw,
-а upstream nerdbox recipe собран с libkrun 1.19.0 при manifest pin 1.19.6.
-Точные commits, hashes и ограничения — в [PLAN.md](../PLAN.md).
+lint, govulncheck и module checks для восьми кандидатов; production shim build
+и pinned Alpine task smoke прошли через containerd/nerdbox/libkrun в nested
+KVM. Это macOS-hosted VM evidence, не native Linux host qualification или
+полная lifecycle/parity матрица. Runtime manifest теперь pin'ит libkrun,
+libkrunfw и kernel source; Linux build recipe проверяет эти источники и
+отказывается перезаписывать непустой prefix. Полная bit-for-bit
+reproducibility и независимая provenance проверка артефактов пока не доказаны:
+host build image/toolchain digest и доверенная подпись артефактов отсутствуют.
+Кроме того, nerdbox ищет libkrun в PATH раньше LIBKRUN_PATH; безопасный
+controlled smoke не проверял конфликтующий PATH. Решение об изменении loader
+поведения ожидает владельца. Точные commits, hashes и ограничения — в
+[PLAN.md](../PLAN.md).
 Кандидаты не опубликованы и не имеют CI по tagged dependency graph.
 
 **Следующие gaps по приоритету:**
@@ -61,10 +68,13 @@ shim script зависит от macOS codesign/Homebrew, manifest не pin'ит 
    его не заменяет. До включения MCP trusted provider закрыть approval-context
    disclosure и legacy `Headers` migration blocker; решение по статическим
    заголовкам владельца пока ожидается.
-2. Зафиксировать воспроизводимую Linux libkrun/libkrunfw сборку и квалифицировать
-   product backend runtime; затем провести полную version-matched `sbx v0.50.1`
-   parity matrix. Linux Go/KVM host checks пройдены, но Rheic backend runtime не
-   проверен; текущие продуктовые live результаты в основном macOS/arm64.
+2. Квалифицировать pinned Linux libkrun/libkrunfw build recipe с полным
+   toolchain/provenance и расширить
+   native Linux product backend acceptance; затем провести полную
+   version-matched `sbx v0.50.1` parity matrix. Pinned Linux ARM64 task smoke
+   пройден в macOS-hosted nested KVM; native Linux host behavior, полный daemon
+   lifecycle и полная parity не квалифицированы. Закрыть loader PATH precedence
+   только после owner decision по security-контракту.
 3. Воспроизвести двух-VM IPv6 matrix после RA fix; закрыть QUIC ECH/full
    Retry/0-RTT и другие claims только после положительных и отрицательных
    runtime controls.
@@ -946,10 +956,12 @@ handling; независимый policy review.
 
 ## Этап 11. Платформы, packaging и M7
 
-1. **Linux KVM**: завершить установку подготовленной UTM Debian ARM64 VM или
-   взять Linux runner; runtime-адаптер и capability matrix (libkrun/KVM),
-   netns, keychain (Secret Service), paths, process cleanup — platform
-   evidence на Linux; не переносить macOS evidence.
+1. **Linux KVM**: установлен Lima 2.3.0 с изолированным Ubuntu 24.04.5 ARM64
+   guest; nested KVM boot и pinned nerdbox/containerd task smoke прошли
+   2026-11-09 (details in PLAN.md). Дальше: reproducible libkrun/libkrunfw
+   pins, native Linux runner acceptance, runtime capability matrix, netns,
+   Secret Service, path behavior и process cleanup; не переносить
+   macOS-hosted VM evidence на native Linux.
 2. **Windows WHP**: daemon `cmd/sandboxesd/buildBackend` currently hardcodes
    `ctr.NewBackend`; it does not select or own `whpx.Runner`. The WHPX package
    only builds QEMU args and owns a process/guest pipe; OCI image-to-disk,
