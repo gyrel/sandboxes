@@ -71,8 +71,11 @@ CLI `.42` дополнительно закрывает утечку malformed `
    disclosure и legacy `Headers` migration blocker. По v0.0.48 upgrade path
    подтвердили: v0.0.49 читает тот же registry и отправляет прежние literal
    values после approval; schema-aware quarantine с сохранением recovery data
-   — безопасное предложение, owner decision ожидается. Отдельно ожидается
-   owner decision по static-header policy и Linux loader PATH precedence.
+   — безопасное предложение, owner decision ожидается. Docker `sbx v0.50.1`
+   help разрешает vault placeholder через `--header`, тогда как Rheic разделяет
+   `--header` и `--secret-header`; live runtime parity не проверялась. Решение
+   по этой syntax/static-header policy и по Linux loader PATH precedence
+   ожидается от владельца.
 2. Квалифицировать pinned Linux libkrun/libkrunfw build recipe с полным
    toolchain/provenance и расширить
    native Linux product backend acceptance; затем провести полную
