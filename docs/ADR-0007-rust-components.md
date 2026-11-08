@@ -71,8 +71,9 @@ WHP отложен владельцем. Любое решение должно 
 `4c20e583410b9b4b8c79893d616ed52434a29739c3ede1961224d25b987e2671`
 (без QUIC). Релизный tag `v0.0.28` в том же локальном module-репозитории
 содержит QUIC-парсер; SHA-256 патча `2c9bd341f4d11008ea198a29832557c93c0ed8e4a3555688af6415cc3c894d0b`.
-PLAN фиксирует для runtime `v0.0.26` патч
-`ee5a9d8675864d936596ca5fbcc554fb761e19031ed7ffb97dad8a58559c4157`.
+В PLAN также зафиксированы runtime `v0.0.26` (патч
+`ee5a9d8675864d936596ca5fbcc554fb761e19031ed7ffb97dad8a58559c4157`) и последующие
+`v0.0.27`/`v0.0.28` (host-services IPv6 NAT и test hardening).
 
 **Вход/выход.** Один UDP datagram ≤16 KiB; CRYPTO-поток ≤64 KiB; результат —
 SNI и решение allow/deny. Пакет реплеится без изменений. Парсер не
@@ -92,7 +93,9 @@ cgo — 3,16 µs против 2,97 µs direct (см. §4). Граница не �
 (PLAN, runtime v0.0.26).
 
 **Зрелость Go.** Кандидатный datapath, capability по умолчанию выключена;
-live-матрица QUIC через control plane не прогонялась.
+live-матрица QUIC через control plane пройдена (HTTP/3 allow, wrong/absent
+SNI, synthetic Retry/0-RTT, QUIC v2; evidence в PLAN), но literal UDP/443,
+полные Retry/0-RTT handshakes и live ECH не заявляются.
 
 **Ожидаемая выгода.** 3,9× против текущего Go-кода, но только 1,2× против
 оптимизированного Go fast path (§4). Абсолютная экономия ~9 µs на поток;
@@ -127,12 +130,12 @@ owned-VM матрица (v4/v6 allow/deny, wrong SNI, revoke).
 
 ### 2.3 Org policy engine (Cedar)
 
-**Граница.** `modules/sandboxes-daemon/internal/policysync/sync.go` и
-`internal/controlplane/policy_encoding.go`: Ed25519-подписанный canonical
-bundle, schema v2, fail-closed проверка подписи/срока. Применения к
-sandbox нет (ADR-0003 прямо фиксирует это как открытый пункт). То есть
-Cedar-движок — **новая функциональность**, а не извлечение существующего
-Go-кода.
+**Граница.** `modules/sandboxes-daemon/internal/policysync/sync.go`,
+`internal/orgpolicy/` и `internal/controlplane/policy_encoding.go`:
+Ed25519-подписанный canonical bundle, schema v2, fail-closed проверка
+подписи/срока и deny-only применение network-правил (tcp+udp, орг-allow
+advisory; filesystem/mcp/secret ещё не применяются). Cedar-движок —
+**новая функциональность**, а не извлечение существующего Go-кода.
 
 **Частота.** Компиляция/применение bundle — минуты/секунды, не пакеты;
 данные — policy + entities, килобайты-мегабайты.
