@@ -295,14 +295,16 @@ inputs cover a bare credential canary and CRLF injection; the runner-level
 stderr test passes the bare canary through both flags and confirms it is absent
 from stderr.
 
-Fresh macOS/arm64 Go 1.27.3 validation on code head `aef19206` passed
-`GOWORK=off make test check lint vuln`, `go build ./...`, `go mod tidy -diff`,
-`go mod verify`, and Linux/amd64, macOS/arm64, Windows/amd64 builds. Strict lint
-reported zero issues; govulncheck reported no findings. Raw logs, source
+Fresh macOS/arm64 Go 1.27.3 validation passed on branch head `6514389`; the
+Go-source diff from tested code head `aef1920` is empty. Commands:
+`GOWORK=off make test check lint vuln`, `go build ./...`,
+`go mod tidy -diff`, `go mod verify`, and Linux/amd64, macOS/arm64,
+Windows/amd64 builds. Strict lint reported zero issues; govulncheck reported no
+findings. Raw logs, source
 identity, cross-build outputs and per-file hashes:
 `/private/tmp/rheic-cli-secret-header-redaction-final-20261109/SHA256SUMS`
 (manifest SHA-256
-`97804c501e4f6b1ca4ac90d408f99cc5b3b7363db0cc474ab8bb23b8c43af7f2`).
+`d08219cc3a59135940672572bcbedc2ac3e6178fd484d367fef8f0e9c5c0809b`).
 A read-only SDK/daemon RPC, logging and audit trace found no additional header
 value disclosure. This remains an author-side review.
 
