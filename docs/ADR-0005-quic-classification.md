@@ -1,6 +1,6 @@
 # ADR-0005: QUIC classification and policy
 
-Статус: **accepted, candidate datapath with capability gate** (2026-11-08). Pinned gvproxy patch содержит QUIC v1/v2 Initial parsing, SNI и domain UDP policy с отказом Retry/0-RTT/ECH; gateway/daemon принимают UDP domain-правила только при явной `QUICEnabled` capability (`--quic-experimental`, acceptance only). Live QUIC handshake-матрица через control plane не прогонялась, поэтому по умолчанию действует port-level deny.
+Статус: **accepted, validated behind the capability gate** (2026-11-08). Pinned gvproxy patch содержит QUIC v1/v2 Initial parsing, SNI и domain UDP policy с отказом Retry/0-RTT/ECH; gateway/daemon принимают UDP domain-правила только при явной `QUICEnabled` capability (`--quic-experimental`, acceptance only). Live owned-VM матрица пройдена: настоящий guest HTTP/3 handshake с allow по SNI, wrong/absent SNI deny без контакта host, synthetic Retry/0-RTT deny, QUIC v2 allow, no-allow DNS refuse, IPv4/IPv6 UDP default deny, отказ создания правила без флага. По умолчанию capability выключена и действует port-level deny; literal UDP/443, полные Retry/0-RTT handshakes, live ECH и two-VM matrix не заявляются.
 Дата: 2026-11-07. Владелец: network policy. Связано: P-02, DoH/DoT bypass.
 
 ## Контекст
