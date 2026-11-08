@@ -59,21 +59,27 @@ host build image/toolchain digest и доверенная подпись арт�
 controlled smoke не проверял конфликтующий PATH. Решение об изменении loader
 поведения ожидает владельца. Точные commits, hashes и ограничения — в
 [PLAN.md](../PLAN.md).
-Кандидаты не опубликованы и не имеют CI по tagged dependency graph.
+CLI `.42` дополнительно закрывает утечку malformed `--header`/`--secret-header` в stderr (`aef1920` + runner-level canary test; полный race/static/vulnerability и cross-build набор повторён на точном code head; evidence SHA см. PLAN.md). Daemon `.49` и CLI `.42` (`c6dc497`, `6514389`) проверяют единственную literal-matching секцию CHANGELOG и публикуют именно её; synthetic тесты покрывают duplicate/missing/empty headings и прежний regex wildcard case. `actionlint v1.7.12` прошёл на всех восьми module worktrees. Все candidate branches чистые и локальные; удалённые PR/tag не создавались, tagged-dependency CI не запускался.
+
+Ограничение release graph: daemon `.49` пока pin'ит runtime `.29`; Linux shim/build branch `feature/linux-shim-build` не входит в daemon candidate dependency graph и не заявлен как выпущенная Linux backend feature. CI jobs помимо release-build всё ещё используют mutable `ubuntu-latest`/action tags. CLI tag workflow не имеет M7-specific external approval gate; tag нельзя создавать до M7.
 
 **Следующие gaps по приоритету:**
 
 1. Получить независимый security review текущего набора candidate commits (M7).
    Само-ревью в [`SECURITY-REVIEW-2026-11-07.md`](SECURITY-REVIEW-2026-11-07.md)
    его не заменяет. До включения MCP trusted provider закрыть approval-context
-   disclosure и legacy `Headers` migration blocker; решение по статическим
-   заголовкам владельца пока ожидается.
+   disclosure и legacy `Headers` migration blocker. По v0.0.48 upgrade path
+   подтвердили: v0.0.49 читает тот же registry и отправляет прежние literal
+   values после approval; schema-aware quarantine с сохранением recovery data
+   — безопасное предложение, owner decision ожидается. Отдельно ожидается
+   owner decision по static-header policy и Linux loader PATH precedence.
 2. Квалифицировать pinned Linux libkrun/libkrunfw build recipe с полным
    toolchain/provenance и расширить
    native Linux product backend acceptance; затем провести полную
    version-matched `sbx v0.50.1` parity matrix. Pinned Linux ARM64 task smoke
    пройден в macOS-hosted nested KVM; native Linux host behavior, полный daemon
-   lifecycle и полная parity не квалифицированы. Закрыть loader PATH precedence
+   lifecycle и полная parity не квалифицированы. Linux build branch не
+   интегрирована в daemon `.49` candidate graph. Закрыть loader PATH precedence
    только после owner decision по security-контракту.
 3. Воспроизвести двух-VM IPv6 matrix после RA fix; закрыть QUIC ECH/full
    Retry/0-RTT и другие claims только после положительных и отрицательных
@@ -81,9 +87,10 @@ controlled smoke не проверял конфликтующий PATH. Реше
 4. Продолжить registry custom-port/IP-literal, org-policy filesystem/MCP/secret,
    multi-tenancy, Windows policy-token ACL, custom CA и platform acceptance gaps.
    Windows WHP flow остаётся отдельно от текущего release slice.
-5. После review/validation подготовить PR и tagged-source SBOM/provenance. Не
-   создавать публичные PR/tag/release без отдельной авторизации; local candidate
-   validation не равна M7 approval.
+5. После review/validation подготовить PR и tagged-source SBOM/provenance;
+   убрать mutable CI runner/action refs либо зафиксировать приемлемое исключение.
+   Не создавать публичные PR/tag/release без отдельной авторизации; local
+   candidate validation не равна M7 approval.
 
 Статусы ниже исторического снимка на 2026-11-06 сохранены для контекста; выше
 указанная сводка и `PLAN.md` отражают текущее состояние.
