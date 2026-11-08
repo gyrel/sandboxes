@@ -1,6 +1,6 @@
 # ADR-0004: IPv6 datapath
 
-Статус: **proposed** (design gate; currently fail-closed).
+Статус: **accepted, phase 1–2 candidate** (2026-11-08). Схема/CLI принимают v6; gateway и pinned gvproxy содержат candidate-datapath (ULA/RA, AAAA, v6 matching, SNI-binding, `guest-ipv6:` publish), но capability по умолчанию выключена и routed v6 egress live-матрица не пройдена. Fail-closed сохраняется.
 Дата: 2026-11-07. Владелец: network policy. Связано: P-02/P-03, этап 1.
 
 ## Контекст

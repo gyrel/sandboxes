@@ -1,6 +1,6 @@
 # ADR-0003: self-hosted control plane and governance
 
-Статус: **proposed** (заменяет модель «cloud только с выделенным tenant»).
+Статус: **accepted, preview implemented** (2026-11-08). `rheic-server` реализует single-node preview (TLS-only, SQLite, Ed25519 canonical bundles, NDJSON audit ingest); OIDC/RBAC, policy sync, audit export и multi-tenancy остаются открытыми.
 Дата: 2026-11-07. Владелец: governance/cloud. Связано: этапы 9–10, P-30/P-33.
 
 ## Контекст
