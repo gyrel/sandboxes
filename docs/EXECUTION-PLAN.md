@@ -1,13 +1,13 @@
 # Единый план исполнения: доделать клон Docker Sandboxes
 
-Дата обновления: **2026-11-07** (Env lifecycle и MCP dependency checkpoints сверены; M7 и runtime parity остаются незакрыты).
+Дата обновления: **2026-11-09**. Текущие release/M7 факты сверены с `PLAN.md` и кандидатными worktree; исторические execution notes ниже сохранены как журнал.
 Baseline: Docker `sbx v0.50.1` (`ddb0268d…`), macOS 27 ARM64. Продукт — Rheic,
 canonical CLI — **`rsbx`**, организация `rheic`, Go namespace `github.com/rheic/*`.
 
 Документ остаётся единым заданием для агента-исполнителя и заменяет прежние
 `PARITY-REMAINING-PLAN.md` и `D6-GPT-MULTILAYER-FIX.md`; выполненные этапы повторно
-не реализовывать. При расхождении со старыми снапшотами статусов в `PLAN.md`
-(§2, §5, §16, шапка) приоритет у проверенных released-фактов и этого плана.
+не реализовывать. При расхождении применять `AGENTS.md`, затем актуальную сводку `PLAN.md`;
+исторические заметки этого документа не переопределяют текущий release status.
 Источники фактов: `docs/PARITY.md`, `docs/REVERSE-ENGINEERING.md`,
 `docs/PARITY-BATCH-2026-11-01.md`, `docs/SECURITY-REVIEW-2026-11-01.md`,
 `docs/HANDOFF-2026-11-02.md`, `docs/ADR-0001-http-policy-proxy.md`,
@@ -38,10 +38,41 @@ Kimi и DeepSeek Harness (`dsh`) — расширения Rheic сверх sbx. 
 11 обязательных встроенных агентов baseline: claude, codex, copilot, cursor,
 devin, docker-agent, droid, gemini, kiro, opencode, shell.
 
-## 2. Проверенное состояние на 2026-11-03
+## 2. Проверенное состояние и ближайшие release gaps — 2026-11-09
 
-Снимок ниже уточнён актуальной дельтой в начале раздела; более поздние execution
-notes имеют приоритет над историческими release-заметками.
+Локальные release candidates API `v0.0.23`, SDK `v0.0.21`, daemon `v0.0.49`,
+CLI `v0.0.42` подготовлены в отдельных clean worktree. В них добавлен типизированный
+host-vault путь для MCP headers, обновлены generated API sources/checksums и
+проверки. Логотип находится во всех README восьми модулей; TUI CLI рисует синюю
+акулу блоковыми Unicode-символами. Candidate tests, vet, strict lint,
+govulncheck, module checks, SBOM/license evidence и cross-builds проходят на
+macOS/arm64; точные commits, hashes и ограничения — в [PLAN.md](../PLAN.md).
+Кандидаты не опубликованы и не имеют CI по tagged dependency graph.
+
+**Следующие gaps по приоритету:**
+
+1. Получить независимый security review текущего набора candidate commits (M7).
+   Само-ревью в [`SECURITY-REVIEW-2026-11-07.md`](SECURITY-REVIEW-2026-11-07.md)
+   его не заменяет.
+2. Провести Linux/KVM qualification и полную version-matched `sbx v0.50.1`
+   parity matrix. Текущие live runtime результаты в основном macOS/arm64.
+3. Воспроизвести двух-VM IPv6 matrix после RA fix; закрыть QUIC ECH/full
+   Retry/0-RTT и другие claims только после положительных и отрицательных
+   runtime controls.
+4. Продолжить registry custom-port/IP-literal, org-policy filesystem/MCP/secret,
+   multi-tenancy, Windows policy-token ACL, custom CA и platform acceptance gaps.
+   Windows WHP flow остаётся отдельно от текущего release slice.
+5. После review/validation подготовить PR и tagged-source SBOM/provenance. Не
+   создавать публичные PR/tag/release без отдельной авторизации; local candidate
+   validation не равна M7 approval.
+
+Статусы ниже исторического снимка на 2026-11-06 сохранены для контекста; выше
+указанная сводка и `PLAN.md` отражают текущее состояние.
+
+## 2.1 Историческое состояние на 2026-11-03
+
+Поздние execution notes ниже описывают последовательность изменений, а не
+текущий status ledger.
 
 **Policy RPC train + TUI slice 2026-11-06:** слиты и протегированы
 API [#15](https://github.com/rheic/sandboxes-api/pull/15) → `v0.0.17`
@@ -235,18 +266,18 @@ check. Для релизного E2E использовать только tagge
 
 | Этап | Содержание | Закрывает | Статус | Блокер |
 |---|---|---|---|---|
-| 0 | Brand-polish, теги, актуализация ledger/документов | процесс | docs/site tracked; bilingual check passes; latest tags inventoried; fresh standalone module checks and publishable plan remote remain open | plan repository has no Git remote configured |
-| 1 | Network policy: MITM HTTP, IPv6, ECH/DoH, global FS rules, policy-команды | P-02/P-03/P-21 | partial | ADR-0001 implementation gate |
-| 2 | Секреты/OAuth: провайдер-адаптеры, `--ref/--command`, scopes/audit, fault matrix | P-04/P-38 | multi-service broker fixes merged; remaining work open | synthetic accounts, independent review |
-| 3 | Registry pull/push в guest через broker | P-04/P-06 | Docker Hub pull/push protocol merged; owned-VM acceptance и другие registries открыты | этап 2, nested Docker |
-| 4 | Агенты (11 Docker built-ins), models, skills, SSH | P-05/P-39 | CLI PR #42 and daemon PR #45 CI-green; both await review; shell/Gemini launch probes passed; Kimi is marked available in PR #42, other Docker built-ins remain preview | PR reviews, remaining provider runtime acceptance, licensing/SBOM, exact baseline comparison, security review |
-| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | partial (CLI PR #43 static preview and #49 env create/run/exec/rm merged; post-merge CI `42377058033` green; credential scopes/reconciliation/full schema/runtime parity absent) | same-version env runtime fixture |
-| 6 | MCP gateway | P-39 | partial: API/SDK/daemon remote MCP and host-vault header references merged; CLI remote registration/allowlist merged; CLI vault headers released in `v0.0.40` against SDK `v0.0.20`; local stdio manager is fail-closed without production trusted approval provider | trusted approval/policy enforcement, full Docker workflow and runtime parity |
-| 7 | Полный local CLI, TUI, diagnostics | P-14/P-22/P-39 | partial (6 command families unsupported; env plan/create/run/exec/rm merged; small settings and 4-section diagnose) | APIs and prior security-dependent stages |
-| 8 | Runtime depth: 27+ слоёв, fault matrix, durable journal | P-06/M7 | gvproxy patch/dependency PR #29 CI-green; 27+ layer and durable journal gaps remain | PR review; новый GPT/merge design |
-| 9 | Cloud control plane + TS SDK | P-39/M8 | absent | tenant/budget |
-| 10 | Governance/audit | M9 | absent | org policy contract |
-| 11 | Платформы (Linux KVM, Windows WHP), installer, M7 | release | Windows host-слой слит; live owned-VM acceptance не пройдена; ADR-0003 self-hosted governance, ADR-0004 IPv6, ADR-0005 QUIC; verified install script merged | реализация ADR, Linux KVM/WHP runner, UTM guests без QEMU guest agent, independent review |
+| 0 | Brand-polish, tags, ledger/docs | process | logo/readme branches and local release candidates prepared; module candidates clean | release repo has no remote; publish actions need explicit authorization |
+| 1 | Network policy: IPv6, QUIC, ECH/DoH, filesystem rules, policy commands | P-02/P-03/P-21 | IPv6/QUIC are opt-in candidate/live-tested on macOS; full ECH/Retry controls, filesystem rules, full parity remain open | Linux/KVM and runtime fixtures |
+| 2 | Secrets/OAuth, scopes/audit, fault matrix | P-04/P-38 | host vault and scoped proxy slices implemented; provider/account coverage and independent security review remain open | synthetic-only validation; reviewer/M7 |
+| 3 | Registry pull/push broker | P-04/P-06 | owned-VM pull/push/redirect/realm controls passed; custom ports/IP literals and broader registry parity open | controlled VM/runtime matrix |
+| 4 | Agents, models, skills, SSH | P-05/P-39 | shell/Gemini launch probes; remaining built-ins and same-version provider/runtime parity incomplete | safe provider fixtures and baseline comparison |
+| 5 | Kits/templates/env/volumes/clone | P-13/P-39 | env lifecycle implemented; clone/full schema/credential-scope runtime parity incomplete | same-version fixtures |
+| 6 | MCP gateway | P-39 | typed host-vault headers in local API/SDK/daemon/CLI candidates; approval/policy executor remains fail-closed; no production trusted approval provider | independent review and policy design |
+| 7 | Local CLI/TUI/diagnostics | P-14/P-22/P-39 | release candidate includes CLI/TUI logo; several parity command families remain unsupported or incomplete | API and security-dependent stages |
+| 8 | Runtime depth and fault matrix | P-06/M7 | key network paths tested; 27+ layer and durable journal gaps remain | runtime design/evidence |
+| 9 | Cloud control plane + TS SDK | P-39/M8 | not implemented | separate tenant and budget |
+| 10 | Governance/audit | M9 | self-hosted MVP partial; filesystem/MCP/secrets org rules, offline behavior and multi-tenancy open | policy contract and multi-tenant design |
+| 11 | Linux/Windows, installer, M7 | release | macOS install path and macOS live evidence; Linux/KVM and independent review open; Windows WHP remains deferred | platform-specific runners and external reviewer |
 
 **P-13 environment CLI gate — 2026-11-07.** CLI PR #49 was rebased onto current
 main as `0790ea4d4884ccaffd4d6654e4a708f247e547d6`, merged as
