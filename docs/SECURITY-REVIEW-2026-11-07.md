@@ -654,7 +654,9 @@ behavior is fail-closed and does not require a new owner decision.
   SHA exactly equal to `GITHUB_SHA`. Shell controls cover one matching and four
   rejected values per module and statically assert every inline gate. Fresh
   release-note and pre-tag controls pass for all four candidates; actionlint
-  v1.7.12 passes. Raw output is recorded in `PLAN.md`.
+  v1.7.12 passes. The fresh helper/release-note/pre-tag controls also passed in
+  the isolated Lima Ubuntu 24.04.5 ARM64 guest; raw output is recorded in
+  `PLAN.md`.
 - This does not create GitHub environment protection. Read-only GitHub API
   inspection found no `m7-external-security-review` environment in either repo;
   the missing configuration therefore remains a hard release gate. API `.23`
