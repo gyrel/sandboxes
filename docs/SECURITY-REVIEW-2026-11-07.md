@@ -642,6 +642,24 @@ behavior is fail-closed and does not require a new owner decision.
   [libkrun proxy update path](https://github.com/libkrun/libkrun/blob/227b2de6ed323fe180e02f871c5f325a90c13cc2/src/devices/src/virtio/vsock/muxer_thread.rs),
   and [libkrun context release](https://github.com/libkrun/libkrun/blob/227b2de6ed323fe180e02f871c5f325a90c13cc2/src/libkrun/src/lib.rs).
 
+### M7 workflow approval identity follow-up — 2026-11-09
+
+- Workflow audit found the daemon and CLI release gates and all three CLI image
+  gates accepted a reusable boolean independent of the candidate SHA. Candidate
+  daemon `6be3b5cf46b39739acb6cd7e3a0d8933e960c293` and CLI
+  `224964838a7b97e8eaa6833dbbf8a994a8e7cf1c` now require
+  `M7_EXTERNAL_SECURITY_REVIEW_APPROVED_COMMIT` to be a 40-character lowercase
+  SHA exactly equal to `GITHUB_SHA`. Shell controls cover one matching and four
+  rejected values per candidate; release-note and pre-tag controls pass, and
+  actionlint v1.7.12 passes.
+- This does not create GitHub environment protection. Read-only GitHub API
+  inspection found no `m7-external-security-review` environment in either repo;
+  the missing configuration therefore remains a hard release gate. API `.23`
+  and SDK `.21` still have no tag/release workflows and rely on the documented
+  manual pre-tag process. The approval variable must be updated to the exact
+  reviewed final commit after independent review; no approval or publication
+  occurred here.
+
 Fresh read-only GitHub recheck on 2026-11-09 confirms all four exact candidate
 tags remain absent, all four repositories still have zero open PRs, Actions
 environments, and repository variables, and all remote `main` refs match the
