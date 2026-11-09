@@ -714,3 +714,10 @@ deletions without bypass. No required deployment rule is configured.
   evidence is in `PLAN.md`.
 - `actionlint v1.7.12` passes every workflow YAML file across the six final
   branches; checksummed output is recorded in `PLAN.md`.
+- A scan of all workflow YAML found 179 external `uses:` references and no
+  unpinned refs; checksummed output is recorded in `PLAN.md`.
+- A dedicated nested Lima VM exposed `/dev/kvm` and returned KVM API version
+  12, but its authoritative host metadata is still `darwin/aarch64`. The exact
+  daemon `.49` → runtime `.29` Linux live path remains untested; the current
+  live harness is Darwin-only and the released runtime source has no Linux
+  binary asset bundle. See the KVM probe evidence and limits in `PLAN.md`.
