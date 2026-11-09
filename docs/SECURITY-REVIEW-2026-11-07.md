@@ -535,6 +535,16 @@ behavior is fail-closed and does not require a new owner decision.
   four candidate snapshots. Raw output:
   `/private/tmp/rheic-pretag-shellcheck-all-v0.11.0-20261109.log`, SHA-256
   `18182184a0ac33e8bada54712345f796f5446aba532ed2815da6e7b700de82b2`.
+  A final source-diff audit then found and removed extra blank EOF lines in
+  both guard scripts across the four candidates. Final heads are API
+  `e63cc5167adf7085d38ceb5333ddd94a33e41068`, SDK
+  `466b2b2e0d17842345b1470430776cb3f7e11e30`, daemon
+  `a5d8b7d0e195dabf12d81d700af2f977df6809f9`, and CLI
+  `75240d7b9c11aeaa517d8353f00ddb23dc0aa6d2`; diff hygiene, shell syntax,
+  release-note checks, candidate guard controls, and ShellCheck passed on these
+  exact snapshots. Raw output:
+  `/private/tmp/rheic-pretag-final-shellcheck-20261109.log`, SHA-256
+  `c02a08205ecd5b41d584a464aa089da8e933ff517200796186a99b7a35df35bc`.
 
 ### Remaining security/release blockers
 
