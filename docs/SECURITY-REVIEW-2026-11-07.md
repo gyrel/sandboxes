@@ -450,12 +450,12 @@ libkrun proxy reaper cleanup/reconnect gate. Evidence:
 ## 9. Fresh release-candidate review update — 2026-11-09
 
 This updates the maintainer handoff only; it is not independent sign-off.
-Current local release source heads are API `325af0f` (`v0.0.23`), SDK
-`96fc513` (`v0.0.21`), daemon `43a2013` (`v0.0.49`), and CLI `d6a00da`
+Current local release source heads are API `526c779` (`v0.0.23`), SDK
+`465f042` (`v0.0.21`), daemon `abddcc4` (`v0.0.49`), and CLI `48082fe`
 (`v0.0.42`). Daemon `dbbf2cc` added three test regressions for remote/stdio
-removal and remote policy revocation during approval. Follow-up commit `43a2013`
-adds a legacy-header fail-closed regression. The candidates remain local; no
-candidate PR or tag exists.
+removal and remote policy revocation during approval; `43a2013` adds a legacy-
+header fail-closed regression; `abddcc4` adds the pre-tag approval workflow.
+The candidates remain local; no candidate PR or tag exists.
 
 ### Resolved: secret environment references are rejected
 
@@ -514,6 +514,14 @@ behavior is fail-closed and does not require a new owner decision.
   and SDK have no tag-triggered workflow. Raw response archive:
   `/private/tmp/rheic-github-ruleset-detail-audit-20261109.json`, SHA-256
   `d23a59304bf1882b045d2acbc1af5152fa28befef6c5d219e1d6dc16db388bab`.
+- All four candidate branches now include a manual pre-tag M7 workflow that
+  validates the exact `main` SHA, requested version, absent remote tag and
+  changelog, then uses the M7 environment. The workflows pass `actionlint`
+  v1.7.12 and local release-note positive/negative controls. They have not run
+  on GitHub. The current repositories have no protected M7 environments or
+  approval variables; the matching `v*` rulesets also lack required-deployment
+  rules and permit organization-admin bypass. The workflow preparation alone
+  therefore does not enforce a pre-tag review or authorize release.
 
 ### Remaining security/release blockers
 
