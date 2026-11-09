@@ -560,11 +560,26 @@ behavior is fail-closed and does not require a new owner decision.
   `RSBX_NO_VERIFY=1` is now accepted only with an explicit local `--file`, and
   other values are rejected. A new shell-contract test covers remote bypass
   rejection, invalid values, and successful explicit offline installation;
-  its CI job is Linux-only and has not yet run on GitHub. Exact CLI head
-  `b0c57c0290db996a94c12c559d4202c55c8ccb0f` passed Linux ShellCheck `0.11.0`,
-  syntax and release/install controls. Raw output:
-  `/private/tmp/rheic-cli-installer-verify-linux-20261109.log`, SHA-256
-  `347be02fbdf230a725e11996646c696548a0211ee85c26937d706e0df7b8642b`.
+  Linux and macOS CI jobs exercise the platform-specific paths; neither has
+  run on GitHub yet. A follow-up makes macOS signing, strict signature
+  verification, and quarantine removal fail closed, with mocked Darwin
+  controls in the same test. Exact CLI head
+  `010e0ff81ec636532a860abbd8195a6c396ddc4f` passed macOS 27.0 native tests
+  using real ad-hoc signing plus all mocked failures, actionlint `1.7.12`,
+  ShellCheck `0.11.0`, syntax, and Linux installer/release controls. Linux log:
+  `/private/tmp/rheic-cli-installer-signed-final-linux-20261109.log`, SHA-256
+  `12ad4ecb2970abdf5b0b2b772489641707f70a6cc866126e66bc12e6a6cd51df`.
+  macOS log `/private/tmp/rheic-cli-installer-macos-review-20261109.log`,
+  SHA-256 `6cea244b128493bd00ad5c4339700e51b0abd9b0fd9c6e9e9e133141751589b3`.
+  GitHub retired the `macos-14` runner label on 2026-11-02; the new job uses
+  supported `macos-15` ([runner documentation](https://github.com/actions/runner-images/blob/main/README.md)).
+  CLI changelog commit `28b9da56b9ac069d95417c3efc1d0ef1b01ae6c2` is the exact
+  final candidate head; checks were repeated there. Linux log:
+  `/private/tmp/rheic-cli-installer-exact-final-linux-20261109.log`, SHA-256
+  `87cdfcc4a717fcd5860a86c485fd33203e2539db1088247dbd59d0cdf29adc77`.
+  macOS log:
+  `/private/tmp/rheic-cli-installer-exact-macos-20261109.log`, SHA-256
+  `22aba6f0e19ee1860f1facbe792afbcdc01af9ed62d318333af67a834a76ca84`.
 
 ### Remaining security/release blockers
 
