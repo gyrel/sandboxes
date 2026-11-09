@@ -644,14 +644,17 @@ behavior is fail-closed and does not require a new owner decision.
 
 ### M7 workflow approval identity follow-up — 2026-11-09
 
-- Workflow audit found the daemon and CLI release gates and all three CLI image
-  gates accepted a reusable boolean independent of the candidate SHA. Candidate
-  daemon `6be3b5cf46b39739acb6cd7e3a0d8933e960c293` and CLI
-  `224964838a7b97e8eaa6833dbbf8a994a8e7cf1c` now require
+- Workflow audit found reusable boolean approval in all four module pre-tag
+  gates, daemon and CLI release gates, and three CLI image gates. Candidate
+  API `38660f7422dc9f4f860b81bc8dda0e984ea4fe26`, SDK
+  `31cbfc6ba4b9e84fbdf4b859cf056eaf4c85a76c`, daemon
+  `dc33c9c54960c404a556e8f84a577389165dff62`, and CLI
+  `70bce2da11aaccdbac736bd5a904d3639f8f5c1a` now require
   `M7_EXTERNAL_SECURITY_REVIEW_APPROVED_COMMIT` to be a 40-character lowercase
   SHA exactly equal to `GITHUB_SHA`. Shell controls cover one matching and four
-  rejected values per candidate; release-note and pre-tag controls pass, and
-  actionlint v1.7.12 passes.
+  rejected values per module and statically assert every inline gate. Fresh
+  release-note and pre-tag controls pass for all four candidates; actionlint
+  v1.7.12 passes. Raw output is recorded in `PLAN.md`.
 - This does not create GitHub environment protection. Read-only GitHub API
   inspection found no `m7-external-security-review` environment in either repo;
   the missing configuration therefore remains a hard release gate. API `.23`
