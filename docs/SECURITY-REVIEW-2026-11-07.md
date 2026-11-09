@@ -331,9 +331,12 @@ environments and variables do not yet exist, so the workflows fail closed by
 default. Before any release, configure each environment with required reviewers
 and set the variable only after the independent M7 review. The gate does not
 prevent creation of a Git tag itself, so tag creation must still be withheld
-until M7 passes. Normal CI still uses mutable runner/action references;
-release-build containers are pinned by digest. No candidate branch or tag was
-pushed and no PR was opened.
+until M7 passes. Follow-up CI hardening pins Ubuntu runners and upstream SHAs
+for checkout/setup-go/upload-artifact in local branches across all eight
+modules; `actionlint v1.7.12` passes, but remote CI has not run and these commits
+are not published. Current remote `main` branches still have the old mutable
+refs until those branches are merged. No candidate branch or tag was pushed and
+no PR was opened.
 Raw workflow/actionlint logs, gate-control results, remote environment checks,
 source identity, and bilingual docs build output are checksummed at
 `/private/tmp/rheic-m7-release-gates-20261109/SHA256SUMS` (manifest SHA-256
