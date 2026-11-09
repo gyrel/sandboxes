@@ -334,6 +334,10 @@ prevent creation of a Git tag itself, so tag creation must still be withheld
 until M7 passes. Normal CI still uses mutable runner/action references;
 release-build containers are pinned by digest. No candidate branch or tag was
 pushed and no PR was opened.
+Raw workflow/actionlint logs, gate-control results, remote environment checks,
+source identity, and bilingual docs build output are checksummed at
+`/private/tmp/rheic-m7-release-gates-20261109/SHA256SUMS` (manifest SHA-256
+`4ef33290bd086a6a84a19ea892d625cfe715d7d0461e3669342dd0db3cf41f5a`).
 
 ### Docker MCP header syntax baseline
 
