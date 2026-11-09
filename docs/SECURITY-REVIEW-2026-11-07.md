@@ -580,6 +580,18 @@ behavior is fail-closed and does not require a new owner decision.
   macOS log:
   `/private/tmp/rheic-cli-installer-exact-macos-20261109.log`, SHA-256
   `22aba6f0e19ee1860f1facbe792afbcdc01af9ed62d318333af67a834a76ca84`.
+  A final installer-input follow-up validates release tags as stable
+  `v?major.minor.patch` before invoking download tools. Path-like, option-like,
+  and leading-zero inputs are tested with `gh`/`curl` stubs, asserting no
+  downloader call. Exact CLI head
+  `6de2f556cb2841257d2cbf4d8df0dff8fcb8187b` passed Linux ShellCheck `0.11.0`,
+  Linux and macOS installer/release controls, macOS signing failure controls,
+  actionlint `1.7.12`, and diff hygiene. Linux log:
+  `/private/tmp/rheic-cli-installer-hermetic-final-linux-20261109.log`, SHA-256
+  `0b037c65b94e7ae5099aa863bd309ca414ed70b2dca001b53bc0caaf076d9f9a`.
+  macOS log:
+  `/private/tmp/rheic-cli-installer-hermetic-macos-20261109.log`, SHA-256
+  `c9983b1c09b9fa49a14802e0629605a957b4dad59405a6d86d7ae0e2f38ef2fd`.
 
 ### Remaining security/release blockers
 
