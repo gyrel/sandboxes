@@ -450,11 +450,12 @@ libkrun proxy reaper cleanup/reconnect gate. Evidence:
 ## 9. Fresh release-candidate review update — 2026-11-09
 
 This updates the maintainer handoff only; it is not independent sign-off.
-Current local release source heads are API `526c779` (`v0.0.23`), SDK
-`465f042` (`v0.0.21`), daemon `abddcc4` (`v0.0.49`), and CLI `48082fe`
+Current local release source heads are API `04d3a27` (`v0.0.23`), SDK
+`e59e5b7` (`v0.0.21`), daemon `02f2014` (`v0.0.49`), and CLI `6107eea`
 (`v0.0.42`). Daemon `dbbf2cc` added three test regressions for remote/stdio
 removal and remote policy revocation during approval; `43a2013` adds a legacy-
-header fail-closed regression; `abddcc4` adds the pre-tag approval workflow.
+header fail-closed regression; the latest commits add the pre-tag approval
+workflow and reusable exact-commit CI gate.
 The candidates remain local; no candidate PR or tag exists.
 
 ### Resolved: secret environment references are rejected
@@ -516,9 +517,11 @@ behavior is fail-closed and does not require a new owner decision.
   `d23a59304bf1882b045d2acbc1af5152fa28befef6c5d219e1d6dc16db388bab`.
 - All four candidate branches now include a manual pre-tag M7 workflow that
   validates the exact `main` SHA, requested version, absent remote tag and
-  changelog, then uses the M7 environment. The workflows pass `actionlint`
-  v1.7.12 and local release-note positive/negative controls. They have not run
-  on GitHub. The current repositories have no protected M7 environments or
+  changelog, runs the complete reusable CI workflow at that same commit, then
+  uses the M7 environment. GitHub's same-repository reusable workflow uses the
+  caller's commit and context. The workflows pass `actionlint` v1.7.12 and
+  local release-note positive/negative controls. They have not run on GitHub.
+  The current repositories have no protected M7 environments or
   approval variables; the matching `v*` rulesets also lack required-deployment
   rules and permit organization-admin bypass. The workflow preparation alone
   therefore does not enforce a pre-tag review or authorize release.
