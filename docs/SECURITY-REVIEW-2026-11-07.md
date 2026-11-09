@@ -480,7 +480,14 @@ behavior is fail-closed and does not require a new owner decision.
   passed on Darwin/ARM64; raw output
   `/private/tmp/rheic-daemon-v049-mcp-removal-candidate-20261109/race.log`,
   SHA-256 `724964c7681f55c369f37ca8da34a0e7e33b7219cce0292ef117b51d7530a1d4`.
-  Existing Linux ARM64 evidence covers the identical source tree.
+  Existing Linux ARM64 evidence covers the earlier stdio regression tree. The
+  exact current source tree `1db209d8c725f41edccfe98bf536375be582b56f` also
+  passed fresh `GOPROXY=off GOSUMDB=off GOWORK=off GOTOOLCHAIN=local go test
+  -race -count=1 ./...` in the installed Lima Ubuntu 24.04.5 ARM64 guest; output
+  `/private/tmp/rheic-daemon-v049-mcp-remote-race-20261109/linux-full-race.log`,
+  SHA-256 `5a9ee513583cd413f18a22a987e443aa447c2bf447592fed1e083cd710f51eb0`.
+  The focused new remote regression passed there too (log SHA-256
+  `9890798dfd3ed4de09a09cf980996ccddb2ca32e2ce7dc55a560c34956ded2eb`).
 - A live-shim VSOCK smoke kept one guest task running across two controlled
   TCP connections. The reaper removed each exact deferred proxy after about
   five seconds, and the second connection succeeded. Evidence:
