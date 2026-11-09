@@ -342,6 +342,14 @@ source identity, and bilingual docs build output are checksummed at
 `/private/tmp/rheic-m7-release-gates-20261109/SHA256SUMS` (manifest SHA-256
 `4ef33290bd086a6a84a19ea892d625cfe715d7d0461e3669342dd0db3cf41f5a`).
 
+The CLI Linux VM smoke ran a static ARM64 candidate binary in the Lima Ubuntu
+guest and verified version/help plus non-TTY refusal for MCP header operations;
+no synthetic canary appeared. The approval-terminal check rejected the command
+before header parsing, so this is not Linux runtime evidence for parser-error
+redaction. Evidence and binary hash:
+`/private/tmp/rheic-cli-linux-vm-smoke-20261109/SHA256SUMS` (manifest SHA-256
+`7bea2f6cfd8f598dcb93d8682f8d0c914edcad8f122b31e4b5894f17587d674d`).
+
 ### Docker MCP header syntax baseline
 
 Read-only same-platform help for pinned `sbx v0.50.1` (binary SHA-256
