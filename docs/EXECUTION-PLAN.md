@@ -40,60 +40,59 @@ devin, docker-agent, droid, gemini, kiro, opencode, shell.
 
 ## 2. Проверенное состояние и ближайшие release gaps — 2026-11-09
 
-Локальные release candidates API `v0.0.23`, SDK `v0.0.21`, daemon `v0.0.49`,
-CLI `v0.0.42` подготовлены в отдельных clean worktree. В них добавлен типизированный
-host-vault путь для MCP headers, обновлены generated API sources/checksums и
-проверки. Логотип находится во всех README восьми модулей; TUI CLI рисует синюю
-акулу блоковыми Unicode-символами. Candidate tests, vet, strict lint,
-govulncheck, module checks, SBOM/license evidence и cross-builds проходят на
-macOS/arm64. На Ubuntu 24.04 ARM64 повторены uncached race suites, vet, строгий
-lint, govulncheck и module checks для восьми кандидатов; production shim build
-и pinned Alpine task smoke прошли через containerd/nerdbox/libkrun в nested
-KVM. Это macOS-hosted VM evidence, не native Linux host qualification или
-полная lifecycle/parity матрица. Runtime manifest теперь pin'ит libkrun,
-libkrunfw и kernel source; Linux build recipe проверяет эти источники и
-отказывается перезаписывать непустой prefix. Полная bit-for-bit
-reproducibility и независимая provenance проверка артефактов пока не доказаны:
-host build image/toolchain digest и доверенная подпись артефактов отсутствуют.
-Кроме того, nerdbox ищет libkrun в PATH раньше LIBKRUN_PATH; безопасный
-controlled smoke не проверял конфликтующий PATH. Решение об изменении loader
-поведения ожидает владельца. Точные commits, hashes и ограничения — в
-[PLAN.md](../PLAN.md).
-CLI `.42` дополнительно закрывает утечку malformed `--header`/`--secret-header` в stderr (`aef1920` + runner-level canary test; полный race/static/vulnerability и cross-build набор повторён на точном code head; evidence SHA см. PLAN.md). Daemon `.49` и CLI `.42` (`c6dc497`, `6514389`) проверяют единственную literal-matching секцию CHANGELOG и публикуют именно её; synthetic тесты покрывают duplicate/missing/empty headings и прежний regex wildcard case. Fail-closed M7 gates добавлены в tag-release workflows daemon/CLI, gateway/guest и во все три CLI container-image publication workflows (`443f54f`, `9f125c4`, `f43cd2b`, `6d53563`, `147d681`). `actionlint v1.7.12` прошёл на всех семи затронутых workflow-файлах. Все candidate branches чистые и локальные; удалённые PR/tag не создавались, tagged-dependency CI не запускался.
+Финальные локальные release candidates находятся в отдельных чистых worktree:
+API `.24` (`06a2ed356221fb9f285904ab35104c3e1a247bf0`), SDK `.22`
+(`ba15e251e33448131a48a56ede25a2f78c21b8d0`), daemon `.50`
+(`6d21f3a25da538565744f700aebf3e482b1fe223`) и CLI `.43`
+(`f1da820a6deaff75a79c99e1afca7a990ded2d3c`). Downstream `go.sum` теперь
+содержит hashes точных API/SDK module archives. Кандидаты проверены с
+`GOWORK=off`: все четыре прошли fresh Linux ARM64 race suites, module verify,
+tidy-diff и module inventory. Evidence и SHA-256 находятся в `PLAN.md`.
+Финальный CLI дополнительно прошёл vet и strict lint (0 issues). Изменения
+пока локальные; hosted CI по тегированным исходникам не запускался.
 
-Ограничение release graph: daemon `.49` пока pin'ит runtime `.29`; Linux shim/build branch `feature/linux-shim-build` не входит в daemon candidate dependency graph и не заявлен как выпущенная Linux backend feature. Remote `main` пока сохраняет mutable `ubuntu-latest` и action major refs. В локальных ветках всех восьми модулей CI runner зафиксирован на `ubuntu-24.04`, а `checkout`, `setup-go`, `upload-artifact` запинены на upstream SHAs; эти workflow-only изменения прошли actionlint, но ещё не прошли remote CI и не опубликованы. Локальные M7 gates теперь сравнивают `M7_EXTERNAL_SECURITY_REVIEW_APPROVED_COMMIT` с точным `GITHUB_SHA` в pre-tag gates всех четырёх release candidates, tag-release workflows CLI/daemon/gateway/guest и трёх CLI image workflows. Synthetic positive/negative controls и actionlint проходят; свежие Linux shell controls четырёх кандидатов также проходят. Проверка GitHub API показывает, что `m7-external-security-review` environment отсутствует во всех шести затронутых репозиториях (API, SDK, daemon, CLI, gateway, guest). Поэтому required reviewer protection и commit approval не настроены; workflow остаётся fail-closed. В четырёх release-candidate repos tag-creation ruleset по-прежнему позволяет `OrganizationAdmin` обходить создание тега. До настройки protected environments, независимого review и устранения обхода публикация заблокирована.
+MCP security remediation завершена в daemon `.50` и совместимых API/SDK/CLI
+кандидатах: статические legacy `headers` не принимаются, schema v1/v2 мигрируется
+до запуска RPC, managed backups очищаются, credential values должны идти через
+host vault. Alpha migration удаляет прежние значения заголовков, включая
+безвредные; это явно согласованное владельцем изменение, но требует внимания
+операторов при обновлении.
+
+M7 release gate остаётся fail-closed. Все четыре окружения требуют reviewer
+`zloymelnik`, запрещают self-review и admin bypass; `v*` creation rulesets имеют
+ноль bypass actors. GitHub отклонил встроенную Actions integration как
+неподходящего actor (HTTP 422). Для автоматического создания тегов нужен
+установленный и разрешённый eligible GitHub App; кроме этого, нужны независимое
+review точных SHA, exact-SHA approval и hosted CI. Не восстанавливать
+OrganizationAdmin bypass. Подробные live evidence и residual risks — в
+[PLAN.md](../PLAN.md) и
+[security review](SECURITY-REVIEW-2026-11-07.md).
+
+Linux evidence включает Ubuntu 24.04.5 ARM64 Lima guest на macOS-хосте, nested
+KVM pinned Alpine task smoke и новые race/module checks. Это не native Linux
+host qualification и не полная daemon lifecycle acceptance. Linux shim/build
+worktree ещё не входит в daemon `.50` tagged dependency graph. Loader precedence
+(PATH before `LIBKRUN_PATH`) требует отдельного security решения владельца;
+не менять его молча. Полная same-version `sbx v0.50.1` parity, agent/provider,
+kit-v3 execution, сетевые крайние случаи и fault matrix остаются открыты.
+Windows runtime исключён из этой работы. Cloud tenant и полное governance/M8/M9
+покрытие также не заявлены завершёнными.
 
 **Следующие gaps по приоритету:**
 
-1. Получить независимый security review текущего набора candidate commits (M7).
-   Само-ревью в [`SECURITY-REVIEW-2026-11-07.md`](SECURITY-REVIEW-2026-11-07.md)
-   его не заменяет. До включения MCP trusted provider закрыть approval-context
-   disclosure и legacy `Headers` migration blocker. По v0.0.48 upgrade path
-   подтвердили: v0.0.49 читает тот же registry и отправляет прежние literal
-   values после approval; schema-aware quarantine с сохранением recovery data
-   — безопасное предложение, owner decision ожидается. Docker `sbx v0.50.1`
-   help разрешает vault placeholder через `--header`, тогда как Rheic разделяет
-   `--header` и `--secret-header`; live runtime parity не проверялась. Решение
-   по этой syntax/static-header policy и по Linux loader PATH precedence
-   ожидается от владельца.
-2. Квалифицировать pinned Linux libkrun/libkrunfw build recipe с полным
-   toolchain/provenance и расширить
-   native Linux product backend acceptance; затем провести полную
-   version-matched `sbx v0.50.1` parity matrix. Pinned Linux ARM64 task smoke
-   пройден в macOS-hosted nested KVM; native Linux host behavior, полный daemon
-   lifecycle и полная parity не квалифицированы. Linux build branch не
-   интегрирована в daemon `.49` candidate graph. Закрыть loader PATH precedence
-   только после owner decision по security-контракту.
-3. Воспроизвести двух-VM IPv6 matrix после RA fix; закрыть QUIC ECH/full
-   Retry/0-RTT и другие claims только после положительных и отрицательных
-   runtime controls.
-4. Продолжить registry custom-port/IP-literal, org-policy filesystem/MCP/secret,
-   multi-tenancy, Windows policy-token ACL, custom CA и platform acceptance gaps.
-   Windows WHP flow остаётся отдельно от текущего release slice.
-5. После review/validation подготовить PR и tagged-source SBOM/provenance;
-   убрать mutable CI runner/action refs либо зафиксировать приемлемое исключение.
-   Не создавать публичные PR/tag/release без отдельной авторизации; local
-   candidate validation не равна M7 approval.
+1. Закрыть M7: eligible GitHub App, independent human review точных кандидатов,
+   exact-SHA approval и зелёный hosted candidate CI. После этого отдельно
+   разрешить публикацию по правилам репозиториев.
+2. Подключить Linux shim/build к daemon release dependency graph и провести
+   Linux host/runtime lifecycle acceptance с изолированными owned ресурсами;
+   проверить loader конфликтный PATH только после решения по security contract.
+3. Провести полную side-by-side parity матрицу с Docker `sbx v0.50.1` для
+   команд, credentials, lifecycle, kits, сетевых путей и ошибок; отмечать
+   unsupported/fail-closed различия как blockers.
+4. Закрыть оставшиеся fault/reproducibility/provenance gates и platform evidence.
+5. Отдельными этапами продолжать cloud/governance M8/M9 и остальные P-01…P-39
+   gaps. Это шире текущих четырёх релизных кандидатов и не подтверждается их
+   race/static checks.
 
 Статусы ниже исторического снимка на 2026-11-06 сохранены для контекста; выше
 указанная сводка и `PLAN.md` отражают текущее состояние.
