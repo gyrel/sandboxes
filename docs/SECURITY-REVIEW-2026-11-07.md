@@ -340,15 +340,19 @@ no PR was opened.
 Raw workflow/actionlint logs, gate-control results, remote environment checks,
 source identity, and bilingual docs build output are checksummed at
 `/private/tmp/rheic-m7-release-gates-20261109/SHA256SUMS` (manifest SHA-256
-`4ef33290bd086a6a84a19ea892d625cfe715d7d0461e3669342dd0db3cf41f5a`).
+`9679b3597c80f43a640b07b70bed29d3a6071d4b5574025b08044f41856ab370`).
 
-The CLI Linux VM smoke ran a static ARM64 candidate binary in the Lima Ubuntu
-guest and verified version/help plus non-TTY refusal for MCP header operations;
-no synthetic canary appeared. The approval-terminal check rejected the command
-before header parsing, so this is not Linux runtime evidence for parser-error
-redaction. Evidence and binary hash:
+The CLI candidate received a fresh native Linux ARM64 module check in the Lima
+Ubuntu guest: race suite (471 passing Test events, zero failures), vet, build,
+tidy, module verification, strict lint (zero issues), and govulncheck (no
+findings). A static ARM64 candidate binary also ran version/help and
+non-interactive MCP header refusal; no synthetic canary appeared. The
+approval-terminal guard rejected these MCP operations before header parsing,
+so this is not Linux runtime evidence for parser-error redaction. The Linux
+guest is macOS-hosted, not a physical Linux runner. Full logs, source/toolchain
+identity, module graph, cleanup and binary hash:
 `/private/tmp/rheic-cli-linux-vm-smoke-20261109/SHA256SUMS` (manifest SHA-256
-`7bea2f6cfd8f598dcb93d8682f8d0c914edcad8f122b31e4b5894f17587d674d`).
+`6cd6bb9da5c1b44e543c322f1b197c8aba56f87109b272e6836e2b4ab6ea5f67`).
 
 ### Docker MCP header syntax baseline
 
