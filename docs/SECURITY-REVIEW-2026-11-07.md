@@ -613,3 +613,10 @@ behavior is fail-closed and does not require a new owner decision.
   environments/reviewers, native Linux host acceptance, full Docker `sbx`
   parity, signed artifact provenance and binary upgrade/rollback remain open.
   No PR, tag, release, or reviewer contact was made for this update.
+
+Fresh read-only GitHub recheck on 2026-11-09 confirms all four exact candidate
+tags remain absent, all four repositories still have zero open PRs, Actions
+environments, and repository variables, and all remote `main` refs match the
+candidate bases. The active tag-creation rulesets still grant
+`OrganizationAdmin` an `always` bypass; integrity rulesets deny tag updates and
+deletions without bypass. No required deployment rule is configured.
