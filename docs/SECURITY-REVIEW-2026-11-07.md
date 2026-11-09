@@ -409,10 +409,14 @@ identities are checksummed at
 
 The libkrun warning is emitted by the pinned v1.19.6 `ProxyRemoval::Deferred`
 path, which queues a proxy for its five-second reaper. The pinned source also
-contains the clean VSOCK shutdown release fix. The retained smoke stopped
-containerd about 100 ms after task deletion began, before the reaper interval;
-empty task/container listings and no remaining processes show harness cleanup,
-not completion of deferred proxy cleanup. The TTRPC close warning therefore
-remains unresolved; re-run with a grace period beyond five seconds and verify
-reconnect/cleanup behavior before classifying it. This source-level review is
-not an independent security review.
+contains the clean VSOCK shutdown release fix. A fresh explicit
+`io.containerd.nerdbox.v1` Alpine task printed `RHEIC_SHUTDOWN_GRACE_OK`, exited
+0, and had empty task/container listings after a seven-second wait. It
+reproduced the deferred proxy-removal warnings and the TTRPC
+`use of closed network connection` warning. The warning pattern thus persists
+past the reaper delay, but the available evidence does not directly prove proxy
+cleanup completion, same-guest reconnect behavior, or a resource leak. Keep the
+runtime gate open. Filtered raw output and post-wait listings:
+`/private/tmp/rheic-shutdown-triage-20261109a/evidence/retest.log` (SHA-256
+`19eef30d0717897b6b013da04b4b204ffa08ef6448f41d71afe9189223723fa4`). This
+source-level review is not an independent security review.
