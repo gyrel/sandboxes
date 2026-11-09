@@ -556,6 +556,15 @@ behavior is fail-closed and does not require a new owner decision.
   `1.7.12` pass. Linux output:
   `/private/tmp/rheic-pretag-strictsemver-linux-20261109.log`, SHA-256
   `9faa96a5e4ce9f4d8d3c42c42a48b695776be35119302a54b145f7fe0fe4152b`.
+  CLI `.42` installer review also closed a local verification bypass:
+  `RSBX_NO_VERIFY=1` is now accepted only with an explicit local `--file`, and
+  other values are rejected. A new shell-contract test covers remote bypass
+  rejection, invalid values, and successful explicit offline installation;
+  its CI job is Linux-only and has not yet run on GitHub. Exact CLI head
+  `b0c57c0290db996a94c12c559d4202c55c8ccb0f` passed Linux ShellCheck `0.11.0`,
+  syntax and release/install controls. Raw output:
+  `/private/tmp/rheic-cli-installer-verify-linux-20261109.log`, SHA-256
+  `347be02fbdf230a725e11996646c696548a0211ee85c26937d706e0df7b8642b`.
 
 ### Remaining security/release blockers
 
