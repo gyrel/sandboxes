@@ -644,19 +644,19 @@ behavior is fail-closed and does not require a new owner decision.
 
 ### M7 workflow approval identity follow-up — 2026-11-09
 
-- Workflow audit found reusable boolean approval in all four module pre-tag
-  gates, daemon and CLI release gates, and three CLI image gates. Candidate
-  API `38660f7422dc9f4f860b81bc8dda0e984ea4fe26`, SDK
-  `31cbfc6ba4b9e84fbdf4b859cf056eaf4c85a76c`, daemon
-  `dc33c9c54960c404a556e8f84a577389165dff62`, and CLI
-  `70bce2da11aaccdbac736bd5a904d3639f8f5c1a` now require
+- Workflow audit found reusable boolean approval in all module M7 gates. Current
+  heads API `88b51daef5406c1804197ad8a97a6de13beed5c9`, SDK
+  `2391886ae789c1b93c7076ab0bd990a75639f0d6`, daemon
+  `fc07983bb2f8f121343f8922295d45e9948e7ac0`, and CLI
+  `6378e9e2ba776bccc9cf40d63962c57ac3c4a458` require
   `M7_EXTERNAL_SECURITY_REVIEW_APPROVED_COMMIT` to be a 40-character lowercase
-  SHA exactly equal to `GITHUB_SHA`. Shell controls cover one matching and four
-  rejected values per module and statically assert every inline gate. Fresh
-  release-note and pre-tag controls pass for all four candidates; actionlint
-  v1.7.12 passes. The fresh helper/release-note/pre-tag controls also passed in
-  the isolated Lima Ubuntu 24.04.5 ARM64 guest; raw output is recorded in
-  `PLAN.md`.
+  SHA exactly equal to `GITHUB_SHA`; synthetic controls also require the GitHub
+  variable mapping and protected environment declaration. The gateway branch
+  `163b00de79a3feb56f416b451a2b4fb74539889a` and guest branch
+  `c9c02cbf9f9ed6e0635143bfe3568c15b0eefc68` have the same gate checks. Fresh
+  release-note and pre-tag controls pass for the four candidates; all six M7
+  controls pass in the isolated Lima Ubuntu 24.04.5 ARM64 guest; actionlint
+  v1.7.12 passes. Raw output hashes are recorded in `PLAN.md`.
 - This does not create GitHub environment protection. Read-only GitHub API
   inspection found no `m7-external-security-review` environment in the API,
   SDK, daemon, CLI, gateway, or guest repositories; required reviewer protection
@@ -664,11 +664,9 @@ behavior is fail-closed and does not require a new owner decision.
   workflows and rely on the documented manual pre-tag process. The approval
   variable must be updated to the exact reviewed final commit after independent
   review; no approval or publication occurred here.
-- Separate local gateway and guest M7 branches were also updated and gained the
-  README logo: gateway `657a45799ab8ec174c293779e361fe6ff0b639ce`, guest
-  `c4779afb378e56444febdc510a5b69d6f7c62569`. Their release workflows now use
-  exact-commit approval and pass local synthetic controls plus actionlint, but
-  they are not part of the four-module candidate test matrix.
+- Separate local gateway and guest M7 branches also gained the README logo.
+  Their updated SHAs are above; they are not part of the four-module release
+  candidate test matrix.
 
 Fresh read-only GitHub recheck on 2026-11-09 confirms all four exact candidate
 tags remain absent, all four repositories still have zero open PRs, Actions
