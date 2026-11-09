@@ -446,3 +446,73 @@ daemon `.49` release dependency graph and does not address the separate
 libkrun proxy reaper cleanup/reconnect gate. Evidence:
 `/private/tmp/rheic-nerdbox-ttrpc-evidence-20261109/SHA256SUMS` (SHA-256
 `685551632beba0aad428d79fc99964ced2281cc4a6649d582a90ac29ab39cde2`).
+
+## 9. Fresh release-candidate review update — 2026-11-09
+
+This updates the maintainer handoff only; it is not independent sign-off.
+Current local release source heads are API `325af0f` (`v0.0.23`), SDK
+`96fc513` (`v0.0.21`), daemon `89abb8c` (`v0.0.49`), and CLI `d6a00da`
+(`v0.0.42`). Daemon `89abb8c` adds only a removal-during-approval regression;
+its source tree is `bf0d76d3e5e7366e01ffe551e0faddcc72fe00f7`, identical to the
+previously Linux-validated test branch. No candidate PR or tag exists.
+
+### Resolved: secret environment references are rejected
+
+The earlier D4b concern that `${secret:service}` was resolved into guest
+process environment is resolved in the selected CLI/daemon candidates. CLI
+`.42` rejects such references in `exec -e`, `run -e`, and env files before it
+creates an SDK client; daemon `.49` independently rejects them in Create and
+Exec before runtime activity. The checks reject embedded as well as whole-value
+references, preserve ordinary environment values, and point users to supported
+host-proxy routes. Regression tests use synthetic names/values and no real
+credentials. Relevant tests include CLI
+`TestExecRejectsInvalidEnvAndUserBeforeConnecting`,
+`TestRunRejectsExtraWorkspacesAndInvalidFlags`,
+`TestEnvironmentCreateRejectsGuestSecretReferencesBeforeConnecting`, daemon
+`TestCreateBakesValidatedEnv`, and daemon
+`TestResolveSecretEnvRejectsGuestVisibleReferences`. This candidate-level
+behavior is fail-closed and does not require a new owner decision.
+
+### Current local and external evidence
+
+- Exact candidate race/static/vulnerability preflight is recorded in
+  `PLAN.md`. A fresh daemon `.49` full race suite after the test-only addition
+  passed on Darwin/ARM64; raw output
+  `/private/tmp/rheic-daemon-v049-mcp-removal-candidate-20261109/race.log`,
+  SHA-256 `724964c7681f55c369f37ca8da34a0e7e33b7219cce0292ef117b51d7530a1d4`.
+  Existing Linux ARM64 evidence covers the identical source tree.
+- A live-shim VSOCK smoke kept one guest task running across two controlled
+  TCP connections. The reaper removed each exact deferred proxy after about
+  five seconds, and the second connection succeeded. Evidence:
+  `/private/tmp/rheic-vsock-reaper-20261109/vsock-reaper-evidence.tar.gz`,
+  SHA-256 `4821943a7176cad335e78aae45e7b02c9b6c7b9dff54bf4258e7a7566277b27d`.
+  This was nested Lima Ubuntu ARM64 hosted on macOS, not physical Linux host
+  qualification and not daemon `.49`'s released runtime `.29`.
+- GitHub API audit shows active default-branch rulesets and active `v*` tag
+  creation/integrity rulesets in all four repositories. Tag creation is
+  restricted to organization admins, but the creation ruleset grants admins an
+  `always` bypass. The integrity ruleset denies tag edits/deletion with no
+  bypass. M7 GitHub environments and variables are absent in all four repos;
+  daemon/CLI tag workflows fail closed before binary publication, whereas API
+  and SDK have no tag-triggered workflow. Raw response archive:
+  `/private/tmp/rheic-github-ruleset-detail-audit-20261109.json`, SHA-256
+  `d23a59304bf1882b045d2acbc1af5152fa28befef6c5d219e1d6dc16db388bab`.
+
+### Remaining security/release blockers
+
+- Daemon `.49` loads legacy v0.0.48 remote MCP registry `Headers` and can still
+  transmit them. The synthetic reproducer is at
+  `/private/tmp/rheic-legacy-mcp-repro-20261109/SHA256SUMS`. Quarantine/migration
+  policy requires the owner's security-contract decision; preserve old data and
+  do not send/display it until explicit migration or re-registration.
+- A trusted MCP approval provider would not receive enough destination/header
+  scope to make an informed decision. No production provider is configured and
+  current behavior fails closed; do not enable one until approval context and
+  invalidation are fixed and independently reviewed.
+- Static custom MCP headers can contain a secret even when the name does not
+  look sensitive. The owner policy for static headers versus vault-only
+  headers remains pending.
+- Independent external review, tag-triggered CI on candidates, protected M7
+  environments/reviewers, native Linux host acceptance, full Docker `sbx`
+  parity, signed artifact provenance and binary upgrade/rollback remain open.
+  No PR, tag, release, or reviewer contact was made for this update.
