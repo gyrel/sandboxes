@@ -697,3 +697,18 @@ environments, and repository variables, and all remote `main` refs match the
 candidate bases. The active tag-creation rulesets still grant
 `OrganizationAdmin` an `always` bypass; integrity rulesets deny tag updates and
 deletions without bypass. No required deployment rule is configured.
+
+### Final release state and Linux gate evidence — 2026-11-09
+
+- Rechecked after the last local commits: zero open PRs, Actions environments,
+  or repository variables in all six candidate repositories. Primary version
+  tags remain absent. The four primary candidate heads and their current remote
+  `main` bases are recorded in `PLAN.md`; all bases still match.
+- The four primary release-tag creation rulesets continue to allow
+  `OrganizationAdmin` with `always` bypass. Checksummed read-only response
+  snapshot: `/private/tmp/rheic-release-remote-recheck-primary-20261109.log`.
+- Fresh Lima Ubuntu 24.04 ARM64 shell controls pass on all six final M7 gate
+  heads, and pre-tag/release-note/candidate-guard controls pass on the four
+  primary candidates. The VM is stopped but retained. This does not replace
+  hosted CI, external review, or native Linux host acceptance. Raw Linux test
+  evidence is in `PLAN.md`.
