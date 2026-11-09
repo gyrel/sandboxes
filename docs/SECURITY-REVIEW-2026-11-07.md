@@ -451,10 +451,10 @@ libkrun proxy reaper cleanup/reconnect gate. Evidence:
 
 This updates the maintainer handoff only; it is not independent sign-off.
 Current local release source heads are API `325af0f` (`v0.0.23`), SDK
-`96fc513` (`v0.0.21`), daemon `1c9a8e8` (`v0.0.49`), and CLI `d6a00da`
-(`v0.0.42`). Daemon `1c9a8e8` adds only two test regressions for removal
-during approval; its exact source tree is
-`1db209d8c725f41edccfe98bf536375be582b56f`. The candidates remain local;
+`96fc513` (`v0.0.21`), daemon `dbbf2cc` (`v0.0.49`), and CLI `d6a00da`
+(`v0.0.42`). Daemon `dbbf2cc` adds only three test regressions for remote/stdio removal
+and remote policy revocation during approval; its exact source tree is
+`f02b154422396b11d3d11d0dda5a83cf5b9a989d`. The candidates remain local;
 no candidate PR or tag exists.
 
 ### Resolved: secret environment references are rejected
@@ -477,18 +477,18 @@ behavior is fail-closed and does not require a new owner decision.
 ### Current local and external evidence
 
 - Exact candidate race/static/vulnerability preflight is recorded in
-  `PLAN.md`. A fresh daemon `.49` full race suite after the test-only addition
-  passed on Darwin/ARM64; raw output
-  `/private/tmp/rheic-daemon-v049-mcp-removal-candidate-20261109/race.log`,
-  SHA-256 `724964c7681f55c369f37ca8da34a0e7e33b7219cce0292ef117b51d7530a1d4`.
-  Existing Linux ARM64 evidence covers the earlier stdio regression tree. The
-  exact current source tree `1db209d8c725f41edccfe98bf536375be582b56f` also
-  passed fresh `GOPROXY=off GOSUMDB=off GOWORK=off GOTOOLCHAIN=local go test
-  -race -count=1 ./...` in the installed Lima Ubuntu 24.04.5 ARM64 guest; output
-  `/private/tmp/rheic-daemon-v049-mcp-remote-race-20261109/linux-full-race.log`,
-  SHA-256 `5a9ee513583cd413f18a22a987e443aa447c2bf447592fed1e083cd710f51eb0`.
-  The focused new remote regression passed there too (log SHA-256
-  `9890798dfd3ed4de09a09cf980996ccddb2ca32e2ce7dc55a560c34956ded2eb`).
+  `PLAN.md`. Daemon `.49` source tree `f02b154422396b11d3d11d0dda5a83cf5b9a989d`
+  passed fresh full race suites on Darwin/ARM64 and in Lima Ubuntu 24.04.5
+  ARM64; Linux output
+  `/private/tmp/rheic-daemon-v049-policy-revoke-20261109/linux-full-race.log`,
+  SHA-256 `57307a29c47d87a3cfa73b9c2c2667a958c34d0857906970cc9c1183e9b93fd9`.
+  Darwin output SHA-256 `8ae5d466d632b3834de357a20e930541a639e79b8e40083a27fab0697fc7a9ae`.
+  The daemon also passes vet, build, strict lint (0 issues), and govulncheck
+  (no vulnerabilities) on Darwin; raw logs and hashes are in the same
+  `/private/tmp/rheic-daemon-v049-policy-revoke-20261109/` directory.
+  New regressions prove server removal or allowlist revocation during trusted
+  approval rejects the remote call before any vault secret is resolved. The
+  Lima guest is macOS-hosted, not native Linux host acceptance.
 - A live-shim VSOCK smoke kept one guest task running across two controlled
   TCP connections. The reaper removed each exact deferred proxy after about
   five seconds, and the second connection succeeded. Evidence:
