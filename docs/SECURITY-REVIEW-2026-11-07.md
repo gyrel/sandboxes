@@ -594,6 +594,18 @@ behavior is fail-closed and does not require a new owner decision.
   scope to make an informed decision. No production provider is configured and
   current behavior fails closed; do not enable one until approval context and
   invalidation are fixed and independently reviewed.
+- Latest source spot-check on daemon `.49`: registration validation iterates
+  `SecretHeaders` but not legacy `Headers` (`internal/mcp/manager.go`); the
+  request transport writes legacy literals through `req.Header.Set` when
+  reference enforcement is disabled (`internal/mcp/remote.go`). The service
+  initializes with a nil trusted provider (`internal/service/service.go`,
+  `internal/service/mcp.go`). `ApprovalRequest` includes a URL field, but
+  `ApproveCall` supplies neither destination nor header names/value classes
+  (`internal/mcp/manager.go`). This is not an active unauthenticated path while
+  the provider stays disabled; enabling it before fixing those boundaries would
+  expose legacy values without informed consent. The focused independent agent
+  review found no safe code fix without an owner choice among quarantine,
+  explicit migration/re-registration, and static-header policy.
 - Static custom MCP headers can contain a secret even when the name does not
   look sensitive. The owner policy for static headers versus vault-only
   headers remains pending.
