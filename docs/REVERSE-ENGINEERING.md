@@ -866,3 +866,24 @@ head `c1d5a8c62b6a81cc0ad9f051adb859948408ebfa` passed all 10 CI jobs in run
 `42315885239`; review is still absent. Local race tests, vet, strict lint,
 govulncheck and protobuf regeneration passed. This does not resolve the
 production trusted-approval blocker or establish security review/parity.
+
+**Linux ARM64 runtime and P-04 acceptance, 2026-11-10.** Docker `sbx`
+`v0.50.1` remains the behavioral baseline; see the pinned binary identity and
+per-feature probes in `PLAN.md`. In an Ubuntu 24.04.5 ARM64 Lima VM hosted on
+macOS, containerd `2.4.2` ran a pinned Alpine image through the Linux ARM64
+nerdbox/libkrun shim and kernel `6.12.109`; exec, exit propagation, graceful
+stop, and successful task cleanup passed. Abrupt shim death removed task
+records but left an EROFS loop mount until targeted cleanup. Rootless EROFS
+failed closed because the guest user could not open `/dev/loop-control`.
+
+A daemon `.50` P-04 workflow passed Create, placeholder-only guest Exec,
+Stop/Start, credential revocation, denied post-revocation Exec, and Delete
+using a guest `vminitd` patched to request only `NETLINK_ROUTE`. It ran with a
+root daemon, rootful containerd/`ctr`, and a synthetic root-owned keyring.
+Ordinary-user operation remains blocked by root-owned snapshot/FIFO access;
+rootless operation lacks loop-device access; root daemon access to the user's
+DBus vault is unproven. This is an isolated VM result, not native Linux-host
+acceptance or full Docker parity. The patch and reproducible rootfs recipe are
+local experimental runtime commit `b693e39`. Exact commands, hashes, fault
+cleanup and limits are recorded in the Linux follow-up entries in `PLAN.md`.
+Windows runtime remains out of scope for this pass.
