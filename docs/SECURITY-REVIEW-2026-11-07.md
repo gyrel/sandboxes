@@ -395,3 +395,24 @@ upgrade/fault controls. Approval scope still omits destination/header metadata
 needed by a trusted MCP provider; no provider is enabled and the default remains
 fail-closed. Independent security review, tagged dependency CI, native Linux
 acceptance, complete `sbx` parity, shutdown-warning triage, and M7 remain open.
+
+### Fresh candidate vulnerability scan and teardown warning triage (2026-11-09)
+
+`govulncheck v1.9.0` with Go 1.27.3 analyzed the exact eight local candidate heads
+(API `.23`, SDK `.21`, daemon `.49`, CLI `.42`, core, gateway, guest, runtime)
+in a temporary Go workspace. All eight returned `No vulnerabilities found`. The
+scanner's database timestamp (`2026-11-05T23:49:57Z`) matched the live canonical
+Go vulnerability database index during the scan. Per-module output and source
+identities are checksummed at
+`/private/tmp/rheic-vuln-refresh-20261109/SHA256SUMS` (manifest SHA-256
+`3fb888c979c05e73caac08da1a08c96bb9c2b41774970db2aabc867bf9a26a4c`).
+
+The libkrun warning is emitted by the pinned v1.19.6 `ProxyRemoval::Deferred`
+path, which queues a proxy for its five-second reaper. The pinned source also
+contains the clean VSOCK shutdown release fix. The retained smoke stopped
+containerd about 100 ms after task deletion began, before the reaper interval;
+empty task/container listings and no remaining processes show harness cleanup,
+not completion of deferred proxy cleanup. The TTRPC close warning therefore
+remains unresolved; re-run with a grace period beyond five seconds and verify
+reconnect/cleanup behavior before classifying it. This source-level review is
+not an independent security review.
