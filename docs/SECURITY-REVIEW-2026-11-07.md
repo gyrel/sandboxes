@@ -652,10 +652,10 @@ behavior is fail-closed and does not require a new owner decision.
   `M7_EXTERNAL_SECURITY_REVIEW_APPROVED_COMMIT` to be a 40-character lowercase
   SHA exactly equal to `GITHUB_SHA`; synthetic controls also require the GitHub
   variable mapping and protected environment declaration. The gateway branch
-  `163b00de79a3feb56f416b451a2b4fb74539889a` and guest branch
-  `c9c02cbf9f9ed6e0635143bfe3568c15b0eefc68` have the same gate checks. Fresh
+  `cc859386131cf79f7e5358f38a7fa088b6bc2b57` and guest branch
+  `d5854b29009e37e931153a91dd708b378784a9cc` have the same gate checks. Fresh
   release-note and pre-tag controls pass for the four candidates; all six M7
-  controls pass in the isolated Lima Ubuntu 24.04.5 ARM64 guest; actionlint
+  controls pass in the isolated Lima Ubuntu 24.04 ARM64 guest; actionlint
   v1.7.12 passes. Raw output hashes are recorded in `PLAN.md`.
 - This does not create GitHub environment protection. Read-only GitHub API
   inspection found no `m7-external-security-review` environment in the API,
@@ -678,6 +678,18 @@ behavior is fail-closed and does not require a new owner decision.
 - Corrected comments only and kept the immutable pins. All four candidate
   workflows pass actionlint, M7 approval, pre-tag, candidate guard,
   release-note, and diff checks. Evidence is recorded in `PLAN.md`.
+
+### Gateway and guest CI action pins — 2026-11-09
+
+- Supply-chain review found that the gateway and guest CI workflows used
+  floating action tags even though their release workflows were pinned. The
+  active local gate branches now pin checkout, setup-go, and upload-artifact
+  to immutable SHAs and use Ubuntu 24.04 runners. Actionlint, M7 controls,
+  floating-tag scan, and diff checks pass. Final branch heads and evidence are
+  recorded in `PLAN.md`.
+- The fresh Linux guest run covers workflow shell controls on the exact final
+  six branch heads. It does not establish native Linux host acceptance or run
+  hosted GitHub workflows.
 
 Fresh read-only GitHub recheck on 2026-11-09 confirms all four exact candidate
 tags remain absent, all four repositories still have zero open PRs, Actions
