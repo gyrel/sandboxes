@@ -451,10 +451,11 @@ libkrun proxy reaper cleanup/reconnect gate. Evidence:
 
 This updates the maintainer handoff only; it is not independent sign-off.
 Current local release source heads are API `325af0f` (`v0.0.23`), SDK
-`96fc513` (`v0.0.21`), daemon `89abb8c` (`v0.0.49`), and CLI `d6a00da`
-(`v0.0.42`). Daemon `89abb8c` adds only a removal-during-approval regression;
-its source tree is `bf0d76d3e5e7366e01ffe551e0faddcc72fe00f7`, identical to the
-previously Linux-validated test branch. No candidate PR or tag exists.
+`96fc513` (`v0.0.21`), daemon `1c9a8e8` (`v0.0.49`), and CLI `d6a00da`
+(`v0.0.42`). Daemon `1c9a8e8` adds only two test regressions for removal
+during approval; its exact source tree is
+`1db209d8c725f41edccfe98bf536375be582b56f`. The candidates remain local;
+no candidate PR or tag exists.
 
 ### Resolved: secret environment references are rejected
 
