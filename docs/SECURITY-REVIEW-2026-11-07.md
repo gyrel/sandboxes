@@ -330,24 +330,12 @@ removed with an EXIT trap. `actionlint v1.7.12`, shell syntax checks, and both
 module-specific synthetic scripts passed. Raw output and source identities:
 `/private/tmp/rheic-release-notes-validation-20261109/SHA256SUMS` (manifest SHA-256
 `397a754ef1363bb6efe1e0008d6b5fc312d5c1fed2c99ae32c3481e0889b097f`).
-Follow-up 2026-11-09: fail-closed `m7_gate` jobs are committed locally in the
-CLI and daemon tag workflows (`9f125c4`, `443f54f`), gateway/guest tag workflows
-(`6d53563`, `147d681`), and all three CLI container-image publication workflows
-(`f43cd2b`). Each release job depends on the gate. The gate uses the
-`m7-external-security-review` environment and requires the exact repository
-variable `M7_EXTERNAL_SECURITY_REVIEW_APPROVED=true`; unset and `false` values
-were locally checked to fail, and `true` to pass. `actionlint v1.7.12` passed
-all seven touched workflow files. Read-only GitHub checks found that the four
-environments and variables do not yet exist, so the workflows fail closed by
-default. Before any release, configure each environment with required reviewers
-and set the variable only after the independent M7 review. The gate does not
-prevent creation of a Git tag itself, so tag creation must still be withheld
-until M7 passes. Follow-up CI hardening pins Ubuntu runners and upstream SHAs
-for checkout/setup-go/upload-artifact in local branches across all eight
-modules; `actionlint v1.7.12` passes, but remote CI has not run and these commits
-are not published. Current remote `main` branches still have the old mutable
-refs until those branches are merged. No candidate branch or tag was pushed and
-no PR was opened.
+Follow-up 2026-11-09: initial fail-closed M7 gates used a reusable boolean and
+are superseded by the commit-bound checks documented in the latest section
+below. The original local gates were added to CLI/daemon/gateway/guest tag
+workflows and three CLI image workflows. CI runner/action pinning and current
+candidate heads are recorded in `PLAN.md`. No candidate branch or tag was
+pushed and no PR was opened.
 Raw workflow/actionlint logs, gate-control results, remote environment checks,
 source identity, and bilingual docs build output are checksummed at
 `/private/tmp/rheic-m7-release-gates-20261109/SHA256SUMS` (manifest SHA-256
@@ -658,12 +646,17 @@ behavior is fail-closed and does not require a new owner decision.
   the isolated Lima Ubuntu 24.04.5 ARM64 guest; raw output is recorded in
   `PLAN.md`.
 - This does not create GitHub environment protection. Read-only GitHub API
-  inspection found no `m7-external-security-review` environment in either repo;
-  the missing configuration therefore remains a hard release gate. API `.23`
-  and SDK `.21` still have no tag/release workflows and rely on the documented
-  manual pre-tag process. The approval variable must be updated to the exact
-  reviewed final commit after independent review; no approval or publication
-  occurred here.
+  inspection found no `m7-external-security-review` environment in the API,
+  SDK, daemon, CLI, gateway, or guest repositories; required reviewer protection
+  remains a hard release gate. API `.23` and SDK `.21` still have no tag/release
+  workflows and rely on the documented manual pre-tag process. The approval
+  variable must be updated to the exact reviewed final commit after independent
+  review; no approval or publication occurred here.
+- Separate local gateway and guest M7 branches were also updated and gained the
+  README logo: gateway `657a45799ab8ec174c293779e361fe6ff0b639ce`, guest
+  `c4779afb378e56444febdc510a5b69d6f7c62569`. Their release workflows now use
+  exact-commit approval and pass local synthetic controls plus actionlint, but
+  they are not part of the four-module candidate test matrix.
 
 Fresh read-only GitHub recheck on 2026-11-09 confirms all four exact candidate
 tags remain absent, all four repositories still have zero open PRs, Actions
