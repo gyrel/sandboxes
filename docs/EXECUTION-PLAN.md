@@ -78,6 +78,13 @@ kit-v3 execution, сетевые крайние случаи и fault matrix о�
 Windows runtime исключён из этой работы. Cloud tenant и полное governance/M8/M9
 покрытие также не заявлены завершёнными.
 
+На финальных кандидатах daemon `.50` и CLI `.43` Go/Linux ARM64 бинарные сборки,
+повторённые в одном и том же Go 1.27.3 окружении с отключённым VCS stamping,
+совпали побайтно. Это подтверждает same-environment repeatability Go-бинарей,
+но не нативной libkrun/kernel/rootfs-связки и не provenance полного bundle.
+Evidence: `/private/tmp/rheic-linux-reproducible-go-builds-20261110.log`, SHA-256
+`bd3d6652a62fed7ec2abd5f0c374c578a7e30af35dd97dfaf77d588afa5131df`.
+
 **Следующие gaps по приоритету:**
 
 1. Закрыть M7: eligible GitHub App, independent human review точных кандидатов,
@@ -1164,3 +1171,5 @@ v3 kits требуют kit builder и runtime capability support, не реал�
 inspect exit 0, run --kit exit 2 с явным сообщением. Это offline parser
 evidence: builder, arg expansion, OCI annotations, signatures и live `sbx`
 comparison открыты; runtime parity не заявляется. PR открыт без review.
+
+Linux runtime build note (2026-11-10): the pinned ARM64 libkrun/libkrunfw/kernel recipe now remaps its unique temp checkout to normalize Rust paths. Two clean builds in the same Ubuntu 24.04.5 ARM64 guest matched library, kernel, and metadata hashes. See `PLAN.md` for exact hashes/evidence. This closes only same-guest artifact repeatability; no packaged Rheic guest init/rootfs, daemon wiring, native Linux host run, full sbx parity, or M7 approval is established.
