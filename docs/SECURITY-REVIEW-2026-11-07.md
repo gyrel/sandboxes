@@ -645,10 +645,10 @@ behavior is fail-closed and does not require a new owner decision.
 ### M7 workflow approval identity follow-up — 2026-11-09
 
 - Workflow audit found reusable boolean approval in all module M7 gates. Current
-  heads API `88b51daef5406c1804197ad8a97a6de13beed5c9`, SDK
-  `2391886ae789c1b93c7076ab0bd990a75639f0d6`, daemon
-  `fc07983bb2f8f121343f8922295d45e9948e7ac0`, and CLI
-  `6378e9e2ba776bccc9cf40d63962c57ac3c4a458` require
+  heads API `7d1302ff59fb4661f89f621d52e9c6cda2df815f`, SDK
+  `21487900441506ce022e7656929cdfd03b321623`, daemon
+  `836fadd45afbb17e1d7bd67d85d7789329a560aa`, and CLI
+  `c97f70f590cbbb43b7f2af36b52eb6b336048c6f` require
   `M7_EXTERNAL_SECURITY_REVIEW_APPROVED_COMMIT` to be a 40-character lowercase
   SHA exactly equal to `GITHUB_SHA`; synthetic controls also require the GitHub
   variable mapping and protected environment declaration. The gateway branch
@@ -667,6 +667,17 @@ behavior is fail-closed and does not require a new owner decision.
 - Separate local gateway and guest M7 branches also gained the README logo.
   Their updated SHAs are above; they are not part of the four-module release
   candidate test matrix.
+
+### Pinned checkout action provenance label — 2026-11-09
+
+- Independent candidate review found the four primary pre-tag workflows had an
+  inaccurate `v4.2.2` comment beside immutable checkout pin
+  `11d5960a326750d5838078e36cf38b85af677262`. Upstream ref inspection showed
+  that SHA on `actions/checkout`'s `releases/v4` branch; tag `v4.2.2` resolves
+  to `11bd71901bbe5b1630ceea73d27597364c9af683`.
+- Corrected comments only and kept the immutable pins. All four candidate
+  workflows pass actionlint, M7 approval, pre-tag, candidate guard,
+  release-note, and diff checks. Evidence is recorded in `PLAN.md`.
 
 Fresh read-only GitHub recheck on 2026-11-09 confirms all four exact candidate
 tags remain absent, all four repositories still have zero open PRs, Actions
