@@ -712,3 +712,5 @@ deletions without bypass. No required deployment rule is configured.
   primary candidates. The VM is stopped but retained. This does not replace
   hosted CI, external review, or native Linux host acceptance. Raw Linux test
   evidence is in `PLAN.md`.
+- `actionlint v1.7.12` passes every workflow YAML file across the six final
+  branches; checksummed output is recorded in `PLAN.md`.
