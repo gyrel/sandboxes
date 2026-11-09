@@ -614,6 +614,34 @@ behavior is fail-closed and does not require a new owner decision.
   parity, signed artifact provenance and binary upgrade/rollback remain open.
   No PR, tag, release, or reviewer contact was made for this update.
 
+### Linux VSOCK lifecycle follow-up — 2026-11-09
+
+- Rebuilt the pinned ARM64 libkrun/libkrunfw/kernel/containerd/nerdbox stack in
+  isolated Lima Ubuntu 24.04.5 and verified the official Docker v0.50.1 guest
+  package/rootfs digests. A synthetic AF_VSOCK probe reached only the host
+  loopback test endpoint. The first task was deleted; its port-1027 proxy ID
+  `1942715438576174083` emitted `deferring proxy removal`, but no matching
+  reaper log appeared after more than 70 seconds. The shim exited about 435 ms
+  after the event; a distinct second task booted and reconnected successfully.
+  Task/container/snapshot lists were empty after cleanup, and the accepted Unix
+  socket with a missing peer inode belonged to the test endpoint process.
+- Source trace against pinned nerdbox `28c86e8e…` and libkrun `227b2de…` shows
+  that shim shutdown calls `krun_free_ctx` and drops per-VM resources. The
+  reaper is a detached per-VM thread with a five-second timeout; no live proxy
+  leak was demonstrated after the shim/context exited. Explicit per-ID reaper
+  removal during task teardown remains unverified. Separately, while a task
+  stays running, controlled evidence shows deferred IDs are removed after
+  about five seconds and another VSOCK connection succeeds.
+- Evidence archive `/private/tmp/rheic-vsock-taskdelete-final-20261109/evidence.tar.gz`,
+  SHA-256 `c7421fb7b392fc4027b7ca7c39346fff0fc5af32ea5c1bec133deabf72ae5e09`;
+  internal manifest SHA-256 `552bff1e69aeded40c10e044ed3777583c1d5b8c504851f68fa9e4fc917a4291`.
+  This is nested Lima evidence, not native Linux acceptance, and daemon `.49`
+  still pins runtime `.29`. No product code or runtime release pin changed.
+- Pinned primary sources: [nerdbox libkrun instance](https://github.com/containerd/nerdbox/blob/28c86e8e16c62a08079531ebe99e24a7bdad3d62/internal/vm/libkrun/instance.go),
+  [libkrun reaper](https://github.com/libkrun/libkrun/blob/227b2de6ed323fe180e02f871c5f325a90c13cc2/src/devices/src/virtio/vsock/reaper.rs),
+  [libkrun proxy update path](https://github.com/libkrun/libkrun/blob/227b2de6ed323fe180e02f871c5f325a90c13cc2/src/devices/src/virtio/vsock/muxer_thread.rs),
+  and [libkrun context release](https://github.com/libkrun/libkrun/blob/227b2de6ed323fe180e02f871c5f325a90c13cc2/src/libkrun/src/lib.rs).
+
 Fresh read-only GitHub recheck on 2026-11-09 confirms all four exact candidate
 tags remain absent, all four repositories still have zero open PRs, Actions
 environments, and repository variables, and all remote `main` refs match the
