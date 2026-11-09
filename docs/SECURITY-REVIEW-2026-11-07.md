@@ -545,6 +545,17 @@ behavior is fail-closed and does not require a new owner decision.
   exact snapshots. Raw output:
   `/private/tmp/rheic-pretag-final-shellcheck-20261109.log`, SHA-256
   `c02a08205ecd5b41d584a464aa089da8e933ff517200796186a99b7a35df35bc`.
+  A further audit found the version regex accepted leading zeroes despite the
+  SemVer description. The guard and release-note extractor now reject those
+  values, with explicit negative controls; the workflow documents stable
+  `major.minor.patch` inputs. Final candidate heads: API `b523c1f48f682e929ac7ba8d16b5fa2d7a2e97b5`,
+  SDK `cf4a9b4154832e7a451f13b8c5f0340e0aca3b03`, daemon
+  `9612ef9955f318a8191f5823e3eec41baf46a753`, CLI
+  `e627c5883751a671a7a9a21007bcd1ed32261450`. ShellCheck `0.11.0`,
+  `bash -n`, release-note tests, six negative candidate controls, and actionlint
+  `1.7.12` pass. Linux output:
+  `/private/tmp/rheic-pretag-strictsemver-linux-20261109.log`, SHA-256
+  `9faa96a5e4ce9f4d8d3c42c42a48b695776be35119302a54b145f7fe0fe4152b`.
 
 ### Remaining security/release blockers
 
