@@ -451,11 +451,11 @@ libkrun proxy reaper cleanup/reconnect gate. Evidence:
 
 This updates the maintainer handoff only; it is not independent sign-off.
 Current local release source heads are API `325af0f` (`v0.0.23`), SDK
-`96fc513` (`v0.0.21`), daemon `dbbf2cc` (`v0.0.49`), and CLI `d6a00da`
-(`v0.0.42`). Daemon `dbbf2cc` adds only three test regressions for remote/stdio removal
-and remote policy revocation during approval; its exact source tree is
-`f02b154422396b11d3d11d0dda5a83cf5b9a989d`. The candidates remain local;
-no candidate PR or tag exists.
+`96fc513` (`v0.0.21`), daemon `43a2013` (`v0.0.49`), and CLI `d6a00da`
+(`v0.0.42`). Daemon `dbbf2cc` added three test regressions for remote/stdio
+removal and remote policy revocation during approval. Follow-up commit `43a2013`
+adds a legacy-header fail-closed regression. The candidates remain local; no
+candidate PR or tag exists.
 
 ### Resolved: secret environment references are rejected
 
@@ -489,6 +489,15 @@ behavior is fail-closed and does not require a new owner decision.
   New regressions prove server removal or allowlist revocation during trusted
   approval rejects the remote call before any vault secret is resolved. The
   Lima guest is macOS-hosted, not native Linux host acceptance.
+- Follow-up daemon test commit `43a2013ee794caed0fb71e3e6ecdcb8367bc45ab`
+  tests a synthetic legacy remote registry entry containing a literal
+  `Authorization` value. With no trusted approval provider, the call fails
+  before the injected network dialer runs, and the stored value is unchanged.
+  This is a test-only guard for current fail-closed behavior, not a legacy-data
+  migration or approval-provider qualification. Exact tree
+  `3ccbbcc2c5b2bc848734f70b07554b513a059d04` passed fresh full race suites on
+  macOS/ARM64 and Ubuntu 24.04.5 ARM64; Linux output SHA-256
+  `082b2bfe0a9d0f1eb7e82148b57c8745a18f984fe218b9facb4204b5aba27a83`.
 - A live-shim VSOCK smoke kept one guest task running across two controlled
   TCP connections. The reaper removed each exact deferred proxy after about
   five seconds, and the second connection succeeded. Evidence:
@@ -508,8 +517,10 @@ behavior is fail-closed and does not require a new owner decision.
 
 ### Remaining security/release blockers
 
-- Daemon `.49` loads legacy v0.0.48 remote MCP registry `Headers` and can still
-  transmit them. The synthetic reproducer is at
+- Daemon `.49` loads legacy v0.0.48 remote MCP registry `Headers`. Current
+  calls fail closed because no trusted approval provider is configured, as the
+  regression above verifies. If a provider is enabled, those headers can still
+  be transmitted. The synthetic reproducer is at
   `/private/tmp/rheic-legacy-mcp-repro-20261109/SHA256SUMS`. Quarantine/migration
   policy requires the owner's security-contract decision; preserve old data and
   do not send/display it until explicit migration or re-registration.
