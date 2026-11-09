@@ -530,6 +530,11 @@ behavior is fail-closed and does not require a new owner decision.
   approval variables; the matching `v*` rulesets also lack required-deployment
   rules and permit organization-admin bypass. The workflow preparation alone
   therefore does not enforce a pre-tag review or authorize release.
+  Linux follow-up: ShellCheck `0.11.0`, `bash -n`, release-note controls, and
+  pre-tag guard positive/negative controls passed for `scripts/*.sh` in all
+  four candidate snapshots. Raw output:
+  `/private/tmp/rheic-pretag-shellcheck-all-v0.11.0-20261109.log`, SHA-256
+  `18182184a0ac33e8bada54712345f796f5446aba532ed2815da6e7b700de82b2`.
 
 ### Remaining security/release blockers
 
