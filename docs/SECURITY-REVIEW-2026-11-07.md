@@ -262,6 +262,17 @@ migration or blocks that server with actionable remediation without printing
 or deleting the old value. Include legacy placeholder references as a separate
 case. This is a release blocker independent of the new-registration check.
 
+Evidence-only reproducer on 2026-11-09: source at daemon `v0.0.48` confirms
+the same persisted `Headers` field. A temporary `go test -overlay` against
+candidate `6957d87e5863d69e3441bbe501d077ad79973366` loaded a synthetic old
+registry entry and captured `headerTransport` applying both a literal
+`X-API-Key` canary and a `${vault_key}` legacy placeholder. Values were
+synthetic; the test used an in-process RoundTripper and made no network call.
+The test is retained outside the repo at
+`/private/tmp/rheic-legacy-mcp-repro-20261109/SHA256SUMS`; it confirms the
+behavior but is not a committed regression fixture and does not resolve the
+owner decision.
+
 The three candidate static-header policies have different limits: keeping
 documented static headers preserves interoperability but relies on callers to
 classify values correctly; a safe-name allowlist cannot prove values are
@@ -411,12 +422,27 @@ The libkrun warning is emitted by the pinned v1.19.6 `ProxyRemoval::Deferred`
 path, which queues a proxy for its five-second reaper. The pinned source also
 contains the clean VSOCK shutdown release fix. A fresh explicit
 `io.containerd.nerdbox.v1` Alpine task printed `RHEIC_SHUTDOWN_GRACE_OK`, exited
-0, and had empty task/container listings after a seven-second wait. It
-reproduced the deferred proxy-removal warnings and the TTRPC
-`use of closed network connection` warning. The warning pattern thus persists
-past the reaper delay, but the available evidence does not directly prove proxy
-cleanup completion, same-guest reconnect behavior, or a resource leak. Keep the
-runtime gate open. Filtered raw output and post-wait listings:
+0, and `ctr --rm` left task/container listings empty. It reproduced the
+deferred proxy-removal warnings and the TTRPC `use of closed network connection`
+warning. The seven-second pause began after `ctr run --rm` returned, when the
+shim/VM had already shut down; it does not prove the live reaper processed the
+queued proxies. Source review suggests the TTRPC warning is a redundant close
+because `ttrpc.Client.Close()` closes the connection before the VM manager
+closes it again. Proxy cleanup and same-guest reconnect remain unverified. Keep
+the runtime gate open. Filtered task/log output:
 `/private/tmp/rheic-shutdown-triage-20261109a/evidence/retest.log` (SHA-256
 `19eef30d0717897b6b013da04b4b204ffa08ef6448f41d71afe9189223723fa4`). This
 source-level review is not an independent security review.
+
+The Linux runtime branch separately fixes the redundant TTRPC close in pinned
+nerdbox v0.2.5: `vmInstance.Shutdown` previously called `Client.Close()` and
+then directly closed the same `net.Conn`, while vendored `ttrpc.Client.Close()`
+already closes it. The hash-pinned patch and close-count tests are committed on
+`feature/linux-shim-build` at `ea93e951cc5caadb30bfcf22e5272aa643b58d75`;
+race tests passed on macOS/arm64 and Ubuntu 24.04.5 ARM64, and the patched shim
+builds for Linux/arm64. No live task smoke with this patched shim was run, so
+the warning's runtime disappearance is not claimed. This patch is outside the
+daemon `.49` release dependency graph and does not address the separate
+libkrun proxy reaper cleanup/reconnect gate. Evidence:
+`/private/tmp/rheic-nerdbox-ttrpc-evidence-20261109/SHA256SUMS` (SHA-256
+`685551632beba0aad428d79fc99964ced2281cc4a6649d582a90ac29ab39cde2`).
