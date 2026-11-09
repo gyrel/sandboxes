@@ -721,3 +721,11 @@ deletions without bypass. No required deployment rule is configured.
   daemon `.49` → runtime `.29` Linux live path remains untested; the current
   live harness is Darwin-only and the released runtime source has no Linux
   binary asset bundle. See the KVM probe evidence and limits in `PLAN.md`.
+
+### MCP persisted-header migration resolution — 2026-11-09
+
+The owner explicitly authorized deleting legacy persisted remote MCP static header values under the alpha policy. The daemon `.49` candidate now performs a fail-closed, idempotent schema-v2 migration before listening. It removes legacy `Headers` from the active registry and exact managed pre-upgrade sibling backups, while preserving registrations, vault references, unrelated settings/files, and benign static headers added after migration. Backups are scrubbed in place and not deleted. Approval scope includes normalized destination and deterministic header metadata (names, value class and placeholder identifiers), never values; map alias mutation is covered by clone tests.
+
+The candidate has synthetic HTTP positive controls proving the MCP operation still succeeds while old Authorization/Cookie/custom header canaries never reach the endpoint. Tests also cover backup preservation, retry after scrub failure, symlink rejection, and startup fail-closed behavior. Fresh race tests, vet, strict lint (0 issues), govulncheck (no findings), build, module checks and three OS cross-builds passed. Raw test log: `/private/tmp/rheic-mcp-security-migration-final-20261109/daemon.log`, SHA-256 `1e9df30bb4a9c8390781b729d9abf24622d712e47c69e6292f7147bc4d236d9e`.
+
+This is candidate evidence only: daemon candidate commit `0ac1867850d3814b39e3c90d9eeb2f1236a63db1` is local and has not been pushed, no independent security reviewer has approved it, and hosted tag CI has not run. Therefore the M7 gate remains open and no release is authorized by this evidence. See the resolution checkpoint in `PLAN.md` for the candidate worktree identity and scope.
