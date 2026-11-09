@@ -450,8 +450,8 @@ libkrun proxy reaper cleanup/reconnect gate. Evidence:
 ## 9. Fresh release-candidate review update — 2026-11-09
 
 This updates the maintainer handoff only; it is not independent sign-off.
-Current local release source heads are API `04d3a27` (`v0.0.23`), SDK
-`e59e5b7` (`v0.0.21`), daemon `02f2014` (`v0.0.49`), and CLI `6107eea`
+Current local release source heads are API `b7e721e` (`v0.0.23`), SDK
+`e9b3324` (`v0.0.21`), daemon `3651acf` (`v0.0.49`), and CLI `4296ab5`
 (`v0.0.42`). Daemon `dbbf2cc` added three test regressions for remote/stdio
 removal and remote policy revocation during approval; `43a2013` adds a legacy-
 header fail-closed regression; the latest commits add the pre-tag approval
@@ -520,7 +520,12 @@ behavior is fail-closed and does not require a new owner decision.
   changelog, runs the complete reusable CI workflow at that same commit, then
   uses the M7 environment. GitHub's same-repository reusable workflow uses the
   caller's commit and context. The workflows pass `actionlint` v1.7.12 and
-  local release-note positive/negative controls. They have not run on GitHub.
+  local release-note positive/negative controls. Synthetic pre-tag validation
+  additionally proves one valid case and rejects wrong ref/SHA, malformed
+  version, unavailable remote, and an existing tag; the same scripts passed in
+  all four macOS worktrees and in Ubuntu 24.04.5 ARM64 Lima. Linux output SHA-256
+  `8420640828f93b348207f11c946b9585d3f5b97a9d2656e596bbf58578b1ce1b`. They
+  have not run on GitHub.
   The current repositories have no protected M7 environments or
   approval variables; the matching `v*` rulesets also lack required-deployment
   rules and permit organization-admin bypass. The workflow preparation alone
