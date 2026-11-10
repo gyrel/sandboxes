@@ -887,3 +887,23 @@ acceptance or full Docker parity. The patch and reproducible rootfs recipe are
 local experimental runtime commit `b693e39`. Exact commands, hashes, fault
 cleanup and limits are recorded in the Linux follow-up entries in `PLAN.md`.
 Windows runtime remains out of scope for this pass.
+
+**Docker Linux ARM64 CLI credential probe, 2026-11-10.** The official
+`v0.50.1` Ubuntu 24.04 ARM64 package was extracted (not installed) in the
+same isolated Lima guest and verified against published SHA-256
+`2ebbb351dd90b590e32356c10c48af0cf67a3507738f91234f4c84805e324cc6`.
+Help exposed registry auth endpoint and credential configuration flags. A
+synthetic `127.0.0.1:59337` registry authority was accepted by
+`sbx secret set --registry ... --password-stdin` without login or a listening
+service. In the no-keychain environment Docker warned it would store the
+synthetic value on disk; the isolated config file was mode `0664`. Its value
+was not inspected or printed, and the uniquely owned temporary HOME and
+package were removed. Help output SHA-256
+`06137fc0715854d3bcc7fa4f2a23a09df64bbf4554a1102a54df9f7a519964b5`; probe
+output SHA-256
+`e39e516eadb4f7790ce4122d41149da50777abb6e520a03c04756f7ae6956335`.
+This is evidence for CLI configuration/storage behavior only. It does not
+establish sandbox pull/forwarding, redirects, credential scope, or runtime
+parity for custom ports. Since the guest lacked a validated nested-KVM path,
+no Docker sandbox was created. The evidence does not justify changing
+Rheic's fail-closed forwarding policy.
