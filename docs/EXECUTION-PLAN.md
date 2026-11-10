@@ -58,9 +58,10 @@ host vault. Alpha migration удаляет прежние значения за�
 безвредные; это явно согласованное владельцем изменение, но требует внимания
 операторов при обновлении.
 
-M7 release gate остаётся fail-closed. Все четыре окружения требуют reviewer
-`zloymelnik`, запрещают self-review и admin bypass; `v*` creation rulesets имеют
-ноль bypass actors. GitHub отклонил встроенную Actions integration как
+M7 release gate остаётся fail-closed. Все восемь окружений требуют reviewer,
+запрещают self-review; `v*` creation rulesets имеют ноль bypass actors.
+Environment-level `M7_EXTERNAL_SECURITY_REVIEW_APPROVED_COMMIT` не задан ни в
+одном репозитории. GitHub отклонил встроенную Actions integration как
 неподходящего actor (HTTP 422). Для автоматического создания тегов нужен
 установленный и разрешённый eligible GitHub App; кроме этого, нужны независимое
 review точных SHA, exact-SHA approval и hosted CI. Не восстанавливать
