@@ -932,6 +932,22 @@ or system service was started. The temporary binary and release archive were
 removed after capture. This closes only the sampled Linux CLI help/version
 surface; it is not Linux lifecycle, runtime, or full parity evidence.
 
+**Rheic Linux CLI candidate surface comparison — 2026-11-10.** The retained
+Ubuntu 24.04 ARM64 smoke capture for `sandboxes-cli` `.43` commit `ee30683`
+contains complete `rsbx --help` and `rsbx run --help` output. The root help
+explicitly labels Docker Sandboxes commands `move`, `setup`, `skills`, `ttl`,
+and `volume` unsupported; it also says registry kits/builders are unavailable.
+The `run` help states that cloud/remote kits are unsupported and that Codex and
+shell agents are preview with auth and live-VM behavior not fully validated.
+This is direct evidence of CLI/product-surface gaps against the Docker baseline,
+not evidence that every Docker command is required for Rheic or that omitted
+features work at runtime. Raw capture
+`/private/tmp/rheic-linux-cli-candidate-smoke-20261110.log`, SHA-256
+`1c03185301c66013780b38388b624c884bf6ac7934969820e994b531791648f7`; binary
+SHA-256 `c650d8491ec1c0d71856c756a5b7f0d998709d2fb6350e7ba8f19cf31bbe1f8e`.
+The smoke validates only binary build and help output. Linux daemon-connected
+lifecycle and full feature parity remain unverified.
+
 **Linux shim disk budget recheck — 2026-11-10.** Re-review of the nerdbox `v0.2.5` candidate found that converting disk suffix generation to base-26 names did not remove the create-time cap in `internal/shim/task/service.go`: the service still rejects more than 26 aggregate block devices, including libkrun's reserved rootfs disk. The candidate's 126-layer unit path could also generate a GPT VMDK; pinned libkrun `v1.19.6` commit `227b2de6ed323fe180e02f871c5f325a90c13cc2` rejects this format in the recorded Linux build. The updated patch declines Linux raw-block mapping above the 25-container-disk budget before VMDK generation. `setupMounts` catches `ErrNotImplemented` and uses its existing host-mount fallback, sharing the assembled rootfs through virtiofs; rootless acceptance remains unverified. It does not claim that layers beyond this cap are supported. The pinned ARM64 GIC source defines 128 MMIO IRQs (`IRQ_BASE=32`, `IRQ_MAX=159`); this budget is shared by virtio devices, so a 128-block-device limit is unsafe without accounting for fixed and workload-specific devices. The candidate keeps the existing 26 aggregate block-device guard and does not attempt the GPT fallback on this Linux path. A separate compile audit found that the normal-shutdown retry helper was Linux-only even though common service code called it; the patch now defines the ownership-retention helper on non-Linux targets too. Full patch-chain race tests and vet pass on macOS/arm64 and Ubuntu 24.04.5 ARM64; package test binaries compile for Linux arm64/amd64, macOS arm64, and Windows amd64. This is package evidence only; Linux native-host VM behavior, abrupt-shim mount recovery, and full Docker parity remain open. See root `PLAN.md`, Linux shim candidate re-review dated 2026-11-10, for raw log identities and hashes.
 
 
