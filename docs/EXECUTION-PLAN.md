@@ -69,13 +69,20 @@ OrganizationAdmin bypass. Подробные live evidence и residual risks —
 [security review](SECURITY-REVIEW-2026-11-07.md).
 
 Linux evidence включает Ubuntu 24.04.5 ARM64 Lima guest на macOS-хосте, nested
-KVM pinned Alpine task smoke и новые race/module checks. Это не native Linux
-host qualification и не полная daemon lifecycle acceptance. Linux shim/build
-worktree ещё не входит в daemon `.50` tagged dependency graph. Loader precedence
-(PATH before `LIBKRUN_PATH`) требует отдельного security решения владельца;
-не менять его молча. Полная same-version `sbx v0.50.1` parity, agent/provider,
-kit-v3 execution, сетевые крайние случаи и fault matrix остаются открыты.
-Windows runtime исключён из этой работы. Cloud tenant и полное governance/M8/M9
+KVM pinned Alpine task smoke, свежие race/module checks и P-04 service-level
+Create/Exec/Stop/Start/revoke/Delete acceptance с синтетическим Secret Service
+credential. Последний прогон прошёл только с root daemon, rootful containerd и
+временным root-owned keyring (`PLAN.md`, 2026-11-10 addendum). Он не закрывает
+native Linux host и обычный пользовательский режим: user daemon не может читать
+root-owned containerd snapshots/FIFOs, rootless EROFS не имеет доступа к loop
+device, а запуск daemon от root не подтверждает доступ к пользовательскому
+D-Bus vault. Не добавлять sudo-wrapper или расширение device permissions без
+least-privilege дизайна и review. Linux shim/build worktree ещё не входит в
+daemon `.50` tagged dependency graph. Loader precedence (PATH before
+`LIBKRUN_PATH`) требует отдельного security решения владельца; не менять его
+молча. Полная same-version `sbx v0.50.1` parity, agent/provider, kit-v3
+execution, сетевые крайние случаи и fault matrix остаются открыты. Windows
+runtime исключён из этой работы. Cloud tenant и полное governance/M8/M9
 покрытие также не заявлены завершёнными.
 
 На финальных кандидатах daemon `.50` и CLI `.43` Go/Linux ARM64 бинарные сборки,
@@ -90,9 +97,11 @@ Evidence: `/private/tmp/rheic-linux-reproducible-go-builds-20261110.log`, SHA-25
 1. Закрыть M7: eligible GitHub App, independent human review точных кандидатов,
    exact-SHA approval и зелёный hosted candidate CI. После этого отдельно
    разрешить публикацию по правилам репозиториев.
-2. Подключить Linux shim/build к daemon release dependency graph и провести
-   Linux host/runtime lifecycle acceptance с изолированными owned ресурсами;
-   проверить loader конфликтный PATH только после решения по security contract.
+2. Подключить Linux shim/build к daemon release dependency graph; определить
+   least-privilege доступ к rootful containerd snapshots/FIFOs и пользовательскому
+   vault; затем провести обычный-user и native Linux host/runtime lifecycle
+   acceptance с изолированными owned ресурсами. Проверить loader конфликтный
+   PATH только после решения по security contract.
 3. Провести полную side-by-side parity матрицу с Docker `sbx v0.50.1` для
    команд, credentials, lifecycle, kits, сетевых путей и ошибок; отмечать
    unsupported/fail-closed различия как blockers.
