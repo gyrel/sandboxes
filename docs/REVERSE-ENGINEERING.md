@@ -909,6 +909,29 @@ establish sandbox pull/forwarding, redirects, credential scope, or runtime
 parity for custom ports. Since the guest lacked a validated nested-KVM path,
 no Docker sandbox was created. The evidence does not justify changing
 Rheic's fail-closed forwarding policy.
+
+**Docker Linux ARM64 CLI command-surface comparison — 2026-11-10.** The
+official `docker/sbx-releases` v0.50.1 Linux ARM64 tarball was downloaded to an
+isolated temporary directory and verified against the release asset digest
+`2bccab5812d5728e96ff860389ff4ed150c0a81dc7d188d8b95136c6de8b64bd`; the
+attached provenance statement names the same tarball digest. Only the `sbx`
+ELF was extracted and copied into the owned Ubuntu 24.04.5 ARM64 Lima guest; it
+reported `sbx version v0.50.1 ddb0268d7124b9cf98955d0b08ffd71a0dfcebe4`,
+matching the macOS/arm64 binary identity recorded above. Root, `run`, `env`,
+`mcp`, `diagnose`, `policy approval`, and `policy approval ls` help output
+matched byte-for-byte between the Linux and macOS binaries. `policy --help`
+on Linux omits the `approval` entry from its parent command listing, although
+explicit `policy approval --help` and `policy approval ls --help` both exist
+and match macOS. This is a help-listing difference, not an unsupported command.
+Raw CLI capture `/private/tmp/rheic-sbx-linux-arm64-cli-surface-20261110.log`
+SHA-256 `de8d4038edf414fc21bc17c050c6dd62b934372fb2e4f801c9f9b1e227a5feea`;
+comparison `/private/tmp/rheic-sbx-linux-arm64-cli-help-compare-20261110.txt`
+SHA-256 `8e84fd52de59af38b28905b9110ff61e5dab97db7e9fe6f328227c4fd28436cd`.
+The guest had no `/dev/kvm`; no Docker sandbox, package installation, daemon,
+or system service was started. The temporary binary and release archive were
+removed after capture. This closes only the sampled Linux CLI help/version
+surface; it is not Linux lifecycle, runtime, or full parity evidence.
+
 **Linux shim disk budget recheck — 2026-11-10.** Re-review of the nerdbox `v0.2.5` candidate found that converting disk suffix generation to base-26 names did not remove the create-time cap in `internal/shim/task/service.go`: the service still rejects more than 26 aggregate block devices, including libkrun's reserved rootfs disk. The candidate's 126-layer unit path could also generate a GPT VMDK; pinned libkrun `v1.19.6` commit `227b2de6ed323fe180e02f871c5f325a90c13cc2` rejects this format in the recorded Linux build. The updated patch declines Linux raw-block mapping above the 25-container-disk budget before VMDK generation. `setupMounts` catches `ErrNotImplemented` and uses its existing host-mount fallback, sharing the assembled rootfs through virtiofs; rootless acceptance remains unverified. It does not claim that layers beyond this cap are supported. The pinned ARM64 GIC source defines 128 MMIO IRQs (`IRQ_BASE=32`, `IRQ_MAX=159`); this budget is shared by virtio devices, so a 128-block-device limit is unsafe without accounting for fixed and workload-specific devices. The candidate keeps the existing 26 aggregate block-device guard and does not attempt the GPT fallback on this Linux path. A separate compile audit found that the normal-shutdown retry helper was Linux-only even though common service code called it; the patch now defines the ownership-retention helper on non-Linux targets too. Full patch-chain race tests and vet pass on macOS/arm64 and Ubuntu 24.04.5 ARM64; package test binaries compile for Linux arm64/amd64, macOS arm64, and Windows amd64. This is package evidence only; Linux native-host VM behavior, abrupt-shim mount recovery, and full Docker parity remain open. See root `PLAN.md`, Linux shim candidate re-review dated 2026-11-10, for raw log identities and hashes.
 
 
