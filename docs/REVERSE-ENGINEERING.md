@@ -897,11 +897,13 @@ synthetic `127.0.0.1:59337` registry authority was accepted by
 `sbx secret set --registry ... --password-stdin` without login or a listening
 service. In the no-keychain environment Docker warned it would store the
 synthetic value on disk; the isolated config file was mode `0664`. Its value
-was not inspected or printed, and the uniquely owned temporary HOME and
-package were removed. Help output SHA-256
-`06137fc0715854d3bcc7fa4f2a23a09df64bbf4554a1102a54df9f7a519964b5`; probe
+was not inspected or printed, and the uniquely owned temporary HOME, package
+and extracted binary were removed. Raw logs are retained in
+`/private/tmp/rheic-sbx-linux-registry-probe-evidence-20261110/`. Help output
+SHA-256
+`6f5f46b5bc92d81f5021528fb5af012d98aa766fbd7959c4f75e5fadbb5177d6`; probe
 output SHA-256
-`e39e516eadb4f7790ce4122d41149da50777abb6e520a03c04756f7ae6956335`.
+`89f7052bfa12921cb48c770c7a0e04863c43bd79fb0062f6e8f106ee85419e5e`.
 This is evidence for CLI configuration/storage behavior only. It does not
 establish sandbox pull/forwarding, redirects, credential scope, or runtime
 parity for custom ports. Since the guest lacked a validated nested-KVM path,
