@@ -948,6 +948,30 @@ SHA-256 `c650d8491ec1c0d71856c756a5b7f0d998709d2fb6350e7ba8f19cf31bbe1f8e`.
 The smoke validates only binary build and help output. Linux daemon-connected
 lifecycle and full feature parity remain unverified.
 
+**Docker Linux ARM64 nested-KVM runtime control — 2026-11-10.** Created a
+uniquely named Ubuntu 24.04.5 ARM64 Lima VZ guest from the pinned image digest
+`sha256:50e24e1fb79e89116e939d90aa7738f7af48c442fa1bc2510131e0b39c50348e`,
+with nested virtualization enabled and no host mounts. After adding only this
+temporary guest user to its `kvm` group and reconnecting, UID 501 could read and
+write `/dev/kvm`. The official Docker Sandboxes v0.50.1 CLI binary was extracted
+from the previously digest-verified Linux ARM64 archive and reported commit
+`ddb0268d7124b9cf98955d0b08ffd71a0dfcebe4`. In a fresh isolated `HOME`, a
+temporary GNOME Secret Service keyring was created and unlocked using a
+one-time synthetic password passed via stdin; no items or credentials were
+added. `sbx ls --format json` then exited 1 with `not signed in to Docker; try
+sbx login`. No login flow was run and no sandbox was created. Docker's current
+[installation guide](https://docs.docker.com/ai/sandboxes/install/) says
+sign-in precedes running the first local sandbox, so runtime parity could not
+be exercised without an account session. Raw
+`/private/tmp/rheic-sbx-linux-runtime-control-20261110.txt`, SHA-256
+`efca914a5f4481ffe0af6ca42b766105aebbcbb9fa14322d9c6794b100687db6`. This
+confirms the nested-KVM and device-permission prerequisites only; it does not
+validate Docker or Rheic sandbox runtime behavior. The owned VM was stopped and
+deleted; no sandbox process was found. The host-side verified release archive
+and extracted CLI remain in `/private/tmp/rheic-sbx-runtime-control-20261110/`:
+the command guard rejected the attempted `rm -rf` cleanup as a disallowed
+deletion pattern.
+
 **Linux shim disk budget recheck — 2026-11-10.** Re-review of the nerdbox `v0.2.5` candidate found that converting disk suffix generation to base-26 names did not remove the create-time cap in `internal/shim/task/service.go`: the service still rejects more than 26 aggregate block devices, including libkrun's reserved rootfs disk. The candidate's 126-layer unit path could also generate a GPT VMDK; pinned libkrun `v1.19.6` commit `227b2de6ed323fe180e02f871c5f325a90c13cc2` rejects this format in the recorded Linux build. The updated patch declines Linux raw-block mapping above the 25-container-disk budget before VMDK generation. `setupMounts` catches `ErrNotImplemented` and uses its existing host-mount fallback, sharing the assembled rootfs through virtiofs; rootless acceptance remains unverified. It does not claim that layers beyond this cap are supported. The pinned ARM64 GIC source defines 128 MMIO IRQs (`IRQ_BASE=32`, `IRQ_MAX=159`); this budget is shared by virtio devices, so a 128-block-device limit is unsafe without accounting for fixed and workload-specific devices. The candidate keeps the existing 26 aggregate block-device guard and does not attempt the GPT fallback on this Linux path. A separate compile audit found that the normal-shutdown retry helper was Linux-only even though common service code called it; the patch now defines the ownership-retention helper on non-Linux targets too. Full patch-chain race tests and vet pass on macOS/arm64 and Ubuntu 24.04.5 ARM64; package test binaries compile for Linux arm64/amd64, macOS arm64, and Windows amd64. This is package evidence only; Linux native-host VM behavior, abrupt-shim mount recovery, and full Docker parity remain open. See root `PLAN.md`, Linux shim candidate re-review dated 2026-11-10, for raw log identities and hashes.
 
 
