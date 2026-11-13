@@ -26,4 +26,4 @@ Runtime и daemon содержат exec/PTY пути; ограниченный V
 
 В [руководстве Docker](docker.md) объяснена разница между входом в Docker account на host, доступом к registry и Docker Engine внутри песочницы.
 
-Смотрите [план проекта](https://github.com/rheic/sandboxes/blob/main/PLAN.md) и [security review](https://github.com/rheic/sandboxes/blob/main/docs/SECURITY-REVIEW-2026-11-01.md). Отсутствие результата проверки означает unknown или unverified, а не безопасность по умолчанию.
+На этой странице описаны модель безопасности и известные ограничения. Отсутствие результата проверки означает unknown или unverified, а не безопасность по умолчанию.

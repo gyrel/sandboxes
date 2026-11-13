@@ -1,4 +1,5 @@
 site_name: Rheic
+site_url: https://rheic.github.io/sandboxes/
 site_description: Local sandboxes for coding agents. Explore guides, runtime boundaries, and command reference.
 site_dir: site
 

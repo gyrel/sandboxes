@@ -29,7 +29,7 @@ hide:
 </div>
 
 <div class="home-terminal" aria-label="Rheic local command examples">
-<div class="home-terminal-head"><span class="home-terminal-brand"><img src="/assets/rheic-shark.png" alt=""><strong>Explore locally</strong></span><span class="home-terminal-lang">rsbx</span></div>
+<div class="home-terminal-head"><span class="home-terminal-brand"><img src="assets/rheic-shark.png" alt=""><strong>Explore locally</strong></span><span class="home-terminal-lang">rsbx</span></div>
 <div class="home-terminal-code" markdown>
 ```sh
 rsbx --help

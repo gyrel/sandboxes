@@ -29,7 +29,7 @@ hide:
 </div>
 
 <div class="home-terminal" aria-label="Примеры локальных команд Rheic">
-<div class="home-terminal-head"><span class="home-terminal-brand"><img src="/assets/rheic-shark.png" alt=""><strong>Локальная работа</strong></span><span class="home-terminal-lang">rsbx</span></div>
+<div class="home-terminal-head"><span class="home-terminal-brand"><img src="../assets/rheic-shark.png" alt=""><strong>Локальная работа</strong></span><span class="home-terminal-lang">rsbx</span></div>
 <div class="home-terminal-code" markdown>
 ```sh
 rsbx --help

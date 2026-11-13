@@ -26,4 +26,4 @@ Runtime and daemon include exec/PTY paths, and one limited VM-backed lifecycle p
 
 See the [Docker guide](docker.md) for the difference between host account sign-in, registry access, and Docker Engine inside a sandbox.
 
-Check the [project plan](https://github.com/rheic/sandboxes/blob/main/PLAN.md) and [security review](https://github.com/rheic/sandboxes/blob/main/docs/SECURITY-REVIEW-2026-11-01.md) for current evidence. A missing validation result means unknown or unverified, not safe by assumption.
+This page summarizes the security model and its known limitations. A missing validation result means unknown or unverified, not safe by assumption.

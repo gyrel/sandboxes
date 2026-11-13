@@ -6,7 +6,7 @@
 
 **Опциональный профиль запускает Docker daemon внутри guest, но вложенные операции с workload пока заблокированы в текущем checkout.** `docker info` проходил на прежней выпущенной сборке. В текущем runtime команды `docker run`, `docker load`, `docker build` и Compose не проходят настройку вложенной нагрузки из-за запрета `unshare`. Это не означает, что VM не запускается. Прежний патч cgroup и capabilities удалили, потому что он выдавал workload широкие привилегии внутри guest и доступ на запись к файловой системе guest cgroup. Не рассчитывайте на запуск вложенных контейнеров, пока отдельная cgroup-изоляция и минимальный набор привилегий не пройдут проверку и тесты.
 
-Для предыдущих выпущенных версий модулей зафиксированы live-проверки Docker Engine 29.9.2, команды `docker run --rm hello-world`, постоянного хранилища и stop/start. Эти результаты относятся к исторической сборке и её профилю; они не подтверждают работу текущего checkout и не закрывают security review. Подробности и открытые задачи приведены в [плане проекта](https://github.com/rheic/sandboxes/blob/main/PLAN.md).
+Для предыдущих выпущенных версий модулей зафиксированы live-проверки Docker Engine 29.9.2, команды `docker run --rm hello-world`, постоянного хранилища и stop/start. Эти результаты относятся к исторической сборке и её профилю; они не подтверждают работу текущего checkout и не закрывают security review.
 
 ## Вход в Docker account
 
@@ -41,7 +41,7 @@ rsbx run --docker shell .
 
 ## Отличие от Docker Sandboxes
 
-Docker Sandboxes предоставляет собственный workflow для агентных песочниц и интеграцию с Docker Engine. Rheic — отдельный проект с локальным microVM-runtime. Совместимость с Docker Sandboxes не заявлена. В текущем исходном коде остаются незавершёнными вложенные guest workloads, передача registry credentials и production-квалификация безопасности. Перед использованием функции проверьте [модель безопасности](security.md) и актуальный [план](https://github.com/rheic/sandboxes/blob/main/PLAN.md).
+Docker Sandboxes предоставляет собственный workflow для агентных песочниц и интеграцию с Docker Engine. Rheic — отдельный проект с локальным microVM-runtime. Совместимость с Docker Sandboxes не заявлена. В текущем исходном коде остаются незавершёнными вложенные guest workloads, передача registry credentials и production-квалификация безопасности. Перед использованием функции ознакомьтесь с [моделью безопасности](security.md).
 
 ## Связанные руководства
 
