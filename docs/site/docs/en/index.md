@@ -1,6 +1,6 @@
 ---
-title: Rheic | Local sandboxes for coding agents
-description: Explore Rheic, an early stage local sandbox control plane for coding agents. Learn its workspace, network, and security boundaries.
+title: Rheic documentation | Local sandboxes for coding agents
+description: Build and inspect local Rheic sandboxes. Find the quick start, task guides, platform status, CLI, and security boundaries.
 hide:
   - navigation
   - toc
@@ -10,105 +10,93 @@ hide:
 
 <main class="rheic-home" markdown>
 
-<section class="hero" aria-labelledby="home-title">
-<div class="hero-copy" markdown>
-<p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Local development · Pre-alpha</p>
+<section class="home-hero" aria-labelledby="home-title">
+<div class="home-hero-copy" markdown>
+<p class="home-eyebrow">Rheic docs · Local development · Pre-alpha</p>
 
-<h1 id="home-title">Isolated workspaces for coding agents.</h1>
+<h1 id="home-title">A local boundary for coding agents.</h1>
 
-Rheic is an early stage local sandbox control plane. A limited VM-backed CLI lifecycle passed live acceptance on macOS ARM64; complete interactive agent workflows and platform qualification remain open.
+<p class="home-lede">Build and inspect Rheic on your own machine. Start with the exact prerequisites, follow a task guide, and check what each platform has actually validated.</p>
 
-<div class="hero-actions">
-<a class="button button-primary" href="quickstart/">Read the quick start <span aria-hidden="true">↗</span></a>
-<a class="button button-secondary" href="architecture/">Explore the architecture</a>
+<div class="home-actions">
+<a class="home-button" href="quickstart/">Start with the quick start <span aria-hidden="true">↗</span></a>
+<a class="home-button home-button-secondary" href="cli/">Browse the CLI reference</a>
 </div>
 
-<p class="hero-proof">macOS ARM64 · limited VM live acceptance · full agent workflow not qualified</p>
+<label class="home-search-trigger" for="__search"><span>Search the documentation</span><kbd>/</kbd></label>
+
+<p class="home-footnote">Pre-alpha software · limited macOS ARM64 VM acceptance · full agent and platform qualification remain open</p>
 </div>
 
-<div class="terminal-window hero-terminal" aria-label="Example local control plane commands">
-<div class="terminal-titlebar"><span class="window-controls" aria-hidden="true"><i></i><i></i><i></i></span><span>Local control plane</span><span class="terminal-title-end">zsh</span></div>
-<div class="terminal-body" markdown>
+<div class="home-terminal" aria-label="Rheic local command examples">
+<div class="home-terminal-head"><span class="home-terminal-brand"><img src="/assets/rheic-shark.png" alt=""><strong>Explore locally</strong></span><span class="home-terminal-lang">rsbx</span></div>
+<div class="home-terminal-code" markdown>
 ```sh
-# Terminal 1 · start a state-only daemon
-sandboxesd \
-  --state "$HOME/.sandboxes" \
-  --socket "$HOME/.sandboxes/sandboxesd.sock"
+rsbx --help
+rsbx agents list
+
+# State-only mode does not boot a VM
+sandboxesd --state ~/.sandboxes \\
+  --socket ~/.sandboxes/s.sock
 ```
 </div>
-<div class="terminal-caption"><span class="terminal-indicator" aria-hidden="true"></span> This state-only example does not boot a VM</div>
+<div class="home-terminal-foot">State-only mode checks the local control plane. It does not boot a VM or prove isolation.</div>
 </div>
 </section>
 
-<section class="benefits section-shell" aria-labelledby="benefits-title">
-<div class="section-intro">
-<p class="eyebrow">A clearer way to inspect the system</p>
-<h2 id="benefits-title">Know what is running, and where the boundary is.</h2>
-</div>
-<div class="benefit-grid">
-<article class="benefit-card"><span class="benefit-index">01</span><h3>Inspect local state</h3><p>Check the control plane separately from VM startup; this example runs without a configured runtime.</p></article>
-<article class="benefit-card"><span class="benefit-index">02</span><h3>Understand the boundary</h3><p>Follow how the CLI, daemon, runtime, guest, workspace, and network policy are intended to fit together.</p></article>
-<article class="benefit-card"><span class="benefit-index">03</span><h3>Check each capability</h3><p>Guides distinguish implemented behavior, blocked paths, and work that still needs validation.</p></article>
+<section class="home-section" aria-labelledby="choose-title">
+<div class="home-section-heading"><div><p class="home-kicker">Choose a starting point</p><h2 id="choose-title">What are you here to do?</h2></div><p>Use the guide for your task, then check its prerequisites and known limits before running commands.</p></div>
+<div class="home-path-grid">
+<a class="home-card" href="quickstart/"><span class="home-card-mark" aria-hidden="true">01</span><h3>Try the local control plane</h3><p>Build the CLI and daemon, start state-only mode, and inspect local state.</p><span class="home-card-link">Quick start →</span></a>
+<a class="home-card" href="workspaces/"><span class="home-card-mark" aria-hidden="true">02</span><h3>Prepare an agent workspace</h3><p>Understand how workspace paths, file operations, and sandbox lifecycle fit together.</p><span class="home-card-link">Workspace guide →</span></a>
+<a class="home-card" href="networking/"><span class="home-card-mark" aria-hidden="true">03</span><h3>Review network boundaries</h3><p>See the deny-default policy model, published ports, and what still needs runtime evidence.</p><span class="home-card-link">Network guide →</span></a>
 </div>
 </section>
 
-<section class="tagline-section" aria-label="Rheic's approach">
-<p class="tagline-reveal" data-reveal aria-label="A clear boundary for every agent workflow.">A clear boundary for every agent workflow.</p>
-<p class="tagline-note">A narrow macOS live test validates one path; it does not replace full agent-session and platform checks.</p>
-</section>
-
-<section class="workflow section-shell" aria-labelledby="workflow-title">
-<div class="section-intro section-intro-row">
-<div><p class="eyebrow">Start here</p><h2 id="workflow-title">Three steps to inspect Rheic.</h2></div>
-<p>Use the quick start for the exact prerequisites, binary paths, and limitations for your checkout.</p>
-</div>
-<ol class="workflow-steps">
-<li><span class="step-number">1</span><div><h3>Build the local tools</h3><p>Prepare compatible CLI and daemon binaries with the pinned Go toolchain and runtime dependencies.</p></div></li>
-<li><span class="step-number">2</span><div><h3>Start state-only mode</h3><p>Run the daemon with an isolated state directory and socket that belong to this development session.</p></div></li>
-<li><span class="step-number">3</span><div><h3>Inspect the control plane</h3><p>Point the CLI at that socket and use <code>ls</code> or <code>diagnose</code> to check local state.</p></div></li>
-</ol>
-<div class="terminal-window workflow-terminal" aria-label="Inspect the local daemon from a second terminal">
-<div class="terminal-titlebar"><span class="window-controls" aria-hidden="true"><i></i><i></i><i></i></span><span>Inspect daemon state</span><span class="terminal-title-end">zsh</span></div>
-<div class="terminal-body" markdown>
-```sh
-rsbx --socket "$HOME/.sandboxes/sandboxesd.sock" ls
-rsbx --socket "$HOME/.sandboxes/sandboxesd.sock" diagnose
-```
-</div>
-<div class="terminal-caption">These checks do not boot a guest or validate VM isolation.</div>
+<section class="home-section" aria-labelledby="journey-title">
+<div class="home-section-heading"><div><p class="home-kicker">Developer journey</p><h2 id="journey-title">From checkout to a bounded workflow</h2></div><p>Move in order when setting up a new machine. Each step links to the details needed to make a decision.</p></div>
+<div class="home-journey">
+<article class="journey-step"><span class="journey-index">01 · Prepare</span><h3>Check your platform</h3><p>Review host support, toolchain, and runtime inputs.</p><a href="requirements/">System requirements →</a></article>
+<article class="journey-step"><span class="journey-index">02 · Start</span><h3>Run the control plane</h3><p>Build compatible binaries and inspect state-only mode.</p><a href="quickstart/">Quick start →</a></article>
+<article class="journey-step"><span class="journey-index">03 · Configure</span><h3>Connect the workflow</h3><p>Read about agents, files, credentials, and kits.</p><a href="agents/">Agent guide →</a></article>
+<article class="journey-step"><span class="journey-index">04 · Verify</span><h3>Check the boundary</h3><p>Separate command success from VM and security acceptance.</p><a href="security/">Security model →</a></article>
 </div>
 </section>
 
-<section class="status-section" aria-labelledby="status-title">
-<div class="status-content">
-<div><p class="eyebrow">Current project status</p><h2 id="status-title">Pre-alpha, with platform-specific runtime support.</h2></div>
-<p>A limited live acceptance with an owned daemon and VM passed on macOS ARM64. The state-only example above does not start a VM. The opt-in guest Docker daemon can start, but nested workload operations are blocked by guest <code>unshare</code> restrictions. The Windows WHPX backend is not wired, Linux KVM is not qualified, and full agent/TTY parity and release acceptance remain open.</p>
-<a class="text-link" href="requirements/">Review platform requirements <span aria-hidden="true">→</span></a>
-</div>
-<div class="status-list" aria-label="Capability status">
-<p><span class="status-mark status-mark-blue" aria-hidden="true"></span> Local control plane <strong>available for development</strong></p>
-<p><span class="status-mark status-mark-amber" aria-hidden="true"></span> macOS ARM64 VM lifecycle <strong>limited validation passed</strong></p>
-<p><span class="status-mark status-mark-muted" aria-hidden="true"></span> Nested Docker workloads <strong>blocked</strong></p>
-</div>
-</section>
-
-<section class="faq-section section-shell" aria-labelledby="faq-title">
-<div class="section-intro"><p class="eyebrow">Questions before you start</p><h2 id="faq-title">What Rheic can do today.</h2></div>
-<div class="faq-list">
-<details><summary>Can I run an agent inside a Rheic VM now?</summary><p>Runtime and daemon include exec/PTY paths, and one limited VM-backed CLI lifecycle test passed on macOS ARM64. This does not validate every agent or full interactive parity. The quick start below only runs the state-only control plane.</p></details>
-<details><summary>How do I install Rheic?</summary><p>There is no general installer in this pre-alpha checkout. Follow the <a href="quickstart/">quick start</a> to build compatible local binaries and review runtime prerequisites.</p></details>
-<details><summary>Does a successful CLI command prove that VM isolation works?</summary><p>No. A CLI response can confirm communication with the local daemon. VM isolation requires a separate live acceptance run and security evidence.</p></details>
-<details><summary>Can I use Docker Engine inside the sandbox?</summary><p>The opt-in profile can start a guest Docker daemon, but nested <code>docker run/load/build</code> and Compose remain blocked by guest <code>unshare</code> restrictions. This does not mean the VM itself fails to start. See the <a href="docker/">Docker guide</a>.</p></details>
-<details><summary>Which platform has a validated native VM path?</summary><p>A limited VM-backed CLI lifecycle acceptance passed on macOS with Apple silicon. The Windows WHPX runtime is not integrated and Linux KVM acceptance is absent; this is not release qualification.</p></details>
-<details><summary>Where can I review network and workspace controls?</summary><p>Read the <a href="workspaces/">workspace guide</a>, <a href="networking/">network guide</a>, and <a href="security/">security model</a>. Each page lists known boundaries and open validation work.</p></details>
-<details><summary>Are credentials passed directly into the guest?</summary><p>Do not assume so. Credential proxy and provider paths are incomplete. Review the <a href="credentials/">credential guide</a> before storing or using credentials.</p></details>
-<details><summary>Where is the full command reference?</summary><p>Use the <a href="cli/">CLI reference</a> for documented syntax, then check <code>rsbx --help</code> for the exact options in your build.</p></details>
+<section class="home-section" aria-labelledby="status-title">
+<div class="home-status">
+<div class="home-status-copy"><p class="home-kicker">Current project status</p><h2 id="status-title">The supported path depends on the host.</h2><p>A limited VM-backed CLI lifecycle passed on macOS with Apple silicon. Linux KVM is not qualified; Windows WHP is not integrated into the production daemon. The opt-in guest Docker daemon starts, but nested workload commands remain blocked. Full agent, TTY, and release acceptance are still open.</p></div>
+<ul class="home-status-list" aria-label="Capability status">
+<li><span class="status-dot" aria-hidden="true"></span><span>Local control plane<strong>Available for development</strong></span></li>
+<li><span class="status-dot status-dot-warn" aria-hidden="true"></span><span>macOS ARM64 VM path<strong>Limited acceptance only</strong></span></li>
+<li><span class="status-dot status-dot-off" aria-hidden="true"></span><span>Linux and Windows qualification<strong>Open</strong></span></li>
+<li><span class="status-dot status-dot-off" aria-hidden="true"></span><span>Nested Docker workloads<strong>Blocked</strong></span></li>
+</ul>
 </div>
 </section>
 
-<section class="final-cta" aria-labelledby="final-title">
-<div><p class="eyebrow">Explore the project</p><h2 id="final-title">Start with the facts and the quick start.</h2></div>
-<a class="button button-primary" href="quickstart/">Open the quick start <span aria-hidden="true">↗</span></a>
+<section class="home-section" aria-labelledby="topics-title">
+<div class="home-section-heading"><div><p class="home-kicker">Documentation map</p><h2 id="topics-title">Find a topic</h2></div><p>English and Russian guides share the same sections. Use the language control in the header to switch.</p></div>
+<div class="home-directory">
+<div class="directory-group"><h3>Build and configure</h3><div class="directory-links"><a href="agents/">Agents</a><a href="workspaces/">Workspaces and files</a><a href="networking/">Network and ports</a><a href="credentials/">Credentials and sign-in</a><a href="kits/">Kits</a></div></div>
+<div class="directory-group"><h3>Run and maintain</h3><div class="directory-links"><a href="docker/">Docker</a><a href="tui/">Terminal dashboard</a><a href="troubleshooting/">Troubleshooting</a><a href="settings/">Settings</a></div></div>
+<div class="directory-group"><h3>Understand the system</h3><div class="directory-links"><a href="architecture/">Architecture</a><a href="security/">Security model</a><a href="requirements/">System requirements</a></div></div>
+<div class="directory-group"><h3>Look up commands</h3><div class="directory-links"><a href="cli/">CLI reference</a><a href="quickstart/">Quick start</a></div></div>
+</div>
+</section>
+
+<section class="home-section" aria-labelledby="faq-title">
+<div class="home-section-heading"><div><p class="home-kicker">Before you begin</p><h2 id="faq-title">Common questions</h2></div></div>
+<div class="home-faq">
+<details><summary>Does the quick start launch a VM?</summary><p>No. It starts the daemon in state-only mode so you can inspect the local control plane. VM setup requires additional platform-specific components described in <a href="requirements/">System requirements</a>.</p></details>
+<details><summary>Can I run a coding agent inside the sandbox?</summary><p>The CLI and runtime contain agent and exec paths, and limited VM-backed lifecycle acceptance passed on macOS ARM64. Full interactive workflows for every agent and platform have not passed acceptance. Check the <a href="agents/">agent guide</a> and <a href="requirements/">platform status</a>.</p></details>
+<details><summary>Does a successful command prove isolation?</summary><p>No. A CLI response confirms only the operation reported by that command. VM isolation needs its own live runtime and security evidence. See the <a href="security/">security model</a>.</p></details>
+<details><summary>Is Docker Engine inside the guest ready for workloads?</summary><p>The opt-in guest Docker daemon can start, but nested <code>docker run</code>, <code>docker load</code>, <code>docker build</code>, and Compose are blocked by guest <code>unshare</code> restrictions in the current runtime. See <a href="docker/">Docker and Rheic</a>.</p></details>
+</div>
+</section>
+
+<section class="home-section" aria-label="Continue reading">
+<div class="home-endcap"><div><h2>Start with the machine you have.</h2><p>Check the prerequisites, then follow the state-only quick start.</p></div><a class="home-button" href="requirements/">Review system requirements ↗</a></div>
 </section>
 
 </main>

@@ -1,6 +1,6 @@
 ---
-title: Rheic | Локальные sandbox для coding-агентов
-description: Rheic — ранняя версия локальной control plane для coding-агентов. Изучите архитектуру, границы workspace, сети и безопасности.
+title: Документация Rheic | Локальные sandbox для coding-агентов
+description: Соберите и изучите локальные sandbox Rheic. Быстрый старт, руководства, статус платформ, CLI и границы безопасности.
 hide:
   - navigation
   - toc
@@ -10,105 +10,93 @@ hide:
 
 <main class="rheic-home" markdown>
 
-<section class="hero" aria-labelledby="home-title">
-<div class="hero-copy" markdown>
-<p class="eyebrow"><span class="status-dot" aria-hidden="true"></span> Локальная разработка · Pre-alpha</p>
+<section class="home-hero" aria-labelledby="home-title">
+<div class="home-hero-copy" markdown>
+<p class="home-eyebrow">Документация Rheic · Локальная разработка · Pre-alpha</p>
 
-<h1 id="home-title">Изолированные workspace для coding-агентов.</h1>
+<h1 id="home-title">Локальная граница для coding-агентов.</h1>
 
-Rheic — ранняя версия локальной control plane для sandbox. На macOS ARM64 прошла ограниченная live-проверка запуска VM и CLI lifecycle; полная работа интерактивных agent-сессий и платформенная квалификация ещё не завершены.
+<p class="home-lede">Собирайте и проверяйте Rheic на своей машине. Начните с точных требований, выберите руководство по задаче и посмотрите, что действительно проверено на каждой платформе.</p>
 
-<div class="hero-actions">
-<a class="button button-primary" href="quickstart/">Открыть быстрый старт <span aria-hidden="true">↗</span></a>
-<a class="button button-secondary" href="architecture/">Изучить архитектуру</a>
+<div class="home-actions">
+<a class="home-button" href="quickstart/">Начать с быстрого старта <span aria-hidden="true">↗</span></a>
+<a class="home-button home-button-secondary" href="cli/">Открыть справочник CLI</a>
 </div>
 
-<p class="hero-proof">macOS ARM64 · ограниченная VM live acceptance · полный agent workflow ещё не квалифицирован</p>
+<label class="home-search-trigger" for="__search"><span>Поиск по документации</span><kbd>/</kbd></label>
+
+<p class="home-footnote">Pre-alpha · ограниченная VM-проверка на macOS ARM64 · полная квалификация агентов и платформ ещё не завершена</p>
 </div>
 
-<div class="terminal-window hero-terminal" aria-label="Пример команд локальной control plane">
-<div class="terminal-titlebar"><span class="window-controls" aria-hidden="true"><i></i><i></i><i></i></span><span>Локальная control plane</span><span class="terminal-title-end">zsh</span></div>
-<div class="terminal-body" markdown>
+<div class="home-terminal" aria-label="Примеры локальных команд Rheic">
+<div class="home-terminal-head"><span class="home-terminal-brand"><img src="/assets/rheic-shark.png" alt=""><strong>Локальная работа</strong></span><span class="home-terminal-lang">rsbx</span></div>
+<div class="home-terminal-code" markdown>
 ```sh
-# Терминал 1 · запуск daemon без VM
-sandboxesd \
-  --state "$HOME/.sandboxes" \
-  --socket "$HOME/.sandboxes/sandboxesd.sock"
+rsbx --help
+rsbx agents list
+
+# Режим state-only не запускает VM
+sandboxesd --state ~/.sandboxes \\
+  --socket ~/.sandboxes/s.sock
 ```
 </div>
-<div class="terminal-caption"><span class="terminal-indicator" aria-hidden="true"></span> Этот state-only пример не запускает VM</div>
+<div class="home-terminal-foot">Режим state-only проверяет локальную control plane. Он не запускает VM и не подтверждает изоляцию.</div>
 </div>
 </section>
 
-<section class="benefits section-shell" aria-labelledby="benefits-title">
-<div class="section-intro">
-<p class="eyebrow">Понятные границы системы</p>
-<h2 id="benefits-title">Видно, что запущено и где проходит граница.</h2>
-</div>
-<div class="benefit-grid">
-<article class="benefit-card"><span class="benefit-index">01</span><h3>Состояние под контролем</h3><p>Проверяйте control plane отдельно от запуска VM; этот пример явно работает без настроенного runtime.</p></article>
-<article class="benefit-card"><span class="benefit-index">02</span><h3>Понятная архитектура</h3><p>Проследите, как связаны CLI, daemon, runtime, guest, workspace и сетевые правила.</p></article>
-<article class="benefit-card"><span class="benefit-index">03</span><h3>Статус каждой возможности</h3><p>В руководствах отдельно указаны реализованные функции, заблокированные сценарии и непроверенные части.</p></article>
+<section class="home-section" aria-labelledby="choose-title">
+<div class="home-section-heading"><div><p class="home-kicker">Выберите точку входа</p><h2 id="choose-title">Что вы хотите сделать?</h2></div><p>Используйте руководство для своей задачи, затем проверьте требования и ограничения перед запуском команд.</p></div>
+<div class="home-path-grid">
+<a class="home-card" href="quickstart/"><span class="home-card-mark" aria-hidden="true">01</span><h3>Запустить control plane</h3><p>Соберите CLI и daemon, запустите режим state-only и изучите локальное состояние.</p><span class="home-card-link">Быстрый старт →</span></a>
+<a class="home-card" href="workspaces/"><span class="home-card-mark" aria-hidden="true">02</span><h3>Подготовить workspace агента</h3><p>Разберитесь с путями workspace, файловыми операциями и lifecycle sandbox.</p><span class="home-card-link">Руководство workspace →</span></a>
+<a class="home-card" href="networking/"><span class="home-card-mark" aria-hidden="true">03</span><h3>Изучить сетевые границы</h3><p>Посмотрите deny-default модель, опубликованные порты и непроверенные runtime-сценарии.</p><span class="home-card-link">Руководство по сети →</span></a>
 </div>
 </section>
 
-<section class="tagline-section" aria-label="Подход Rheic">
-<p class="tagline-reveal" data-reveal aria-label="Чёткая граница для каждого workflow агента.">Чёткая граница для каждого workflow агента.</p>
-<p class="tagline-note">Ограниченный live-тест macOS подтверждает только конкретный путь; он не заменяет полную проверку agent-сессий и платформ.</p>
-</section>
-
-<section class="workflow section-shell" aria-labelledby="workflow-title">
-<div class="section-intro section-intro-row">
-<div><p class="eyebrow">Начало работы</p><h2 id="workflow-title">Три шага для знакомства с Rheic.</h2></div>
-<p>В быстром старте указаны точные требования, расположение бинарников и ограничения текущей сборки.</p>
-</div>
-<ol class="workflow-steps">
-<li><span class="step-number">1</span><div><h3>Соберите локальные инструменты</h3><p>Подготовьте совместимые CLI и daemon с закреплённым Go toolchain и runtime-зависимостями.</p></div></li>
-<li><span class="step-number">2</span><div><h3>Запустите state-only режим</h3><p>Используйте отдельные каталог состояния и сокет, принадлежащие этой сессии разработки.</p></div></li>
-<li><span class="step-number">3</span><div><h3>Проверьте control plane</h3><p>Подключите CLI к сокету и изучите состояние командами <code>ls</code> или <code>diagnose</code>.</p></div></li>
-</ol>
-<div class="terminal-window workflow-terminal" aria-label="Проверка состояния daemon из второго терминала">
-<div class="terminal-titlebar"><span class="window-controls" aria-hidden="true"><i></i><i></i><i></i></span><span>Проверка состояния daemon</span><span class="terminal-title-end">zsh</span></div>
-<div class="terminal-body" markdown>
-```sh
-rsbx --socket "$HOME/.sandboxes/sandboxesd.sock" ls
-rsbx --socket "$HOME/.sandboxes/sandboxesd.sock" diagnose
-```
-</div>
-<div class="terminal-caption">Эти проверки не запускают guest и не подтверждают VM-изоляцию.</div>
+<section class="home-section" aria-labelledby="journey-title">
+<div class="home-section-heading"><div><p class="home-kicker">Путь разработчика</p><h2 id="journey-title">От checkout до ограниченного workflow</h2></div><p>Настраивайте новую машину по порядку. Каждый шаг ведёт к требованиям и ограничениям, необходимым для решения.</p></div>
+<div class="home-journey">
+<article class="journey-step"><span class="journey-index">01 · Подготовка</span><h3>Проверьте платформу</h3><p>Изучите поддержку host, toolchain и runtime-компоненты.</p><a href="requirements/">Системные требования →</a></article>
+<article class="journey-step"><span class="journey-index">02 · Запуск</span><h3>Запустите control plane</h3><p>Соберите совместимые бинарники и проверьте state-only режим.</p><a href="quickstart/">Быстрый старт →</a></article>
+<article class="journey-step"><span class="journey-index">03 · Настройка</span><h3>Подключите workflow</h3><p>Изучите агентов, файлы, credentials и kits.</p><a href="agents/">Руководство по агентам →</a></article>
+<article class="journey-step"><span class="journey-index">04 · Проверка</span><h3>Оцените границу</h3><p>Отличайте успех команды от VM- и security-проверки.</p><a href="security/">Модель безопасности →</a></article>
 </div>
 </section>
 
-<section class="status-section" aria-labelledby="status-title">
-<div class="status-content">
-<div><p class="eyebrow">Статус проекта</p><h2 id="status-title">Pre-alpha: поддержка зависит от платформы.</h2></div>
-<p>На macOS ARM64 пройдена ограниченная live acceptance с owned daemon и VM. Показанный выше state-only режим VM не запускает. Опциональный guest Docker daemon запускается, но вложенные workload-команды блокирует <code>unshare</code>. Windows WHPX backend пока не подключён, Linux KVM не квалифицирован; полная agent/TTY parity и release acceptance открыты.</p>
-<a class="text-link" href="requirements/">Требования к платформе <span aria-hidden="true">→</span></a>
-</div>
-<div class="status-list" aria-label="Статус возможностей">
-<p><span class="status-mark status-mark-blue" aria-hidden="true"></span> Локальная control plane <strong>доступна для разработки</strong></p>
-<p><span class="status-mark status-mark-amber" aria-hidden="true"></span> macOS ARM64 VM lifecycle <strong>ограниченно проверен</strong></p>
-<p><span class="status-mark status-mark-muted" aria-hidden="true"></span> Вложенные Docker workloads <strong>заблокированы</strong></p>
-</div>
-</section>
-
-<section class="faq-section section-shell" aria-labelledby="faq-title">
-<div class="section-intro"><p class="eyebrow">Перед началом</p><h2 id="faq-title">Что Rheic умеет сейчас.</h2></div>
-<div class="faq-list">
-<details><summary>Можно ли уже запустить агента внутри Rheic VM?</summary><p>Runtime и daemon содержат exec/PTY пути, а на macOS ARM64 прошёл один ограниченный VM-backed CLI lifecycle test. Это не подтверждает все agent-сценарии или полную интерактивную parity. Быстрый старт ниже запускает только state-only control plane.</p></details>
-<details><summary>Как установить Rheic?</summary><p>В этой pre-alpha версии нет общего установщика. В <a href="quickstart/">быстром старте</a> описаны сборка совместимых бинарников и требования runtime.</p></details>
-<details><summary>Успешная команда CLI подтверждает VM-изоляцию?</summary><p>Нет. Ответ CLI может подтвердить связь с локальным daemon. VM-изоляцию подтверждают отдельный сквозной запуск и security evidence.</p></details>
-<details><summary>Работает ли Docker Engine внутри sandbox?</summary><p>Опциональный профиль запускает guest Docker daemon, но вложенные <code>docker run/load/build</code> и Compose пока блокируются ограничениями <code>unshare</code>. Это не означает, что сама VM не запускается. Подробности — в <a href="docker/">руководстве Docker</a>.</p></details>
-<details><summary>Для какой платформы проверен нативный VM-путь?</summary><p>На macOS с Apple silicon прошла ограниченная live acceptance конкретного VM-backed CLI lifecycle. Windows WHPX runtime не интегрирован, Linux KVM acceptance отсутствует; ни один из этих фактов не означает release qualification.</p></details>
-<details><summary>Где изучить сеть и workspace?</summary><p>Читайте руководства по <a href="workspaces/">workspace</a>, <a href="networking/">сети</a> и <a href="security/">безопасности</a>. В них отмечены границы реализации и незакрытые проверки.</p></details>
-<details><summary>Credentials напрямую передаются в guest?</summary><p>Не рассчитывайте на это. Proxy для credentials и сценарии provider пока реализованы не полностью. Перед работой с секретами изучите <a href="credentials/">руководство</a>.</p></details>
-<details><summary>Где посмотреть полный список команд?</summary><p>Синтаксис описан в <a href="cli/">справочнике CLI</a>. Точный набор опций вашей сборки покажет команда <code>rsbx --help</code>.</p></details>
+<section class="home-section" aria-labelledby="status-title">
+<div class="home-status">
+<div class="home-status-copy"><p class="home-kicker">Текущее состояние проекта</p><h2 id="status-title">Поддерживаемый путь зависит от host.</h2><p>Ограниченная VM-backed CLI acceptance прошла на macOS с Apple silicon. Linux KVM не квалифицирован; Windows WHP не интегрирован в production daemon. Опциональный guest Docker daemon запускается, но вложенные workload-команды пока заблокированы. Полная acceptance агентов, TTY и релиза остаётся открытой.</p></div>
+<ul class="home-status-list" aria-label="Статус возможностей">
+<li><span class="status-dot" aria-hidden="true"></span><span>Локальная control plane<strong>Доступна для разработки</strong></span></li>
+<li><span class="status-dot status-dot-warn" aria-hidden="true"></span><span>VM-путь macOS ARM64<strong>Только ограниченная acceptance</strong></span></li>
+<li><span class="status-dot status-dot-off" aria-hidden="true"></span><span>Квалификация Linux и Windows<strong>Не завершена</strong></span></li>
+<li><span class="status-dot status-dot-off" aria-hidden="true"></span><span>Вложенные Docker workloads<strong>Заблокированы</strong></span></li>
+</ul>
 </div>
 </section>
 
-<section class="final-cta" aria-labelledby="final-title">
-<div><p class="eyebrow">Изучите проект</p><h2 id="final-title">Начните с проверенных фактов и быстрого старта.</h2></div>
-<a class="button button-primary" href="quickstart/">Открыть быстрый старт <span aria-hidden="true">↗</span></a>
+<section class="home-section" aria-labelledby="topics-title">
+<div class="home-section-heading"><div><p class="home-kicker">Структура документации</p><h2 id="topics-title">Найдите нужную тему</h2></div><p>Английские и русские руководства повторяют одинаковую структуру. Переключите язык в шапке страницы.</p></div>
+<div class="home-directory">
+<div class="directory-group"><h3>Сборка и настройка</h3><div class="directory-links"><a href="agents/">Агенты</a><a href="workspaces/">Workspace и файлы</a><a href="networking/">Сеть и порты</a><a href="credentials/">Credentials и вход</a><a href="kits/">Kits</a></div></div>
+<div class="directory-group"><h3>Запуск и обслуживание</h3><div class="directory-links"><a href="docker/">Docker</a><a href="tui/">Терминальная панель</a><a href="troubleshooting/">Решение проблем</a><a href="settings/">Настройки</a></div></div>
+<div class="directory-group"><h3>Устройство системы</h3><div class="directory-links"><a href="architecture/">Архитектура</a><a href="security/">Модель безопасности</a><a href="requirements/">Системные требования</a></div></div>
+<div class="directory-group"><h3>Справочник команд</h3><div class="directory-links"><a href="cli/">CLI</a><a href="quickstart/">Быстрый старт</a></div></div>
+</div>
+</section>
+
+<section class="home-section" aria-labelledby="faq-title">
+<div class="home-section-heading"><div><p class="home-kicker">Перед началом</p><h2 id="faq-title">Частые вопросы</h2></div></div>
+<div class="home-faq">
+<details><summary>Быстрый старт запускает VM?</summary><p>Нет. Он запускает daemon в режиме state-only, чтобы проверить локальную control plane. Для VM нужны дополнительные платформенные компоненты из раздела <a href="requirements/">Системные требования</a>.</p></details>
+<details><summary>Можно ли запустить coding-агента внутри sandbox?</summary><p>CLI и runtime содержат agent и exec-пути, а ограниченная VM-backed lifecycle acceptance прошла на macOS ARM64. Полная интерактивная работа каждого агента и платформы не прошла acceptance. Смотрите <a href="agents/">руководство по агентам</a> и <a href="requirements/">статус платформ</a>.</p></details>
+<details><summary>Успешная команда подтверждает изоляцию?</summary><p>Нет. Ответ CLI подтверждает только результат указанной команды. Для VM-изоляции нужны отдельные live runtime и security evidence. См. <a href="security/">модель безопасности</a>.</p></details>
+<details><summary>Готов ли Docker Engine внутри guest к запуску workloads?</summary><p>Опциональный guest Docker daemon запускается, но вложенные <code>docker run</code>, <code>docker load</code>, <code>docker build</code> и Compose блокируются ограничениями guest <code>unshare</code> в текущем runtime. См. <a href="docker/">Docker и Rheic</a>.</p></details>
+</div>
+</section>
+
+<section class="home-section" aria-label="Продолжить чтение">
+<div class="home-endcap"><div><h2>Начните с вашей машины.</h2><p>Проверьте требования и пройдите state-only быстрый старт.</p></div><a class="home-button" href="requirements/">Системные требования ↗</a></div>
 </section>
 
 </main>
