@@ -1,6 +1,6 @@
 # Единый план исполнения: локальная microVM-изоляция Rheic
 
-Дата обновления: **2026-11-09**. Текущие release/M7 факты сверены с `PLAN.md` и кандидатными worktree; исторические execution notes ниже сохранены как журнал.
+Дата обновления: **2026-11-13**. Текущие release/M7 факты сверены с `PLAN.md` и кандидатными worktree; исторические execution notes ниже сохранены как журнал.
 Baseline: Docker `sbx v0.50.1` (`ddb0268d…`), macOS 27 ARM64. Продукт — Rheic,
 canonical CLI — **`rsbx`**, организация `rheic`, Go namespace `github.com/rheic/*`.
 
@@ -54,6 +54,39 @@ workload is sufficient to validate the isolation contract; it does not imply
 general agent compatibility.
 
 ## 2. Проверенное состояние и ближайшие release gaps — 2026-11-09
+
+### Свежий runtime checkpoint — 2026-11-13
+
+Daemon M2.2 implementation candidate: branch
+`feature/M2.2-managed-containerd-private-namespace`, latest commit
+`fbdb847be86497a57dc0ceed7a5feac867199870`, draft PR
+[#93](https://github.com/rheic/sandboxes-daemon/pull/93). Linux now runs the
+managed containerd child in an owned private mount namespace and uses fresh
+socket/config generations under a short private per-user socket directory.
+The opt-in Ubuntu 24.04 ARM64 QEMU/Lima acceptance starts one guest VM task,
+SIGKILLs only its managed containerd child, waits for a new ready child, verifies
+the task remains running and guest exec succeeds, then detaches/reattaches the
+daemon service and rechecks guest exec. It asserts task/container cleanup and
+cleans both gRPC and TTRPC socket files. Raw log and hash are recorded in
+`PLAN.md`; the test VM was deleted after process, mount, marker, task, container
+and socket checks. Go 1.27.4 race, vet, pinned golangci-lint 2.14, govulncheck,
+tidy/verify, Linux amd64/arm64, Darwin arm64 and Windows amd64 builds passed on
+`fbdb847`. All required CI checks passed on its prior code-equivalent parent;
+CI for this exact head is in progress. An earlier hosted lint failure identified
+QF1001; the expression is fixed and pinned-linter local checks pass. Do not
+treat this as complete isolation acceptance or release approval.
+
+The active gaps are narrower than the historical full-product plan below, per
+the 2026-11-13 isolation-only scope decision. Still open: pinned containerd
+`Bundle.Delete` can recursively remove data beneath a visible foreign mount;
+runtime artifact digest/signature/provenance is not enforced; native Linux,
+rootless and Darwin lifecycle evidence is missing; the version-matched Docker
+isolation fixture matrix is incomplete; and M7 requires independent security
+review. Cloud, Docker Engine/Compose guest support, full Docker CLI/agent
+catalog, Windows WHP and governance are out of this release scope. Keep PR #93
+draft until the applicable gates are independently closed. The older candidate
+and parity notes below are a historical journal and do not override this
+checkpoint.
 
 Финальные локальные release candidates находятся в отдельных чистых worktree:
 API `.24` (`06a2ed356221fb9f285904ab35104c3e1a247bf0`), SDK `.22`
