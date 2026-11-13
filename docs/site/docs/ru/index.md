@@ -65,11 +65,11 @@ sandboxesd --state ~/.sandboxes \\
 
 <section class="home-section" aria-labelledby="status-title">
 <div class="home-status">
-<div class="home-status-copy"><p class="home-kicker">Текущее состояние проекта</p><h2 id="status-title">Поддерживаемый путь зависит от host.</h2><p>Ограниченная VM-backed CLI acceptance прошла на macOS с Apple silicon. Linux KVM не квалифицирован; Windows WHP не интегрирован в production daemon. Опциональный guest Docker daemon запускается, но вложенные workload-команды пока заблокированы. Полная acceptance агентов, TTY и релиза остаётся открытой.</p></div>
+<div class="home-status-copy"><p class="home-kicker">Текущее состояние проекта</p><h2 id="status-title">Поддерживаемый путь зависит от host.</h2><p>Ограниченная VM-backed CLI acceptance прошла на macOS с Apple silicon. Linux ARM64 guest-task также пережила detach/reattach managed containerd в nested KVM под Lima/QEMU на macOS; native Linux и rootless-квалификация остаются открытыми. Windows WHP не интегрирован в production daemon. Опциональный guest Docker daemon запускается, но вложенные workload-команды пока заблокированы. Полная acceptance агентов, TTY и релиза остаётся открытой.</p></div>
 <ul class="home-status-list" aria-label="Статус возможностей">
 <li><span class="status-dot" aria-hidden="true"></span><span>Локальная control plane<strong>Доступна для разработки</strong></span></li>
 <li><span class="status-dot status-dot-warn" aria-hidden="true"></span><span>VM-путь macOS ARM64<strong>Только ограниченная acceptance</strong></span></li>
-<li><span class="status-dot status-dot-off" aria-hidden="true"></span><span>Квалификация Linux и Windows<strong>Не завершена</strong></span></li>
+<li><span class="status-dot status-dot-off" aria-hidden="true"></span><span>Квалификация native Linux, rootless и Windows<strong>Не завершена</strong></span></li>
 <li><span class="status-dot status-dot-off" aria-hidden="true"></span><span>Вложенные Docker workloads<strong>Заблокированы</strong></span></li>
 </ul>
 </div>

@@ -65,11 +65,11 @@ sandboxesd --state ~/.sandboxes \\
 
 <section class="home-section" aria-labelledby="status-title">
 <div class="home-status">
-<div class="home-status-copy"><p class="home-kicker">Current project status</p><h2 id="status-title">The supported path depends on the host.</h2><p>A limited VM-backed CLI lifecycle passed on macOS with Apple silicon. Linux KVM is not qualified; Windows WHP is not integrated into the production daemon. The opt-in guest Docker daemon starts, but nested workload commands remain blocked. Full agent, TTY, and release acceptance are still open.</p></div>
+<div class="home-status-copy"><p class="home-kicker">Current project status</p><h2 id="status-title">The supported path depends on the host.</h2><p>A limited VM-backed CLI lifecycle passed on macOS with Apple silicon. A Linux ARM64 guest task also survived managed-containerd detach/reattach in nested KVM under Lima/QEMU on macOS; native Linux and rootless qualification remain open. Windows WHP is not integrated into the production daemon. The opt-in guest Docker daemon starts, but nested workload commands remain blocked. Full agent, TTY, and release acceptance are still open.</p></div>
 <ul class="home-status-list" aria-label="Capability status">
 <li><span class="status-dot" aria-hidden="true"></span><span>Local control plane<strong>Available for development</strong></span></li>
 <li><span class="status-dot status-dot-warn" aria-hidden="true"></span><span>macOS ARM64 VM path<strong>Limited acceptance only</strong></span></li>
-<li><span class="status-dot status-dot-off" aria-hidden="true"></span><span>Linux and Windows qualification<strong>Open</strong></span></li>
+<li><span class="status-dot status-dot-off" aria-hidden="true"></span><span>Native Linux, rootless, and Windows qualification<strong>Open</strong></span></li>
 <li><span class="status-dot status-dot-off" aria-hidden="true"></span><span>Nested Docker workloads<strong>Blocked</strong></span></li>
 </ul>
 </div>

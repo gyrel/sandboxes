@@ -6,7 +6,7 @@ Rheic is pre-alpha. This page separates what Docker Sandboxes documents from wha
 
 Docker documents one lightweight microVM and Linux kernel per agent, with a separate Docker Engine inside the VM. The hypervisor is the primary isolation boundary; host workspaces and other integrations cross that boundary only when explicitly shared. See Docker's [isolation layers](https://docs.docker.com/ai/sandboxes/security/isolation/) and [architecture](https://docs.docker.com/ai/sandboxes/architecture/) guides. “MicroVM” describes the virtualization boundary; it is not a guarantee that every configuration or integration is risk-free.
 
-Rheic also targets a microVM boundary, but it does not currently claim Docker parity or complete security qualification. A limited VM-backed lifecycle passed on macOS ARM64. Linux KVM is not qualified, Windows WHP is incomplete, and independent security review remains open. See the [Rheic architecture](architecture.md), [platform requirements](requirements.md), and [security model](security.md).
+Rheic also targets a microVM boundary, but it does not currently claim Docker parity or complete security qualification. A limited VM-backed lifecycle passed on macOS ARM64. A separate Linux ARM64 guest-task test ran under Lima/QEMU with nested KVM on macOS and survived managed-containerd detach and reattach. This does not qualify a native Linux host or rootless operation. Windows WHP is incomplete, and independent security review remains open. See the [Rheic architecture](architecture.md), [platform requirements](requirements.md), and [security model](security.md).
 
 ## Does the quick start launch a VM?
 

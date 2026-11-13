@@ -6,7 +6,7 @@ Rheic находится в pre-alpha. Здесь отдельно описан�
 
 В документации Docker указано, что для каждого агента запускается отдельная лёгкая microVM со своим Linux kernel и Docker Engine внутри VM. Основная граница изоляции — гипервизор; доступ к workspace и другим ресурсам хоста появляется только при явной передаче. Подробнее — в разделах Docker про [слои изоляции](https://docs.docker.com/ai/sandboxes/security/isolation/) и [архитектуру](https://docs.docker.com/ai/sandboxes/architecture/). Термин «microVM» описывает границу виртуализации, но не означает, что любая конфигурация и интеграция полностью лишена рисков.
 
-Rheic тоже рассчитан на границу microVM, но пока не заявляет паритет с Docker или полную квалификацию безопасности. Ограниченная проверка VM lifecycle прошла на macOS ARM64. Linux KVM не квалифицирован, поддержка Windows WHP не завершена, независимый security review остаётся открытым. См. [архитектуру Rheic](architecture.md), [требования платформ](requirements.md) и [модель безопасности](security.md).
+Rheic тоже рассчитан на границу microVM, но пока не заявляет паритет с Docker или полную квалификацию безопасности. Ограниченная проверка VM lifecycle прошла на macOS ARM64. Отдельная проверка Linux ARM64 guest-task прошла под Lima/QEMU с nested KVM на macOS: задача пережила detach и повторное подключение managed containerd. Это не квалифицирует native Linux host или rootless-режим. Windows WHP не завершён, независимый security review остаётся открытым. См. [архитектуру Rheic](architecture.md), [требования платформ](requirements.md) и [модель безопасности](security.md).
 
 ## Быстрый старт запускает VM?
 
