@@ -367,8 +367,11 @@ volumes, clone or host-command support. No tag was created.
    vuln` + `GOWORK=off go mod tidy -diff`, PR → merge → patch-теги в порядке
    зависимостей (API → core/gateway/runtime/guest → SDK → daemon → CLI).
 2. План-репозиторий: закоммитить накопленные обновления `PLAN.md`, `docs/PARITY.md`,
-   `docs/*`, удаление `klorq/`; добавить `docs/site/` в git; решить судьбу
-   legacy-модуля `rheic/` (удалить только после проверки отсутствия ссылок).
+   `docs/*`, удаление `klorq/`; добавить `docs/site/` в git. Legacy-модуль
+   `rheic/` удалён 2026-11-13 после проверки ссылок: отдельный бинарь `rheic`,
+   JSON state/runtime implementation, MVP guide и старый VM E2E больше не входят
+   в активную ветку. Его прежние проверки остаются только исторической записью;
+   acceptance выполняется по отдельным релизным модулям и их актуальному runtime.
 3. Актуализировать `docs/PARITY.md` под факты 2026-11-03: P-04 broker выпущен
    (строки «released daemon remains fail-closed» устарели), rename в `rsbx`,
    обновить статусы P-01…P-39. EN/RU website now distinguishes state-only mode

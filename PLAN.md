@@ -159,7 +159,7 @@
 
 | Блок | Состояние | Доказательство |
 |---|---|---|
-| Rheic CLI + containerd/nerdbox VM | implemented | `rheic/`, historical E2E |
+| Tracked `rheic/` MVP | removed from active product branch (2026-11-13) | The legacy standalone `rheic` binary, JSON state/runtime path and its stale MVP guide/E2E script were deleted after a repository-wide reference check. Current code lives in the separate API/core/runtime/gateway/guest/daemon/SDK/CLI modules; old test results remain historical only and are not current acceptance. |
 | Mountless/direct workspace + cp | implemented subset | E2E; fresh Docker baseline mountless recheck |
 | IPv4 TCP/UDP egress policy, revision, audit, revoke | implemented (PoC gateway) | gateway v2 evidence |
 | TCP publish create-time | implemented | manual/E2E |
