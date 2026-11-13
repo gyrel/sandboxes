@@ -13,7 +13,10 @@ agents, kits/skills parity, cloud и governance не являются требо
 release, если только конкретный компонент не нужен для доказательства самой
 изоляции. Сохранять собственный `rsbx` UX. Не ослаблять fail-closed и approval
 инварианты ради совпадения с baseline. Старые full-product parity этапы ниже —
-исторический журнал; исполнять только isolation-relevant части.
+исследовательский журнал, не поддерживаемый legacy Rheic surface; исполнять
+только isolation-relevant части и не сохранять прежние CLI/API/config/storage
+контракты ради совместимости. При alpha-breaking migrations сохранять данные
+явным forward-only способом с backup.
 
 Документ остаётся единым заданием для агента-исполнителя и заменяет прежние
 `PARITY-REMAINING-PLAN.md` и `D6-GPT-MULTILAYER-FIX.md`; выполненные этапы повторно

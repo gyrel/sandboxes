@@ -139,6 +139,8 @@
 
 **Решение владельца от 2026-11-13 — актуальный scope:** Rheic реализует локальную изоляцию coding-агентов по behavioral baseline Docker Sandboxes. Это клон **изоляционной модели**, а не Docker Engine и не полного продукта Docker: не копируем `sbx` CLI и его командную поверхность, Docker Engine/Compose внутри guest, cloud, organization governance, billing и прочие несвязанные продуктовые возможности. Канонический интерфейс остаётся `rsbx`; cloud исключён из текущего локального release scope.
 
+Совместимость со старыми Rheic alpha CLI/API/config/storage контрактами не является целью. Если legacy-путь мешает безопасно реализовать isolation baseline, удалить или заменить его в пределах alpha; пользовательские данные сохранять через явную forward-only migration и backup, без молчаливой потери. Docker `sbx` служит baseline поведения для in-scope isolation, а не основанием сохранять Rheic legacy.
+
 Целевой результат — отдельная microVM с собственным kernel на каждый sandbox, явные и ограниченные связи с host (workspace и другие одобренные интеграции), отсутствие доступа к host Docker socket и host-процессам по умолчанию, изолированный сетевой datapath с проверяемым policy enforcement, brokered credentials без передачи значений в guest, изоляция между sandbox и безопасный lifecycle VM/ресурсов. Это поведенческие требования, не предписание копировать внутреннюю архитектуру Docker.
 
 Для требований изоляции сверяем документацию и поведение Docker Sandboxes на pinned baseline: локальный `/opt/homebrew/bin/sbx` — `v0.50.1`, commit `ddb0268d7124b9cf98955d0b08ffd71a0dfcebe4`, macOS 27 ARM64, SHA-256 `a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`. Перед каждым новым сравнительным сценарием подтвердить версию, ОС и архитектуру; более свежая публичная документация служит источником вопросов для исследования, но сама по себе не заменяет version-matched runtime evidence.
@@ -894,7 +896,7 @@ CI: `gofmt -l`, `go vet`, `golangci-lint config verify`, strict `golangci-lint r
 
 ## 7. Полный функциональный backlog
 
-Ниже сохранена историческая матрица сравнения Rheic с полным продуктом Docker. Она не определяет scope текущего isolation release: использовать строки только если они прямо участвуют в VM/workspace/network/credential/host/lifecycle boundary. Остальные функциональные строки не требуется реализовывать. `status` — исторически зафиксированное состояние Rheic, не Docker.
+Ниже — внутренняя исследовательская матрица полного продукта Docker, не список legacy-контрактов Rheic и не активный backlog. Она не определяет scope текущего isolation release: использовать только строки, которые прямо участвуют в VM/workspace/network/credential/host/lifecycle boundary. Остальные продуктовые поверхности не переносить и не поддерживать ради совместимости.
 
 ### 7.1 Local L01–L23
 
