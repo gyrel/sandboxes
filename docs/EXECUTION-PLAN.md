@@ -99,6 +99,15 @@ review tomorrow. Keep both PRs draft and do not merge, tag, or publish until
 applicable gates are satisfied. Cloud, Docker Engine/Compose guest support,
 full Docker CLI/agent catalog, Windows WHP, and governance remain out of scope.
 
+Local baseline availability check on 2026-11-14 confirmed `/opt/homebrew/bin/sbx`
+is pinned Docker Sandboxes v0.50.1 (SHA-256
+`a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`), but
+`sbx ls` and the uniquely named no-workspace `sbx create` were rejected because
+the local CLI is not signed in. No baseline sandbox was created; the live
+side-by-side matrix remains unrun. Read-only version/auth log:
+`/private/tmp/rheic-sbx-baseline-auth-20261114.log`, SHA-256
+`86733d203391201485a44be2bf0692106e1e65d6c7c91ae37788d489be8bbbd9`.
+
 Финальные локальные release candidates находятся в отдельных чистых worktree:
 API `.24` (`06a2ed356221fb9f285904ab35104c3e1a247bf0`), SDK `.22`
 (`ba15e251e33448131a48a56ede25a2f78c21b8d0`), daemon `.50`
