@@ -71,10 +71,10 @@ cleans both gRPC and TTRPC socket files. Raw log and hash are recorded in
 `PLAN.md`; the test VM was deleted after process, mount, marker, task, container
 and socket checks. Go 1.27.4 race, vet, pinned golangci-lint 2.14, govulncheck,
 tidy/verify, Linux amd64/arm64, Darwin arm64 and Windows amd64 builds passed on
-`fbdb847`. All required CI checks passed on its prior code-equivalent parent;
-CI for this exact head is in progress. An earlier hosted lint failure identified
-QF1001; the expression is fixed and pinned-linter local checks pass. Do not
-treat this as complete isolation acceptance or release approval.
+`fbdb847`. All 12 required CI jobs pass on this exact head; the optional
+attestation job is skipped by workflow condition. An earlier hosted lint
+failure identified QF1001; the expression is fixed. Do not treat this as
+complete isolation acceptance or release approval.
 
 The active gaps are narrower than the historical full-product plan below, per
 the 2026-11-13 isolation-only scope decision. Still open: pinned containerd
