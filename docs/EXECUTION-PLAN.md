@@ -1257,3 +1257,11 @@ itself; the owned tmpfs marker survives rejection and the bundle name is
 restored for retry. CI was pending. The output is still unsigned and not
 installed/verified by the daemon. Native Linux/rootless acceptance, exact
 artifact provenance enforcement, independent review and M7 remain open.
+
+
+2026-11-13 final test correction: the tmpfs negative control now exercises
+`Bundle.Delete` in production order, with an empty rootfs so it reaches sibling
+bundle cleanup; it checks the uniquely owned marker and refuses unexpected
+capability-probe skips. Seven controls pass on the updated Linux/ARM64 test
+binary. Runtime PR #40 head `42a029e` has all 12 required hosted CI checks
+green; no product release gate is marked closed by this isolated candidate.
