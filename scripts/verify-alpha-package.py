@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import json
 import re
 import stat
 import sys
@@ -29,6 +30,42 @@ def sha256_file(path: Path) -> str:
         for block in iter(lambda: source.read(1024 * 1024), b""):
             digest.update(block)
     return digest.hexdigest()
+
+
+def verify_runtime_artifacts(root: Path) -> None:
+    """Check the pinned Linux containerd build when package metadata declares it."""
+    metadata_path = root / "RUNTIME-ARTIFACTS.json"
+    if not metadata_path.exists():
+        return
+    if not stat.S_ISREG(metadata_path.lstat().st_mode):
+        raise ValueError("runtime artifact metadata is not a regular file")
+    try:
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        containerd = metadata["containerd"]
+        artifacts = (
+            (containerd["binary"], containerd["binarySha256"]),
+            (containerd["ctr"], containerd["ctrSha256"]),
+            (containerd["patch"], containerd["patchSha256"]),
+        )
+    except (KeyError, TypeError, json.JSONDecodeError) as error:
+        raise ValueError(f"invalid runtime artifact metadata: {error}") from error
+    if (
+        metadata.get("schemaVersion") != 1
+        or metadata.get("platform") != "linux/arm64"
+        or metadata.get("status") != "unsigned-local-alpha-candidate"
+    ):
+        raise ValueError("unsupported runtime artifact metadata schema or platform")
+    if containerd.get("version") != "2.4.2" or not re.fullmatch(r"[0-9a-f]{40}", containerd.get("commit", "")):
+        raise ValueError("runtime metadata must pin containerd 2.4.2 to a full source commit")
+    for relative, expected_hash in artifacts:
+        if not isinstance(relative, str) or not isinstance(expected_hash, str):
+            raise ValueError("runtime artifact paths and digests must be strings")
+        rel = relative_path("./" + relative.removeprefix("./"))
+        if not re.fullmatch(r"[0-9a-f]{64}", expected_hash):
+            raise ValueError(f"invalid runtime artifact digest: {rel}")
+        path = root.joinpath(*rel.parts)
+        if not stat.S_ISREG(path.lstat().st_mode) or sha256_file(path) != expected_hash:
+            raise ValueError(f"runtime artifact digest mismatch: {rel}")
 
 
 def verify(root: Path) -> tuple[int, int]:
@@ -96,6 +133,8 @@ def verify(root: Path) -> tuple[int, int]:
         missing = sorted(str(path) for path in actual_symlinks - set(symlinks))
         extra = sorted(str(path) for path in set(symlinks) - actual_symlinks)
         raise ValueError(f"symlink inventory mismatch; undeclared={missing}, absent={extra}")
+
+    verify_runtime_artifacts(root)
 
     return len(hashes), len(symlinks)
 
