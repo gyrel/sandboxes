@@ -1,6 +1,6 @@
 # Единый план исполнения: локальная microVM-изоляция Rheic
 
-Дата обновления: **2026-11-13**. Текущие release/M7 факты сверены с `PLAN.md` и кандидатными worktree; исторические execution notes ниже сохранены как журнал.
+Дата обновления: **2026-11-14**. Release/M7 факты сверены с `PLAN.md`, текущими draft PR и свежими runtime acceptance; исторические execution notes ниже сохранены как журнал.
 Baseline: Docker `sbx v0.50.1` (`ddb0268d…`), macOS 27 ARM64. Продукт — Rheic,
 canonical CLI — **`rsbx`**, организация `rheic`, Go namespace `github.com/rheic/*`.
 
@@ -55,38 +55,49 @@ general agent compatibility.
 
 ## 2. Проверенное состояние и ближайшие release gaps — 2026-11-09
 
-### Свежий runtime checkpoint — 2026-11-13
+### Свежий runtime checkpoint — 2026-11-14
 
-Daemon M2.2 implementation candidate: branch
-`feature/M2.2-managed-containerd-private-namespace`, latest commit
-`fbdb847be86497a57dc0ceed7a5feac867199870`, draft PR
-[#93](https://github.com/rheic/sandboxes-daemon/pull/93). Linux now runs the
-managed containerd child in an owned private mount namespace and uses fresh
-socket/config generations under a short private per-user socket directory.
-The opt-in Ubuntu 24.04 ARM64 QEMU/Lima acceptance starts one guest VM task,
-SIGKILLs only its managed containerd child, waits for a new ready child, verifies
-the task remains running and guest exec succeeds, then detaches/reattaches the
-daemon service and rechecks guest exec. It asserts task/container cleanup and
-cleans both gRPC and TTRPC socket files. Raw log and hash are recorded in
-`PLAN.md`; the test VM was deleted after process, mount, marker, task, container
-and socket checks. Go 1.27.4 race, vet, pinned golangci-lint 2.14, govulncheck,
-tidy/verify, Linux amd64/arm64, Darwin arm64 and Windows amd64 builds passed on
-`fbdb847`. All 12 required CI jobs pass on this exact head; the optional
-attestation job is skipped by workflow condition. An earlier hosted lint
-failure identified QF1001; the expression is fixed. Do not treat this as
-complete isolation acceptance or release approval.
+Daemon M2.2 candidate: `sandboxes-daemon` branch
+`feature/M2.2-managed-containerd-private-namespace`, head
+`8bacddba7f1df3b54ccfbdd03845f855d0b69179`, draft PR
+[#93](https://github.com/rheic/sandboxes-daemon/pull/93). Linux starts managed
+containerd in an owned private mount namespace and rotates fresh socket/config
+generations. The opt-in Ubuntu 24.04 ARM64 QEMU/Lima acceptance exercises one
+Alpine Nerdbox guest across managed containerd child SIGKILL/restart and daemon
+service detach/reattach, verifies guest exec and task continuity, and removes
+only the unique test task/container. Cleanup was fixed to wait for STOPPED and
+remove while attached. A rootless negative control passed as `nobody` with
+`CapEff=0`: `CLONE_NEWNS` returns `EPERM` before any launcher child runs. Full
+Go 1.27.4 race suite, vet, strict golangci-lint (0 issues), govulncheck, tidy,
+format and hosted CI pass; run `43504386586` has all 12 required checks green
+(attestation skipped by workflow condition). This verifies rootless refusal,
+not rootless workload support.
 
-The active gaps are narrower than the historical full-product plan below, per
-the 2026-11-13 isolation-only scope decision. Still open: pinned containerd
-`Bundle.Delete` can recursively remove data beneath a visible foreign mount;
-runtime artifact digest/signature/provenance is not enforced; native Linux,
-rootless and Darwin lifecycle evidence is missing; the version-matched Docker
-isolation fixture matrix is incomplete; and M7 requires independent security
-review. Cloud, Docker Engine/Compose guest support, full Docker CLI/agent
-catalog, Windows WHP and governance are out of this release scope. Keep PR #93
-draft until the applicable gates are independently closed. The older candidate
-and parity notes below are a historical journal and do not override this
-checkpoint.
+Runtime M2.2 candidate: `sandboxes-runtime` branch
+`feature/M2.2-containerd-bundle-no-xdev`, head
+`424c53e11991767349b89bd1032a574fa8a4e32d`, draft PR
+[#40](https://github.com/rheic/sandboxes-runtime/pull/40), all 12 required CI
+checks green. Pinned containerd v2.4.2 bundle removal uses descriptor-relative
+`openat2(RESOLVE_NO_XDEV)` and atomic `renameat2(RENAME_NOREPLACE)`, failing
+closed on mounted descendants and restoring the original bundle name when
+possible. Eight Linux boundary controls passed twice in the final test binary;
+the same-UID post-rename mount-race control passed 10/10. Two clean pinned
+source builds produced identical containerd/ctr hashes. These are Ubuntu
+24.04 ARM64 Lima/QEMU VM results hosted on macOS with nested KVM, not native
+Linux acceptance. The daemon PR still does not install or enforce the patched
+artifact; the package candidate remains unsigned and no trusted digest or
+attestation is verified at runtime.
+
+Still open for an isolation release: native Linux host acceptance; supported
+rootless workload implementation or owner-approved unsupported status; Darwin
+VM/task lifecycle and cleanup acceptance; daemon consumption plus
+fail-closed artifact digest/provenance enforcement (security contract decision
+is pending owner input); same-version Docker `sbx v0.50.1` isolation scenario
+matrix on each claimed host/runtime; full fault/upgrade/rollback evidence; and
+independent M7 security review. The owner said they will perform the independent
+review tomorrow. Keep both PRs draft and do not merge, tag, or publish until
+applicable gates are satisfied. Cloud, Docker Engine/Compose guest support,
+full Docker CLI/agent catalog, Windows WHP, and governance remain out of scope.
 
 Финальные локальные release candidates находятся в отдельных чистых worktree:
 API `.24` (`06a2ed356221fb9f285904ab35104c3e1a247bf0`), SDK `.22`
