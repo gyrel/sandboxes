@@ -1247,3 +1247,13 @@ and the test cleaned only its own mount. The prototype is not packaged or
 integrated with Rheic's managed containerd, so the host-containerd mount
 cleanup release gate remains open. See PLAN.md for identity, logs, hashes and
 limits.
+
+
+2026-11-13 follow-up: containerd v2.4.2 bundle-boundary patch is committed as
+runtime PR #40 (draft, commit `83678b4`). The pinned Linux/ARM64 builder
+produced identical `containerd` and `ctr` hashes twice, and an Ubuntu ARM64 VM
+reported `2.4.2+unknown` for both. Seven controls exercise `Bundle.Delete`
+itself; the owned tmpfs marker survives rejection and the bundle name is
+restored for retry. CI was pending. The output is still unsigned and not
+installed/verified by the daemon. Native Linux/rootless acceptance, exact
+artifact provenance enforcement, independent review and M7 remain open.
