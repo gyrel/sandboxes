@@ -206,9 +206,9 @@ rheicd (control plane)
        │ vsock/TTRPC or guest RPC
        ▼
 guest init/agent (Go, Linux)
-  ├─ private Docker Engine/containerd
-  ├─ exec/PTY/files
-  └─ workspace mounts
+  ├─ agent bootstrap and supervised processes
+  ├─ exec/PTY/files service
+  └─ explicit workspace shares
 ```
 
 Host trust boundary: VM, host gateway/proxy, keychain, MCP stdio, lifecycle hooks. Guest root недоверенный; host Docker socket не монтируется. Все network paths проходят через host-controlled datapath; TSI не используется как production default.
@@ -230,7 +230,7 @@ Host trust boundary: VM, host gateway/proxy, keychain, MCP stdio, lifecycle hook
 | `github.com/rheic/sandboxes-gateway` | policy enforcement, DNS, TCP/UDP, HTTP/CONNECT/TLS, audit, revoke; отдельный процесс. На старте здесь же credential injection. | api, core |
 | `github.com/rheic/sandboxes-daemon` | composition root: локальный gRPC API, SQLite/migrations, operation journal, reconciler, супервизор, MCP. Секретов в открытом виде не хранит. | api, core, runtime, gateway |
 | `github.com/rheic/sandboxes-cli` | binary `rsbx`: CLI + TUI, `rsbx run`, completion, JSON/YAML, diagnostics. Только через Go SDK. | go-sdk |
-| `github.com/rheic/sandboxes-guest` | guest init/agent, exec/PTY, files, Docker bootstrap. | api (guest subset) |
+| `github.com/rheic/sandboxes-guest` | guest init/agent, supervised process execution, exec/PTY and files. Docker Engine bootstrap is outside the local-isolation acceptance target. | api (guest subset) |
 
 Правила зависимостей:
 
@@ -1507,21 +1507,26 @@ Filesystem/domain/HTTP policy остаются открытыми (D2/P-03).
 
 ## 16. Зафиксированные решения и наблюдаемое поведение sbx (2026-10-31)
 
-**Текущая директива владельца от 2026-11-13 supersedes прежний full-product scope ниже:** реализовать isolation behavior Docker Sandboxes, не Docker как продукт. Старые D5 (все Docker agents), D6 (nested Docker Engine) и D7–D9 применяются только если конкретная часть нужна для изоляционной границы; они не являются требованием реализовать соответствующую Docker-функцию. Исторические runtime observations остаются evidence для boundary scenarios из §1/§3.
+**Текущая директива владельца от 2026-11-13 supersedes прежний full-product scope ниже:** реализовать isolation behavior Docker Sandboxes, не Docker как продукт. Старые D5 (полный каталог Docker agents), D6 (nested Docker Engine) и D7–D9 (Docker CLI/product surface) не являются требованиями реализации или acceptance этого релиза. Существующая experimental `--docker`/guest `dockerd` path не входит в supported isolation baseline и не должна расширяться ради паритета; acceptance должна проходить через supervised agent/process execution внутри microVM. Исторические runtime observations остаются evidence только для boundary scenarios из §1/§3.
 
 ### 16.1 Решения владельца
 
 - **D1:** network-only; per-create + global; профиль сохраняется в metadata и
   показывается. Реализовано в API v0.0.6/core v0.0.6/SDK v0.0.7/daemon
   v0.0.11/CLI v0.0.11.
-- **D2:** нужен полный policy set как в sbx.
-- **D2b:** нужны и предустановленные, и тонкие настройки (settings framework).
-- **D4:** полный набор secrets/broker как в sbx.
-- **D5:** все агенты как в sbx, включая kimi.
-- **D6:** guest Docker Engine — **go, как у sbx**: nested `dockerd` внутри
-  guest, dedicated privileged profile, без host Docker socket. Мы используем
-  Docker/OCI images, containerd и nerdbox; nested engine — отдельный слой.
-- **D7/D8/D9:** поведение как у sbx.
+- **D2:** implement the network policy behavior needed to enforce the sandbox
+  boundary; the full Docker policy command surface is out of scope.
+- **D2b:** expose only settings required to configure supported isolation
+  controls; the full Docker settings catalog is out of scope.
+- **D4:** implement host-held, scoped and revocable credentials for supported
+  agent/provider integrations; full Docker service catalog is out of scope.
+- **D5:** full Docker agent catalog out of scope; implement only agent
+  launch/exec interfaces needed by local isolation.
+- **D6:** nested guest Docker Engine/Compose out of scope. The existing
+  experimental profile is not an isolation requirement; host Docker socket
+  remains forbidden.
+- **D7/D8/D9:** Docker product/CLI surfaces out of scope unless a specific
+  host/guest isolation boundary requires an integration.
 
 ### 16.2 Наблюдения sbx v0.50.1
 
