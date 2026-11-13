@@ -1235,3 +1235,15 @@ evidence: builder, arg expansion, OCI annotations, signatures и live `sbx`
 comparison открыты; runtime parity не заявляется. PR открыт без review.
 
 Linux runtime build note (2026-11-10): the pinned ARM64 libkrun/libkrunfw/kernel recipe now remaps its unique temp checkout to normalize Rust paths. Two clean builds in the same Ubuntu 24.04.5 ARM64 guest matched library, kernel, and metadata hashes. See `PLAN.md` for exact hashes/evidence. This closes only same-guest artifact repeatability; no packaged Rheic guest init/rootfs, daemon wiring, native Linux host run, full sbx parity, or M7 approval is established.
+
+
+2026-11-13 checkpoint: an isolated containerd v2.4.2 prototype now has a
+Linux descriptor-relative `openat2(RESOLVE_NO_XDEV)` deletion path and
+descriptor-anchored `renameat2(RENAME_NOREPLACE)` with retry-preserving
+rollback. Six targeted Linux ARM64 cases passed inside Ubuntu 24.04.5 ARM64
+Lima, including an owned tmpfs negative control and stale hidden-name
+collision. The mount marker survived, rollback preserved the original name,
+and the test cleaned only its own mount. The prototype is not packaged or
+integrated with Rheic's managed containerd, so the host-containerd mount
+cleanup release gate remains open. See PLAN.md for identity, logs, hashes and
+limits.
