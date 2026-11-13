@@ -88,7 +88,7 @@ Linux acceptance. The daemon PR still does not install or enforce the patched
 artifact; the package candidate remains unsigned and no trusted digest or
 attestation is verified at runtime.
 
-Still open for an isolation release: native Linux host acceptance; supported
+Still open for an isolation release: containerd v2.4.2 recursively unmounts all mounts under `rootfs` before the new boundary-aware remover runs; a rootful synthetic tmpfs probe confirmed this detaches the mount and then leaves cleanup failing with `directory not empty`. Exact ownership accounting is required before changing that behavior because normal nested rootfs mounts may be intentional. Native Linux host acceptance; supported
 rootless workload implementation or owner-approved unsupported status; Darwin
 VM/task lifecycle and cleanup acceptance; daemon consumption plus
 fail-closed artifact digest/provenance enforcement (security contract decision
