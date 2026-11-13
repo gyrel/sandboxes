@@ -1,8 +1,19 @@
-# Единый план исполнения: доделать клон Docker Sandboxes
+# Единый план исполнения: локальная microVM-изоляция Rheic
 
 Дата обновления: **2026-11-09**. Текущие release/M7 факты сверены с `PLAN.md` и кандидатными worktree; исторические execution notes ниже сохранены как журнал.
 Baseline: Docker `sbx v0.50.1` (`ddb0268d…`), macOS 27 ARM64. Продукт — Rheic,
 canonical CLI — **`rsbx`**, организация `rheic`, Go namespace `github.com/rheic/*`.
+
+**Актуальное решение владельца от 2026-11-13:** цель — клон isolation boundary
+Docker Sandboxes, а не Docker как продукт. В scope входят отдельная microVM/kernel
+на sandbox, явные workspace shares, отсутствие host Docker socket, host-enforced
+network policy, brokered credentials, cross-sandbox isolation и надёжный VM
+lifecycle. Docker Engine/Compose внутри guest, Docker CLI surface, 11 built-in
+agents, kits/skills parity, cloud и governance не являются требованиями этого
+release, если только конкретный компонент не нужен для доказательства самой
+изоляции. Сохранять собственный `rsbx` UX. Не ослаблять fail-closed и approval
+инварианты ради совпадения с baseline. Старые full-product parity этапы ниже —
+исторический журнал; исполнять только isolation-relevant части.
 
 Документ остаётся единым заданием для агента-исполнителя и заменяет прежние
 `PARITY-REMAINING-PLAN.md` и `D6-GPT-MULTILAYER-FIX.md`; выполненные этапы повторно
@@ -15,28 +26,29 @@ canonical CLI — **`rsbx`**, организация `rheic`, Go namespace `gith
 
 ## 1. Цель и критерий завершения
 
-Цель — совместимое пользовательское поведение local, cloud и governance Docker
-Sandboxes без копирования проприетарного кода и брендинга. Недостаточно добавить
-команды или help: нужны одинаковые результаты, defaults, ошибки, состояния,
-жизненный цикл и security-гарантии на общей fixture с `sbx`.
+Цель — локальное изоляционное поведение, наблюдаемое у Docker Sandboxes, без
+копирования проприетарного кода и брендинга. Нужны одинаковые security-relevant
+границы и результаты общих положительных/отрицательных fixtures на pinned
+`sbx`; parity команд, Docker Engine и cloud не требуется.
 
-Продукт считается полным клоном только когда:
+Isolation release считается готовым только когда:
 
-1. Все строки P-01…P-39 и ID L/C/GOV/AUD/CLD/API/AG/KIT/X имеют
-   `implementation=implemented` и `validation=pass`, либо явно одобренное
-   владельцем исключение с security-обоснованием.
-2. Local command matrix и сценарии из RE §3–11 проходят side-by-side на macOS;
-   Linux и Windows имеют собственные platform evidence.
-3. Cloud/governance проверены в отдельном выделенном tenant; local evidence их
-   не заменяет.
-4. Нет permissive fallback, скрытого `unsupported` в успешном результате или
-   секретов в SQLite/log/argv/snapshot/evidence.
+1. Для каждого поддерживаемого host/runtime есть доказательство собственного
+   guest kernel на sandbox и negative controls на host/VM boundary, workspace,
+   network, credentials и cross-sandbox isolation.
+2. Lifecycle и fault matrix подтверждают безопасное восстановление и cleanup
+   только owned ресурсов; неподдержанные пути fail closed.
+3. Docker `sbx` isolation scenarios проходят side-by-side на той же версии,
+   ОС/архитектуре с сохранённой identity/evidence; неприменимые Docker product
+   features не блокируют isolation release.
+4. Нет permissive fallback или секретов в SQLite/log/argv/snapshot/evidence.
 5. Пройдены M7: воспроизводимые и подписанные релизы, SBOM/NOTICE, upgrade/
    rollback, полный fault matrix и независимый security review.
 
-Kimi и DeepSeek Harness (`dsh`) — расширения Rheic сверх sbx. Они не заменяют
-11 обязательных встроенных агентов baseline: claude, codex, copilot, cursor,
-devin, docker-agent, droid, gemini, kiro, opencode, shell.
+Cloud, governance, Docker Engine parity and the Docker built-in agent catalog
+are deferred/out of scope for this release. At least one controlled guest
+workload is sufficient to validate the isolation contract; it does not imply
+general agent compatibility.
 
 ## 2. Проверенное состояние и ближайшие release gaps — 2026-11-09
 
@@ -81,10 +93,11 @@ D-Bus vault. Не добавлять sudo-wrapper или расширение de
 least-privilege дизайна и review. Linux shim/build worktree ещё не входит в
 daemon `.50` tagged dependency graph. Loader precedence (PATH before
 `LIBKRUN_PATH`) требует отдельного security решения владельца; не менять его
-молча. Полная same-version `sbx v0.50.1` parity, agent/provider, kit-v3
-execution, сетевые крайние случаи и fault matrix остаются открыты. Windows
-runtime исключён из этой работы. Cloud tenant и полное governance/M8/M9
-покрытие также не заявлены завершёнными.
+молча. Same-version `sbx v0.50.1` isolation cases, сетевые крайние случаи и
+fault matrix остаются открыты. Windows WHP остаётся целевой локальной платформой,
+но неподтверждённой; не включать её в supported release до native acceptance.
+Cloud tenant, полный Docker-product parity и governance/M8/M9 исключены из
+текущего release scope.
 
 На финальных кандидатах daemon `.50` и CLI `.43` Go/Linux ARM64 бинарные сборки,
 повторённые в одном и том же Go 1.27.3 окружении с отключённым VCS stamping,
@@ -103,13 +116,13 @@ Evidence: `/private/tmp/rheic-linux-reproducible-go-builds-20261110.log`, SHA-25
    vault; затем провести обычный-user и native Linux host/runtime lifecycle
    acceptance с изолированными owned ресурсами. Проверить loader конфликтный
    PATH только после решения по security contract.
-3. Провести полную side-by-side parity матрицу с Docker `sbx v0.50.1` для
-   команд, credentials, lifecycle, kits, сетевых путей и ошибок; отмечать
-   unsupported/fail-closed различия как blockers.
+3. Провести side-by-side isolation matrix с Docker `sbx v0.50.1`: per-sandbox
+   VM/kernel, host/workspace boundary, network policy and bypass controls,
+   credential boundary, cross-sandbox isolation, lifecycle and failure cleanup.
+   Не расширять сравнение на Docker CLI, Engine/Compose, agents, kits или cloud.
 4. Закрыть оставшиеся fault/reproducibility/provenance gates и platform evidence.
-5. Отдельными этапами продолжать cloud/governance M8/M9 и остальные P-01…P-39
-   gaps. Это шире текущих четырёх релизных кандидатов и не подтверждается их
-   race/static checks.
+5. Cloud/governance M8/M9 и остальные full-product P-01…P-39 gaps отложены и
+   не блокируют текущий локальный isolation release.
 
 Статусы ниже исторического снимка на 2026-11-06 сохранены для контекста; выше
 указанная сводка и `PLAN.md` отражают текущее состояние.

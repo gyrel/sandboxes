@@ -137,15 +137,21 @@
 
 ## 1. Что считается готовым
 
-«Полный перенос» — покрытие **всех документированных пользовательских возможностей и наблюдаемого поведения** Docker Sandboxes в local, cloud и governance scopes. Проприетарные внутренности не копируются; подтверждённые дефекты baseline документируются и сравниваются отдельно, без автоматического исключения из оценки совместимости. Для каждого требования ведутся три независимых статуса:
+**Решение владельца от 2026-11-13 — актуальный scope:** Rheic реализует локальную изоляцию coding-агентов по behavioral baseline Docker Sandboxes. Это клон **изоляционной модели**, а не Docker Engine и не полного продукта Docker: не копируем `sbx` CLI и его командную поверхность, Docker Engine/Compose внутри guest, cloud, organization governance, billing и прочие несвязанные продуктовые возможности. Канонический интерфейс остаётся `rsbx`; cloud исключён из текущего локального release scope.
 
-Требования `AGENTS.md` к изоляции и approval остаются обязательными: если доказанное поведение `sbx` с ними конфликтует, фиксируем блокирующее противоречие и получаем решение по security-контракту; расхождение остаётся открытым и не становится принятой особенностью. Исторические PoC и прежние проектные предпочтения не подтверждают совместимость нового модульного продукта.
+Целевой результат — отдельная microVM с собственным kernel на каждый sandbox, явные и ограниченные связи с host (workspace и другие одобренные интеграции), отсутствие доступа к host Docker socket и host-процессам по умолчанию, изолированный сетевой datapath с проверяемым policy enforcement, brokered credentials без передачи значений в guest, изоляция между sandbox и безопасный lifecycle VM/ресурсов. Это поведенческие требования, не предписание копировать внутреннюю архитектуру Docker.
+
+Для требований изоляции сверяем документацию и поведение Docker Sandboxes на pinned baseline: локальный `/opt/homebrew/bin/sbx` — `v0.50.1`, commit `ddb0268d7124b9cf98955d0b08ffd71a0dfcebe4`, macOS 27 ARM64, SHA-256 `a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e`. Перед каждым новым сравнительным сценарием подтвердить версию, ОС и архитектуру; более свежая публичная документация служит источником вопросов для исследования, но сама по себе не заменяет version-matched runtime evidence.
+
+Покрытие изоляции считается готовым, когда все in-scope требования имеют исследование, реализацию и platform-specific validation; общий fixture подтверждает положительные и отрицательные controls на Docker baseline и Rheic. Full-product P-01…P-39 и L/C/GOV/AUD/API/AG/KIT/X остаются исторической сравнительной инвентаризацией: строки вне isolation scope не являются блокерами этого продукта и не должны реализовываться автоматически.
+
+Требования `AGENTS.md` к изоляции и approval остаются обязательными. Для любого подтверждённого Docker isolation behavior, конфликтующего с обязательным security-инвариантом Rheic, фиксируем конкретное противоречие как release blocker и получаем письменное решение по security-контракту; не ослабляем защиту молча. Исторические PoC и прежние проектные предпочтения не подтверждают совместимость нового модульного продукта.
 
 - `research`: `documented` | `observed` | `unknown` | `documented-defect`
 - `implementation`: `absent` | `partial` | `implemented`
 - `validation`: `not-run` | `pass` | `fail` | `blocked`
 
-`verified-parity` — не статус строки, а результат общего fixture на Docker baseline и Rheic на одной платформе с сохранённым evidence. Отсутствие runner/tenant/credentials = `blocked`, не `pass`.
+`verified-isolation-parity` — не статус строки, а результат общего version-matched isolation fixture на Docker baseline и Rheic на одной платформе с сохранённым evidence. Отсутствие требуемого runner/credentials = `blocked`, не `pass`.
 
 ## 2. Текущая правда
 
@@ -155,7 +161,7 @@
 | Mountless/direct workspace + cp | implemented subset | E2E; fresh Docker baseline mountless recheck |
 | IPv4 TCP/UDP egress policy, revision, audit, revoke | implemented (PoC gateway) | gateway v2 evidence |
 | TCP publish create-time | implemented | manual/E2E |
-| Docker Engine в Rheic guest | implemented (opt-in `--docker` profile); security validation open | Opt-in privileged profile (CAP_SYS_ADMIN/NET_ADMIN/NET_RAW), ext4 `/var/lib/docker` volume, image-label auto-detect, dockerd restart on start and volume-link validation are on `main` (daemon/runtime PRs #11/#12/#14/#33; verified in source). Live E2E on historical released tags passed (`docker info`, `docker run hello-world`, stop/start, cleanup). The former broad rootfs cgroup/capability patch is removed and must not be reintroduced without ADR. Guest-only cgroups/least-privilege analysis, isolation negative tests, 27+-layer images (этап 8), broader image matrix and independent security review remain required; nested Docker is not the default profile. |
+| Docker Engine в Rheic guest | вне текущего scope; экспериментальная функция не квалифицирована | Не требуется для достижения изоляционной модели. Не включать привилегированный guest Docker и не расширять capabilities ради паритета Docker Engine; текущие ограничения описаны в [docs/site/docs/en/docker.md](docs/site/docs/en/docker.md) и [docs/site/docs/ru/docker.md](docs/site/docs/ru/docker.md). Пересмотр — только отдельным решением владельца. |
 | Registry pulls/auth в microVM | partial; Docker Hub scoped pull and push protocol implementation on feature branch | synthetic TLS forward broker covers private pull, manifest push, blob upload/finalize/cancel, pinned authorities, scope checks and deny controls; standalone daemon gates pass. Owned-VM acceptance, other registries, live domain-policy and same-platform `sbx` comparison, independent review and M7 remain open; do not claim production parity |
 | Docker baseline | observed pass | 29.7.2 overlayfs; pull/run/build/compose; no host socket |
 | Secrets | partial; P-04 backend, daemon service and CLI acceptance passed on feature branches | released daemon remains fail-closed; isolated owned-VM tests passed controlled request, cross-VM denial, broker loss/restart, token rotation, daemon Create/Stop/Start/Exec/revoke/Delete and CLI secret/run/exec/stop/start/revoke/rm and owned-daemon SIGKILL/recovery; host OS/power crash cleanup, OAuth account token expiry/refresh lifecycle, independent security review, formal PR review and release remain pending; owned runtime process-group loss/recovery is covered by new acceptance below |
@@ -166,22 +172,20 @@
 | L7/IPv6/DNS/TLS/QUIC bypass | partial: IPv6 routed egress and QUIC policy validated behind disabled capabilities | runtime v0.0.27/v0.0.28 (ULA/RA, AAAA, v6 matching, SNI, host-services v6 NAT) with live v6 CIDR/domain matrix; live QUIC HTTP/3 allow + wrong/absent SNI + Retry/0-RTT + v2 controls; no HTTP L7/CONNECT, no global IPv6, literal UDP/443 not claimed |
 | Cloud/governance/audit/RBAC | partial: self-hosted single-node preview | `rheic-server` (TLS-only SQLite, canonical Ed25519 bundles, RBAC admin/reader, bounded audit export, optional OIDC/JWKS) and fail-closed policy sync storage (schema v2); synced policy not applied to runtime, no multi-tenancy or SIEM export |
 
-Ключевое различие: Docker baseline в cached `docker/sandbox-templates:codex-docker` полностью прошёл `docker info`, `pull`, `run`, `build`, `compose version`; это **не** доказывает, что Rheic guest engine это умеет. В Rheic остаются cgroup/capabilities/unshare, registry DNS/policy и credential broker.
+Таблица выше сохраняет историческое состояние широкого Docker-product port. В текущем scope успех `docker info`/`docker run` внутри guest не является целью или acceptance для изоляции; это не отменяет запрет host Docker socket и проверку того, что guest не может выйти за изоляционную границу.
 
 ## 3. Пробелы, которые план обязан закрыть
 
-1. Rheic nested Docker: capabilities/crun, `unshare`, storage/network profile и registry через policy. Целевой пользовательский default — как у проверенного `sbx`; unsafe patch удалён. Guest-scoped profile, доказательство минимальных capabilities и negative isolation tests необходимы до включения совместимого поведения.
-2. Durable control plane: daemon, SQLite, operation journal, reconcile, idempotency, crash recovery; текущий JSON+flock этого не даёт.
-3. Credentials: keychain, sentinel proxy, TLS/redirect/DNS binding, OAuth/PKCE/refresh/revoke, registry auth; host-only guarantee только для поддерживаемых механизмов.
-4. MCP: remote/local stdio/OCI, static/dynamic, OAuth/headers, policy/revoke, host process lifecycle, SSRF.
-5. Clone/Git: RO source, private clone, git-daemon, remote/refs, host config/hooks safety.
-6. Templates/kits/env: v1/v2/v3, sets, signatures/provenance, persistent volumes, sbxenv plan/approval/stale plan.
-7. Network: domain/wildcard/TTL/CNAME/rebinding, HTTP L7, CONNECT/TLS, IPv6, UDP/QUIC/DoH bypass, upstream proxy/PAC/SOCKS, dynamic ports.
-8. Agents/UX: 11 adapters, models/GPU, skills, settings, TUI, SSH/editor integrations.
-9. Governance/audit: org policy distribution, Cedar/effective policy, approvals, audit search/export/SIEM, sign-in enforcement.
-10. Cloud: API/SDK, auth/RBAC, tenant isolation, TTL/autoResume, volumes/snapshots/images, streams/files/ports/SSH, move, quotas/billing/DR.
-11. Cross-platform/release: Linux KVM, Windows WHP, packaging/signing, SBOM/license/provenance, independent security review.
-12. Evidence: нет полного fault matrix, IPv6 positive control, L7/TLS tests, cross-platform suite, cloud tenant tests.
+1. **Per-sandbox VM boundary:** prove that each supported sandbox has its own guest kernel and that guest processes cannot inspect or control host/other-sandbox processes, devices, memory, or runtime sockets. A CLI success or a VM boot alone is insufficient.
+2. **Workspace boundary:** validate mountless, read-only, and writable explicit workspaces; prove that undeclared host paths, symlinks, hardlinks, traversal, and race substitutions cannot expand guest access. Document that writable shares intentionally expose their contents for modification.
+3. **Host integration boundary:** host Docker socket stays absent. Any host process, MCP stdio, hook, SSH agent, clipboard, or credential channel is either out of scope/unsupported or separately scoped, approved, bounded, revocable, and covered by positive and negative controls.
+4. **Network boundary:** every supported egress path (DNS, TCP, UDP, IPv4/IPv6, HTTP(S), TLS, QUIC and proxy paths) must be enforced by a host-controlled policy gateway or fail closed. Cover direct-IP, rebinding, redirects, DoH/DoT and unsupported-path controls.
+5. **Credential boundary:** keep raw credentials in the host vault/broker; test only approved injection paths, hostname binding, scope, revocation, broker loss, restart and cross-sandbox denial. No secret may enter guest env/argv, metadata, logs, snapshots or evidence.
+6. **Cross-sandbox isolation:** prove no direct process, filesystem, credential, network, gateway, or audit-state leakage between two uniquely named owned VMs; test both positive authorized sharing and negative unauthorized access.
+7. **Lifecycle and fault safety:** create/start/stop/restart/remove, daemon/gateway/shim/guest kill, interrupted cleanup, host restart and storage exhaustion must preserve ownership, recover safely, and remove only task-owned resources.
+8. **Platform qualification and release evidence:** independently qualify each claimed host/runtime combination (macOS ARM64, native Linux KVM architectures, Windows WHP only if retained in supported scope). Complete version-matched isolation scenarios, full relevant fault matrix, M7 independent security review, CI, SBOM/provenance, upgrade/rollback and release approvals.
+
+Не являются задачами текущего isolation release: воспроизводить Docker CLI/ошибки/таблицы, клонировать Docker Engine или Compose, делать набор из 11 Docker agents, kits/templates/skills как у Docker, Docker cloud, org governance, billing или tenant API. Собственные `rsbx` команды нужны ровно для управления Rheic lifecycle и настройки границ.
 
 ## 4. Целевая архитектура
 
@@ -890,7 +894,7 @@ CI: `gofmt -l`, `go vet`, `golangci-lint config verify`, strict `golangci-lint r
 
 ## 7. Полный функциональный backlog
 
-Ниже — закрытая матрица; каждая строка обязана получить implementation/validation evidence. `status` — текущее состояние Rheic, не Docker.
+Ниже сохранена историческая матрица сравнения Rheic с полным продуктом Docker. Она не определяет scope текущего isolation release: использовать строки только если они прямо участвуют в VM/workspace/network/credential/host/lifecycle boundary. Остальные функциональные строки не требуется реализовывать. `status` — исторически зафиксированное состояние Rheic, не Docker.
 
 ### 7.1 Local L01–L23
 
@@ -957,14 +961,14 @@ CI: `gofmt -l`, `go vet`, `golangci-lint config verify`, strict `golangci-lint r
 |---|---|---|
 | M0 | pinned toolchain/runtime/images/patches, requirements ledger, reproducible build | clean environment собирает patched runtime; все IDs имеют owner/status |
 | M1 | daemon/RPC, SQLite, operation journal, reconcile, exec streams | kill на каждом create/delete checkpoint; restart не теряет snapshot и не удаляет чужое |
-| M2 | Docker engine/storage/cp/ports | offline load/run/build/compose; stop/start сохраняет store; no host socket; disk-full predictable |
-| M3 | network foundation: DNS/dialer/HTTP/CONNECT/TLS/revoke/audit/IPv6 capability | positive controls + crash/rebind/redirect/bypass matrix; unsupported IPv6 explicitly false |
-| M4 | credentials/OAuth/MCP | canary не в guest/log/snapshot для brokered mode; wrong-host injection blocked; MCP revoke/SSRF/host-process |
-| M5 | clone/templates/kits/env | deterministic plan digest, stale approval rejection, interrupted apply recovery, v1/v2/v3 TCK |
-| M6 | agents/skills/settings/TUI/integrations | каждый adapter: pinned image/auth/args/PTY/error; SSH default как у `sbx` для соответствующей версии, согласовать security-контракт и проверить cleanup; fake clients |
+| M2 | per-sandbox microVM/kernel + workspace boundary | отдельный guest kernel; mountless/RO/RW, persistence, traversal/link/race controls |
+| M3 | host + cross-sandbox isolation | guest не достигает host/другой VM process, filesystem, device, socket, memory или network вне явных shares; crash cleanup |
+| M4 | host-controlled network isolation | positive/negative controls по каждому заявленному protocol/path; bypass matrix; unsupported пути fail closed |
+| M5 | brokered credentials + narrowly approved host bridges | synthetic canary, wrong-host/cross-sandbox denial, revoke/loss/restart; MCP/hooks/SSH только если отдельно поддержаны |
+| M6 | minimal `rsbx` workflow for isolation acceptance | один controlled guest workload, необходимый lifecycle/exec/workspace/network; без Docker CLI/Engine parity и полного agent catalog |
 | M7 | release/cross-platform/supply chain | macOS+Linux suite, SBOM/NOTICE, signatures, upgrade/rollback, independent review |
-| M8 | cloud API/service + TypeScript SDK | OpenAPI drift, SDK conformance, auth/tenant/quota/stream/recovery/budget suite |
-| M9 | governance/audit/org control | effective-policy precedence, offline/stale, emergency revoke, audit delivery/SIEM, RBAC |
+| M8 | cloud | deferred; вне текущего локального release scope |
+| M9 | organization governance | deferred; вне текущего локального release scope |
 
 ### 8.1 TUI library decision
 
@@ -972,7 +976,7 @@ CI: `gofmt -l`, `go vet`, `golangci-lint config verify`, strict `golangci-lint r
 
 Интерактивный TUI открывать только при TTY; non-TTY сохраняет стабильный stdout/stderr/exit и JSON/YAML. Первая поставка после CLI MVP: list/status, attach, shell, start/stop/rm. Network panel подключить после соответствующего API. Acceptance: resize, Ctrl-C/ESC cancellation, terminal restore при сигнале/ошибке, plain-text fallback, macOS/Linux/Windows VT matrix. Выбор зависимости не означает, что dashboard уже реализован.
 
-Зависимости: M0 → M1 → M2/M3 → M4/M5 → M6 → M7; M8/M9 после M1/M3/M4 и отдельных ADR. M2 offline можно делать параллельно M3; online registry ждёт M3. Cloud/governance не блокируют core alpha, но блокируют full transfer.
+Текущий локальный release путь: M0 → M1 → M2 → M3/M4 → M5 → M6 → M7. M8/M9 отложены и не блокируют его. Docker Engine/Compose, registry parity, kits/templates, full agent catalog, cloud и governance не являются зависимостями isolation release; старые workstreams ниже сохраняются как исторический audit trail.
 
 ## 9. Security invariants
 
@@ -1000,27 +1004,27 @@ CI: `gofmt -l`, `go vet`, `golangci-lint config verify`, strict `golangci-lint r
 
 ## 11. Ближайшие PR
 
-1. **M0:** перенести runtime recipes/pins/patches в `build/runtime` отдельного репозитория, manifest с hashes, clean build; requirements ledger.
-2. **M1:** `sandboxes-api` protobuf, `sandboxes-go-sdk`, SQLite/migrations в `sandboxes-daemon`, journal/reconcile, thin CLI на SDK; JSON migration.
-3. **M2:** containerd Go client adapter, guest-scoped cgroup/capability profile, offline `docker load/run`, store persistence, safe cp. The current ctr adapter does not pass registry credentials, and must not add credentials to argv/env.
-4. **M3:** policy compiler/dialer/gateway revision ACK/revoke/audit, fake DNS/HTTP/TLS fixtures, explicit IPv6 capability.
-5. **M4:** keychain + sentinel broker + fake OAuth/PKCE + MCP remote/stdio policy.
+1. **M0:** подтвердить версии/хеши Docker isolation baseline, threat model Rheic, host matrix, pinned VM/guest artifacts и clean build recipe.
+2. **M1/M2:** закрыть VM ownership/recovery, доказать отдельный kernel на sandbox и explicit workspace boundary на каждой заявленной платформе.
+3. **M3:** закрыть host- и cross-VM process/filesystem/device/socket/network controls, включая kill/restart/failure cleanup.
+4. **M4/M5:** довести host-controlled network enforcement и host-vault credential boundary с positive/negative controls; новые host integration surfaces не добавлять без необходимости и review.
+5. **M6/M7:** оставить минимальный `rsbx` workflow для проверки границ; пройти platform qualification, независимый review и release gates.
 
 ## 12. Definition of Done
 
-- [ ] Все L01–L23, C01–C12, GOV/AUD/CLD/API/AG/KIT IDs имеют implementation и validation status.
-- [ ] Docker baseline и Rheic проходят общий contract corpus на macOS ARM64 и Linux; Windows — отдельно.
-- [ ] Rheic nested Docker: load/pull/run/build/compose, no host socket, store persistence.
-- [ ] Credential canary не попадает в VM/log/snapshot; OAuth fake provider; revoke.
-- [ ] MCP policy/revoke/host stdio; clone; v1/v2/v3 kits; sbxenv TCK.
-- [ ] Network positive controls для TCP/UDP/DNS/HTTP/HTTPS/IPv6; no tested bypass; independent review.
+- [ ] Каждая поддерживаемая ОС/архитектура имеет version-matched Docker/Rheic isolation corpus и raw evidence.
+- [ ] Каждый sandbox получает отдельную VM/kernel; negative controls доказывают отсутствие доступа к host и другим VM, кроме явно переданных ресурсов.
+- [ ] Mountless, read-only и writable workspaces имеют positive tests и traversal/symlink/hardlink/race negative controls.
+- [ ] Host Docker socket отсутствует; host-controlled network allow/deny и bypass matrix доказаны по каждому заявленному transport path.
+- [ ] Credential canary доступен только через одобренный broker path и отсутствует в guest env/argv, metadata, logs, snapshots и evidence; revoke/loss/restart controls проходят.
+- [ ] VM lifecycle/fault cleanup удаляет только owned ресурсы и сохраняет задокументированную persistence семантику.
 - [ ] SBOM/license/NOTICE/provenance; signing/upgrade/rollback; backup/restore.
-- [ ] Governance/audit/cloud tenant suites; tenant isolation и budget.
-- [ ] Ни одного `verified-parity` без общего fixture и evidence.
+- [ ] Независимый M7 security review и release approvals пройдены без обхода защит GitHub.
+- [ ] Ни одного `verified-isolation-parity` без version-matched fixture, platform scope и evidence.
 
 ## 13. Оценка
 
-До M0/M2 оценка недостоверна. Ориентир после spike: M0–M1 3–4 недели, M2–M3 4–6, M4–M5 4–6, M6 3–4, M7 3–5, M8 5–8, M9 3–5. Это не обязательство; внешние runner/tenant/audit зависят от доступных сред.
+До M0/M2 оценка недостоверна. Новую оценку isolation release составить после проверки текущих module trees и runtime blockers; прежние оценки полного Docker-product port, cloud и governance к текущему scope не относятся.
 
 
 L14-OA-01 headless login step: added Docker's documented `ksbx login --username USER --password-stdin` path. CLI bounds input to 2048 bytes, accepts one line, clears the full input buffer and does not print credentials. An optional SDK capability and `LoginWithPAT` RPC pass bytes to the daemon; daemon validates against the fixed HTTPS Docker Hub `/v2/auth/token` endpoint using a direct TLS transport with redirects disabled, discards the short-lived bearer, refuses existing account/registry credentials, and stores PAT only in registry keychain scopes plus a non-authenticating ownership fingerprint. Synthetic transport tests cover request binding, rejected credentials, malformed responses, both scopes, no-overwrite and CLI stdin parsing. Focused race tests passed in API/SDK/CLI/daemon using temporary compatibility dependency versions because API `v0.0.3` and SDK `v0.0.4` tags are not yet published; all `go.mod` files were restored afterward. Raw race outputs: API `api-race-final.txt` SHA-256 `193ee83beb655119951de29fe15100daa497d0f9ec4796ed886064e172788b52`; SDK `sdk-race-final.txt` `91d8eed41a6a8d6d522227e994393ddf658687e40d68f95758300eb556dcd8a6`; CLI `cli-race-final.txt` `d98c31fb2583b9f38f498092bcd1b885084c78ed136b4f38f801c1985eacf608`; daemon `daemon-race-final.txt` `2126d5b690566b8d45d3c2b6bdf97403da2402647256b718241fe723854982e7` under `/private/tmp/ksbx-pat-auth-check/`. No real Docker credentials or provider account used. Remaining: one-time-code/Enter UX, API status/cancel lifecycle, process-crash refresh-token rotation recovery, `secret --oauth` adapters, platform vault/browser tests, actual provider comparison, and guest broker integration. All four affected module race suites, `go vet`, and strict `golangci-lint` passed. `govulncheck` remains red on the installed Go 1.27.0 toolchain: standard-library findings are fixed upstream in Go 1.27.2/1.27.3; it also reports imported-package/module advisories without reachable code paths. CI toolchain/build-image pin must be advanced to a patched Go 1.27 release before the vulnerability gate can pass.
@@ -1178,6 +1182,8 @@ Live macOS ARM64 E2E with patched gvproxy, real VM and a guest `nc` listener: be
 **Parity fix batch 3, 2026-10-31:** released CLI v0.0.9 with P-17/P-19 ports alignment and partial P-18 (sbx JSON/table fields, `tcp4`/`udp4`, guest-only unpublish). Live E2E: explicit/ephemeral publish, table/JSON, bare-guest unpublish; evidence `/private/tmp/ksbx-ports-evidence.D28gQ5` manifest `ae33617d2fbd2702f381212d193b0f16dfc15aab2153ef0ba0a70b969ba7dfd7`. Host-IP/tcp6/udp6 publishing remains open. Checklist updated in `docs/PARITY.md`.
 
 ## 14. План закрытия оставшихся parity-расхождений
+
+**Scope notice — owner direction, 2026-11-13:** этот раздел первоначально планировал full-product parity. После решения владельца актуальны только workstreams и acceptance, необходимые для локальной изоляции из §1 и §3. В частности, P-06 nested Docker Engine, full Docker agent/kit/command matrix, cloud и governance не входят в текущий release. Использовать их историю как reference/evidence, не как текущий implementation mandate. Решение D1 о безопасных network profiles остаётся в силе; совпадение с baseline не разрешает менять fail-closed/security contract без отдельного письменного решения.
 
 Дата: 2026-10-31. Основание: [docs/PARITY.md](docs/PARITY.md) и released baseline API
 v0.0.5 / core v0.0.5 / gateway v0.0.4 / runtime v0.0.8 / SDK v0.0.6 /
@@ -1498,6 +1504,8 @@ Released-tag E2E: global allow-all → два allow-правила, JSON `policy
 Filesystem/domain/HTTP policy остаются открытыми (D2/P-03).
 
 ## 16. Зафиксированные решения и наблюдаемое поведение sbx (2026-10-31)
+
+**Текущая директива владельца от 2026-11-13 supersedes прежний full-product scope ниже:** реализовать isolation behavior Docker Sandboxes, не Docker как продукт. Старые D5 (все Docker agents), D6 (nested Docker Engine) и D7–D9 применяются только если конкретная часть нужна для изоляционной границы; они не являются требованием реализовать соответствующую Docker-функцию. Исторические runtime observations остаются evidence для boundary scenarios из §1/§3.
 
 ### 16.1 Решения владельца
 
