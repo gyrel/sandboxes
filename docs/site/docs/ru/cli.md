@@ -67,6 +67,17 @@ rsbx policy ls api
 
 CLI принимает `--docker` для опционального профиля Docker внутри guest. Профиль может запустить `dockerd`, но вложенные `docker run/load/build` и Compose пока блокируются ограничениями `unshare` в текущем runtime. Это не означает, что VM не запускается. `rsbx login` сохраняет авторизацию Docker account на host-системе, но не передаёт registry credentials в гостевую среду. Актуальный статус и история описаны в [руководстве Docker](docker.md).
 
+## Экспериментальные команды
+
+```sh
+rsbx setup
+rsbx skills list
+rsbx skills import ./my-skill
+rsbx completion zsh
+```
+
+`setup` — read-only отчёт о готовности хоста (платформа, сокет daemon, runtime-ассеты, нужные бинарники, Docker CLI) с `--format json`; он ничего не устанавливает и не утверждает, что VM загрузится. `skills` управляет host-side источниками skills агентов (`list`, `import`, `remove`) и никогда не пишет в workspace песочницы. `completion` печатает скрипт для bash, zsh, fish или powershell. Cloud-only команды Docker (`move`, `ttl`, `volume`) в локальной сборке остаются неподдерживаемыми.
+
 ## Точная справка
 
 Используйте встроенную справку установленной версии:

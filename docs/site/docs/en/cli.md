@@ -69,6 +69,17 @@ The default egress policy is deny. Explicit policy supports IPv4 CIDR and domain
 
 The CLI accepts `--docker` for an opt-in guest Docker profile. It can start `dockerd`, but nested `docker run/load/build` and Compose remain blocked by guest `unshare` restrictions in the current runtime. This does not mean the VM fails to start. `rsbx login` stores Docker account authorization on the host; it does not forward registry credentials into the guest. Read the [Docker guide](docker.md) for the current status and history.
 
+## Experimental commands
+
+```sh
+rsbx setup
+rsbx skills list
+rsbx skills import ./my-skill
+rsbx completion zsh
+```
+
+`setup` is a read-only host readiness report (platform, daemon socket, runtime assets, required binaries, Docker CLI) with `--format json`; it installs nothing and does not claim a VM can boot. `skills` manages host-side agent skill sources (`list`, `import`, `remove`) and never writes into a sandbox workspace. `completion` prints a script for bash, zsh, fish or powershell. Cloud-only Docker commands (`move`, `ttl`, `volume`) stay unsupported in the local build.
+
 ## Get exact options
 
 Use the binary's built-in help for the version you installed:
