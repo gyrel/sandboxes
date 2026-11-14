@@ -75,20 +75,28 @@ not rootless workload support.
 
 Runtime M2.2 candidate: `sandboxes-runtime` branch
 `feature/M2.2-containerd-bundle-no-xdev`, head
-`424c53e11991767349b89bd1032a574fa8a4e32d`, draft PR
+`cacc4bc15cdea33b9c336b6f59a66df6f86e8dec`, draft PR
 [#40](https://github.com/rheic/sandboxes-runtime/pull/40), all 12 required CI
-checks green. Pinned containerd v2.4.2 bundle removal uses descriptor-relative
-`openat2(RESOLVE_NO_XDEV)` and atomic `renameat2(RENAME_NOREPLACE)`, failing
-closed on mounted descendants and restoring the original bundle name when
-possible. Eight Linux boundary controls passed twice in the final test binary;
-the same-UID post-rename mount-race control passed 10/10. Two clean pinned
-source builds produced identical containerd/ctr hashes. These are Ubuntu
-24.04 ARM64 Lima/QEMU VM results hosted on macOS with nested KVM, not native
-Linux acceptance. The daemon PR still does not install or enforce the patched
-artifact; the package candidate remains unsigned and no trusted digest or
-attestation is verified at runtime.
+checks green. Pinned containerd v2.4.2 Linux bundle deletion now performs a
+non-mutating descriptor-relative `openat2(RESOLVE_NO_XDEV)` preflight on the
+host-side rootfs and expected work directory before cleanup; it refuses
+unknown/mounted paths instead of recursively unmounting them. It validates
+`bundle/work` against the configured work root and preserves work data if
+atomic bundle cleanup fails. Startup cleanup, failed bundle creation cleanup,
+stale work-directory replacement and dead-shim recovery all use the confined
+remover; the direct recovery `UnmountRecursive` bypass is removed. Eight
+Linux bundle boundary controls passed twice, and the same-UID post-rename
+mount-race control passed 10/10. Orphan work recovery and stale work-path
+replacement mount controls each passed twice, preserving mount/marker data
+until only test-owned unmount; the tests then verified successful positive
+cleanup. The exact patch and build hashes are in PLAN.md. CI run
+`43572537249` passes all 12 required checks on this head.
+These are Ubuntu 24.04 ARM64 Lima/QEMU VM results hosted on macOS with nested
+KVM, not native Linux acceptance. The daemon PR still does not install or
+enforce the patched artifact; the package candidate remains unsigned and no
+trusted digest or attestation is verified at runtime.
 
-Still open for an isolation release: containerd v2.4.2 recursively unmounts all mounts under `rootfs` before the new boundary-aware remover runs; a rootful synthetic tmpfs probe confirmed this detaches the mount and then leaves cleanup failing with `directory not empty`. Source audit found this path runs during ordinary deletion, task creation failure, dead-shim cleanup, and startup recovery. A private namespace around a running shim does not cover all callers, and a managed containerd namespace does not prove ownership of mounts inside it. Exact ownership accounting is required before changing behavior because normal nested rootfs mounts may be intentional. Native Linux host acceptance; supported
+Still open for an isolation release: native Linux host acceptance; supported
 rootless workload implementation or owner-approved unsupported status; Darwin
 VM/task lifecycle and cleanup acceptance; daemon consumption plus
 fail-closed artifact digest/provenance enforcement (security contract decision
