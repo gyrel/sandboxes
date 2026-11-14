@@ -34,14 +34,16 @@ cd /путь/к/проекту
 rsbx run --clone shell .
 ```
 
-Daemon создаёт клон с отключёнными hooks и credential helper и без remote `origin`, указывающего на read-only источник. По умолчанию checkout находится в рабочем каталоге образа как `<workdir>/<repository>`; если рабочий каталог образа — `/`, используется `/workspace/<repository>`.
+Daemon создаёт клон с отключёнными hooks и credential helper. Как и в `sbx`, клон размещается по тому же абсолютному пути, который workspace занимает на хосте, а `origin` продолжает указывать на read-only источник (`/run/sandbox/source`), поэтому агент может сравнивать свою работу с оригиналом.
 
-Пока песочница запущена, CLI добавляет в ваш репозиторий host-remote `sandbox-<name>`. Он указывает на endpoint host-loopback, который обслуживает guest Git daemon (только upload-pack), и выглядит как `git://127.0.0.1:<port>/<repository>/.git`, поэтому коммиты агента можно забрать из песочницы:
+Пока песочница запущена, CLI добавляет в ваш репозиторий host-remote `sandbox-<name>`. Он указывает на endpoint host-loopback, который обслуживает guest Git daemon (только upload-pack), и выглядит как `git://127.0.0.1:<port>/<repository>`, поэтому коммиты агента можно забрать из песочницы:
 
 ```sh
 git fetch sandbox-api
 git log --oneline sandbox-api/HEAD
 ```
+
+Забранные ветки зеркалируются дважды: в `refs/remotes/sandbox-<name>/*` и в `refs/sandboxes/<name>/*`. Зеркало переживает удаление, поэтому `rsbx rm` предупреждает, что коммиты, оставшиеся только в клоне, теряются, и как восстановить забранный: `git branch LOCAL refs/sandboxes/<name>/BRANCH`.
 
 `rsbx stop` снимает endpoint и очищает его в сохранённой песочнице; `rsbx start` публикует его заново, возможно на другом порту, и CLI обновляет URL remote. `rsbx rm` удаляет созданный им remote. Remote, URL которого вы изменили вручную, сохраняется с явной ошибкой вместо перезаписи.
 

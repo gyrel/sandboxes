@@ -34,14 +34,16 @@ cd /path/to/project
 rsbx run --clone shell .
 ```
 
-The daemon creates the clone with hooks disabled, credential helpers cleared, and no `origin` remote pointing back at the read-only source. By default the checkout lives in the image working directory as `<workdir>/<repository>`; when the image workdir is `/`, it uses `/workspace/<repository>`.
+The daemon creates the clone with hooks and credential helpers disabled. As with `sbx`, the clone is placed at the same absolute path the workspace has on the host, and `origin` stays pointed at the read-only source (`/run/sandbox/source`), so the agent can diff its work against the original.
 
-While the sandbox is running, the CLI adds a host Git remote named `sandbox-<name>` to your repository. It points at a host-loopback endpoint served by the guest Git daemon (upload-pack only) and looks like `git://127.0.0.1:<port>/<repository>/.git`, so you can fetch agent commits from the sandbox:
+While the sandbox is running, the CLI adds a host Git remote named `sandbox-<name>` to your repository. It points at a host-loopback endpoint served by the guest Git daemon (upload-pack only) and looks like `git://127.0.0.1:<port>/<repository>`, so you can fetch agent commits from the sandbox:
 
 ```sh
 git fetch sandbox-api
 git log --oneline sandbox-api/HEAD
 ```
+
+Fetched branches are mirrored twice: under `refs/remotes/sandbox-<name>/*` and under `refs/sandboxes/<name>/*`. The mirror survives removal, so `rsbx rm` warns that commits still inside the clone are lost and how to recover a fetched one with `git branch LOCAL refs/sandboxes/<name>/BRANCH`.
 
 `rsbx stop` withdraws that endpoint and clears it from the stored sandbox; `rsbx start` publishes it again, possibly on a different port, and the CLI refreshes the remote URL. `rsbx rm` removes the remote it created. A remote whose URL you changed by hand is preserved with an explicit error instead of being overwritten.
 
