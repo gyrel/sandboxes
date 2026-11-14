@@ -10,7 +10,10 @@ The canonical user-facing executable is `rsbx`. Most commands accept `--socket P
 rsbx run shell .
 rsbx run --detach --name api --cpus 2 --memory 2g shell .
 rsbx create --name api shell . /path/to/docs:ro
+rsbx run --clone shell .
 ```
+
+`--clone` mounts the single workspace read-only and works in a private in-guest clone, exposing agent commits through the host remote `sandbox-<name>` while the sandbox runs. The image must provide `git` and `git daemon`, and an existing non-empty destination is rejected. See [workspaces and files](workspaces.md#clone-mode) for the lifecycle, endpoint form, and limits.
 
 The CLI grammar defines `run` as create-or-reuse, start, and attach. Runtime and daemon include exec/PTY implementations, but the complete agent lifecycle has not passed shared platform acceptance. The current directory is the default workspace. `--detach` returns after startup; `create` creates without attaching. The CLI README describes only the shell adapter as implemented; other agent support is marked preview or unsupported.
 

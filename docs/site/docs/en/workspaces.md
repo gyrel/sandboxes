@@ -25,6 +25,32 @@ rsbx run --deny-write ./secrets shell .
 
 Omit all workspace paths for a mountless sandbox. A mountless sandbox still receives files from its image; it is not an empty filesystem.
 
+## Work on a private clone {#clone-mode}
+
+`--clone` gives the agent its own Git checkout instead of a writable mount of your repository. The source workspace is mounted read-only at `/run/sandbox/source`, and the agent works in a private clone inside the guest:
+
+```sh
+cd /path/to/project
+rsbx run --clone shell .
+```
+
+The daemon creates the clone with hooks disabled, credential helpers cleared, and no `origin` remote pointing back at the read-only source. By default the checkout lives in the image working directory as `<workdir>/<repository>`; when the image workdir is `/`, it uses `/workspace/<repository>`.
+
+While the sandbox is running, the CLI adds a host Git remote named `sandbox-<name>` to your repository. It points at a host-loopback endpoint served by the guest Git daemon (upload-pack only) and looks like `git://127.0.0.1:<port>/<repository>/.git`, so you can fetch agent commits from the sandbox:
+
+```sh
+git fetch sandbox-api
+git log --oneline sandbox-api/HEAD
+```
+
+`rsbx stop` withdraws that endpoint and clears it from the stored sandbox; `rsbx start` publishes it again, possibly on a different port, and the CLI refreshes the remote URL. `rsbx rm` removes the remote it created. A remote whose URL you changed by hand is preserved with an explicit error instead of being overwritten.
+
+Clone mode has narrow requirements and fails closed otherwise:
+
+- exactly one workspace, and it must be a real Git repository — a current directory with a `.git` file (a linked worktree) is rejected;
+- the image must provide a working `git` client and `git daemon`;
+- an existing non-empty destination directory is rejected instead of being reused.
+
 ## Copy files
 
 Exactly one side of `rsbx cp` must be a sandbox path. Guest paths must be absolute:
@@ -42,4 +68,4 @@ The command copies regular files and directory trees. Symbolic links, hard links
 
 ## Limits
 
-Workspace mounts are direct host file access. A read-only mount prevents writes through that mount; it does not hide data in the guest image or protect a different writable mount to the same host path. Host crash cleanup and broad adversarial filesystem validation remain open work. See the [security guide](security.md) before mounting sensitive directories.
+Workspace mounts are direct host file access. A read-only mount prevents writes through that mount; it does not hide data in the guest image or protect a different writable mount to the same host path. Clone mode is validated end to end on an owned macOS ARM64 VM (create, read-only source, host fetch, stop/start, delete). Host crash cleanup, recursive read-only semantics for nested submounts, and broad adversarial filesystem validation remain open work. See the [security guide](security.md) before mounting sensitive directories.

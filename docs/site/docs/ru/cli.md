@@ -8,7 +8,10 @@
 rsbx run shell .
 rsbx run --detach --name api --cpus 2 --memory 2g shell .
 rsbx create --name api shell . /путь/к/docs:ro
+rsbx run --clone shell .
 ```
+
+`--clone` подключает единственный workspace только для чтения и работает в приватном клоне внутри гостя, отдавая коммиты агента через host-remote `sandbox-<name>`, пока песочница запущена. Образ должен содержать `git` и `git daemon`, а существующий непустой каталог назначения отклоняется. Жизненный цикл, вид endpoint и ограничения описаны в разделе [workspace и файлы](workspaces.md#clone-mode).
 
 Грамматика CLI определяет `run` как создание или повторное использование песочницы, запуск и подключение оболочки. Runtime и daemon содержат exec/PTY реализацию, но полный agent lifecycle ещё не прошёл общую platform acceptance. Текущий каталог используется по умолчанию. `--detach` возвращает управление после запуска; `create` создаёт песочницу без подключения. README CLI называет реализованным только адаптер shell; остальные агенты отмечены как preview или unsupported.
 

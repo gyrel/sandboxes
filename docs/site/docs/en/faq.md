@@ -16,6 +16,10 @@ No. It starts the daemon in state-only mode so you can inspect the local control
 
 The CLI and runtime include agent and exec paths, and limited VM-backed lifecycle acceptance passed on macOS ARM64. Full interactive workflows for every agent and platform have not passed acceptance. See the [agent guide](agents.md) and [platform status](requirements.md).
 
+## Should I mount a repository or use clone mode?
+
+Mount it when the agent should edit your working tree directly. Use `rsbx run --clone` when the host repository must stay read-only: the source is mounted read-only, the agent commits in a private clone inside the guest, and you fetch those commits through the host remote `sandbox-<name>`. Clone mode requires exactly one real Git repository (a linked worktree with a `.git` file is rejected) and an image that provides `git` and `git daemon`; a non-empty destination is rejected. The endpoint exists only while the sandbox runs, and a user-edited remote is preserved rather than overwritten. See [workspaces and files](workspaces.md#clone-mode).
+
 ## Does a successful command prove isolation?
 
 No. A successful CLI response confirms only that command's result. VM isolation requires separate live runtime and security evidence. See the [security model](security.md).

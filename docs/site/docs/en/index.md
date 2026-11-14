@@ -34,6 +34,7 @@ hide:
 ```sh
 rsbx --help
 rsbx agents list
+rsbx run --clone shell .
 
 # State-only mode does not boot a VM
 sandboxesd --state ~/.sandboxes \\
@@ -50,6 +51,7 @@ sandboxesd --state ~/.sandboxes \\
 <a class="home-card" href="quickstart/"><span class="home-card-mark" aria-hidden="true">01</span><h3>Try the local control plane</h3><p>Build the CLI and daemon, start state-only mode, and inspect local state.</p><span class="home-card-link">Quick start →</span></a>
 <a class="home-card" href="workspaces/"><span class="home-card-mark" aria-hidden="true">02</span><h3>Prepare an agent workspace</h3><p>Understand how workspace paths, file operations, and sandbox lifecycle fit together.</p><span class="home-card-link">Workspace guide →</span></a>
 <a class="home-card" href="networking/"><span class="home-card-mark" aria-hidden="true">03</span><h3>Review network boundaries</h3><p>See the deny-default policy model, published ports, and what still needs runtime evidence.</p><span class="home-card-link">Network guide →</span></a>
+<a class="home-card" href="workspaces/#clone-mode"><span class="home-card-mark" aria-hidden="true">04</span><h3>Clone instead of mounting</h3><p>Keep the host repository read-only and fetch agent commits from a private in-guest clone.</p><span class="home-card-link">Clone guide →</span></a>
 </div>
 </section>
 
@@ -69,6 +71,7 @@ sandboxesd --state ~/.sandboxes \\
 <ul class="home-status-list" aria-label="Capability status">
 <li><span class="status-dot" aria-hidden="true"></span><span>Local control plane<strong>Available for development</strong></span></li>
 <li><span class="status-dot status-dot-warn" aria-hidden="true"></span><span>macOS ARM64 VM path<strong>Limited acceptance only</strong></span></li>
+<li><span class="status-dot status-dot-warn" aria-hidden="true"></span><span>Private clone mode<strong>Live-tested on macOS ARM64</strong></span></li>
 <li><span class="status-dot status-dot-off" aria-hidden="true"></span><span>Native Linux, rootless, and Windows qualification<strong>Open</strong></span></li>
 <li><span class="status-dot status-dot-off" aria-hidden="true"></span><span>Nested Docker workloads<strong>Blocked</strong></span></li>
 </ul>
@@ -78,7 +81,7 @@ sandboxesd --state ~/.sandboxes \\
 <section class="home-section" aria-labelledby="topics-title">
 <div class="home-section-heading"><div><p class="home-kicker">Documentation map</p><h2 id="topics-title">Find a topic</h2></div><p>English and Russian guides share the same sections. Use the language control in the header to switch.</p></div>
 <div class="home-directory">
-<div class="directory-group"><h3>Build and configure</h3><div class="directory-links"><a href="agents/">Agents</a><a href="workspaces/">Workspaces and files</a><a href="networking/">Network and ports</a><a href="credentials/">Credentials and sign-in</a><a href="kits/">Kits</a></div></div>
+<div class="directory-group"><h3>Build and configure</h3><div class="directory-links"><a href="agents/">Agents</a><a href="workspaces/">Workspaces and files</a><a href="workspaces/#clone-mode">Private clone</a><a href="networking/">Network and ports</a><a href="credentials/">Credentials and sign-in</a><a href="kits/">Kits</a></div></div>
 <div class="directory-group"><h3>Run and maintain</h3><div class="directory-links"><a href="docker/">Docker</a><a href="tui/">Terminal dashboard</a><a href="troubleshooting/">Troubleshooting</a><a href="settings/">Settings</a></div></div>
 <div class="directory-group"><h3>Understand the system</h3><div class="directory-links"><a href="architecture/">Architecture</a><a href="security/">Security model</a><a href="requirements/">System requirements</a></div></div>
 <div class="directory-group"><h3>Look up commands</h3><div class="directory-links"><a href="cli/">CLI reference</a><a href="quickstart/">Quick start</a></div></div>
@@ -90,6 +93,7 @@ sandboxesd --state ~/.sandboxes \\
 <div class="home-faq">
 <details><summary>Does the quick start launch a VM?</summary><p>No. It starts the daemon in state-only mode so you can inspect the local control plane. VM setup requires additional platform-specific components described in <a href="requirements/">System requirements</a>.</p></details>
 <details><summary>Can I run a coding agent inside the sandbox?</summary><p>The CLI and runtime contain agent and exec paths, and limited VM-backed lifecycle acceptance passed on macOS ARM64. Full interactive workflows for every agent and platform have not passed acceptance. Check the <a href="agents/">agent guide</a> and <a href="requirements/">platform status</a>.</p></details>
+<details><summary>Should I clone a repository or mount it?</summary><p>Mount it when the agent should edit host files directly. Use <code>rsbx run --clone</code> when the host repository must stay read-only: the agent commits in a private in-guest clone and you fetch those commits through the <code>sandbox-&lt;name&gt;</code> remote. Clone mode requires one real Git repository, and the image needs <code>git</code> with <code>git daemon</code>. See <a href="workspaces/#clone-mode">workspaces</a>.</p></details>
 <details><summary>Does a successful command prove isolation?</summary><p>No. A CLI response confirms only the operation reported by that command. VM isolation needs its own live runtime and security evidence. See the <a href="security/">security model</a>.</p></details>
 <details><summary>Is Docker Engine inside the guest ready for workloads?</summary><p>The opt-in guest Docker daemon can start, but nested <code>docker run</code>, <code>docker load</code>, <code>docker build</code>, and Compose are blocked by guest <code>unshare</code> restrictions in the current runtime. See <a href="docker/">Docker and Rheic</a>.</p></details>
 </div>
