@@ -59,7 +59,7 @@ general agent compatibility.
 
 Daemon M2.2 candidate: `sandboxes-daemon` branch
 `feature/M2.2-managed-containerd-private-namespace`, head
-`8bacddba7f1df3b54ccfbdd03845f855d0b69179`, draft PR
+`6c08ea1dbaf30194ade12fcac4818795cf6bd773`, draft PR
 [#93](https://github.com/rheic/sandboxes-daemon/pull/93). Linux starts managed
 containerd in an owned private mount namespace and rotates fresh socket/config
 generations. The opt-in Ubuntu 24.04 ARM64 QEMU/Lima acceptance exercises one
@@ -69,28 +69,31 @@ only the unique test task/container. Cleanup was fixed to wait for STOPPED and
 remove while attached. A rootless negative control passed as `nobody` with
 `CapEff=0`: `CLONE_NEWNS` returns `EPERM` before any launcher child runs. Full
 Go 1.27.4 race suite, vet, strict golangci-lint (0 issues), govulncheck, tidy,
-format and hosted CI pass; run `43504386586` has all 12 required checks green
-(attestation skipped by workflow condition). This verifies rootless refusal,
-not rootless workload support.
+format and cross-builds pass on the local candidate. Follow-up bounds managed
+binary version probes by five seconds and 64 KiB, including when a child keeps
+the output pipe open, and sets the containerd namespace explicitly in the
+adapter. Hosted run `43594660690` passes all 12 required checks (attestation
+skipped by workflow condition); prior run `43504386586` also passed. This
+verifies rootless refusal, not rootless workload support.
 
 Runtime M2.2 candidate: `sandboxes-runtime` branch
 `feature/M2.2-containerd-bundle-no-xdev`, head
-`cacc4bc15cdea33b9c336b6f59a66df6f86e8dec`, draft PR
-[#40](https://github.com/rheic/sandboxes-runtime/pull/40), all 12 required CI
-checks green. Pinned containerd v2.4.2 Linux bundle deletion now performs a
-non-mutating descriptor-relative `openat2(RESOLVE_NO_XDEV)` preflight on the
-host-side rootfs and expected work directory before cleanup; it refuses
-unknown/mounted paths instead of recursively unmounting them. It validates
-`bundle/work` against the configured work root and preserves work data if
-atomic bundle cleanup fails. Startup cleanup, failed bundle creation cleanup,
-stale work-directory replacement and dead-shim recovery all use the confined
-remover; the direct recovery `UnmountRecursive` bypass is removed. Eight
-Linux bundle boundary controls passed twice, and the same-UID post-rename
-mount-race control passed 10/10. Orphan work recovery and stale work-path
-replacement mount controls each passed twice, preserving mount/marker data
-until only test-owned unmount; the tests then verified successful positive
-cleanup. The exact patch and build hashes are in PLAN.md. CI run
-`43572537249` passes all 12 required checks on this head.
+`b2506f065077c809e7a045be754df9e82043cc35`, draft PR
+[#40](https://github.com/rheic/sandboxes-runtime/pull/40); hosted run
+`43595202601` passes all 12 required checks. The updated pinned
+containerd v2.4.2 patch preflights
+the whole bundle and work tree, checks again after quarantine rename, and uses
+the same non-mutating preflight for direct tree cleanup. Failed work cleanup
+leaves the bundle available for retry, and a missing bundle can clean its
+expected orphan work directory. Tests now cover mounts in
+`bundle/mounts/0`, file bind mounts, raced mounts after rename, direct cleanup
+preservation and work-cleanup retry. The full Linux ARM64 containerd runtime
+package test binary passed with `-count=2` in an owned Ubuntu 24.04 ARM64 Lima
+VM, including the orphan-work/missing-bundle recovery control. Two clean pinned
+builds were byte-identical. The exact patch, binary and log hashes are in PLAN.md.
+Prior heads `cacc4bc15cdea33b9c336b6f59a66df6f86e8dec` and
+`8a0808898bd230b198347a368a3dddc471ba23c6` passed their respective hosted CI
+runs `43572537249` and `43594677853` (12/12 each).
 These are Ubuntu 24.04 ARM64 Lima/QEMU VM results hosted on macOS with nested
 KVM, not native Linux acceptance. The daemon PR still does not install or
 enforce the patched artifact; the package candidate remains unsigned and no
