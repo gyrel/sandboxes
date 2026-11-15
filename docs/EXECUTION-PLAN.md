@@ -1,5 +1,11 @@
 # Единый план исполнения: локальная microVM-изоляция Rheic
 
+> **Owner update, 2026-11-16:** The temporary project rule in `AGENTS.md`
+> permits merging PRs after mandatory CI passes without a separate owner
+> approval or PR review, and permits isolated, owned VM tests within the
+> assigned task. Earlier approval requirements below are historical where
+> they conflict. M7 security gates and product consent requirements remain.
+
 Дата обновления: **2026-11-14**. Release/M7 факты сверены с `PLAN.md`, текущими draft PR и свежими runtime acceptance; исторические execution notes ниже сохранены как журнал.
 Baseline: Docker `sbx v0.50.1` (`ddb0268d…`), macOS 27 ARM64. Продукт — Rheic,
 canonical CLI — **`rsbx`**, организация `rheic`, Go namespace `github.com/rheic/*`.

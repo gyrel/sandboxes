@@ -48,7 +48,7 @@
 - Рабочие ветки: `feature/<requirement-id>-<slug>`, `fix/<id>-<slug>`, `chore/<slug>`, `docs/<slug>`.
 - Одна ветка — одна логическая задача; не смешивать рефакторинг и функциональность без необходимости.
 - PR обязателен: green CI, no force-push в `main`. Squash merge (или принятый repo policy).
-- **Решение владельца (2026-11-06):** до завершения полной реализации обязательный review заменяется письменным approval владельца в обсуждении; merge допускается при полностью зелёном CI без ожидания внешнего review. Независимый security review и финальный review откладываются на этап полной реализации (после неё review обязателен перед release 1.0). Это не отменяет M7 gates и не разрешает ослаблять security-инварианты.
+- **Временное решение владельца (2026-11-16):** отдельный approval владельца или review для merge не требуются; агент может сливать PR при полностью зелёном обязательном CI. Это не закрывает независимый security review или M7 gates и не разрешает ослаблять security-инварианты.
 - PR body: requirement IDs, что изменено, evidence/recipe, риски, cleanup, обратная совместимость, static analysis results.
 - Язык GitHub — английский: все публичные материалы (commit messages, PR, issues, описания, release notes, review-комментарии, тексты релизов) пишутся на английском. Русский допустим только во внутренних плановых документах (PLAN.md, docs/REVERSE-ENGINEERING.md).
 - Перед PR — rebase на актуальный `main`; конфликты решать в ветке, не в main.
@@ -76,7 +76,7 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - Generated code check: `buf generate`/`protoc` не оставляет drift.
 - Contract tests: fake DNS/HTTP/TLS/OAuth/MCP/registry; positive control для каждого deny.
 - Cached test run не считается свежим runtime evidence; сохранять raw output, selected-test count, artifact hashes.
-- Security-изменения требуют evidence; нельзя «починить» тест отключением policy. Явный письменный approval владельца PR может заменить обычный PR review для merge этого изменения, но сам по себе не считается независимым security review и не закрывает M7 gate.
+- Security-изменения требуют evidence; нельзя «починить» тест отключением policy. Зелёный CI и merge не считаются независимым security review и не закрывают M7 gate.
 
 `golangci-lint` baseline: strict v2-конфиг в каждом репозитории. Включены complexity (`gocyclo`, `cyclop`, `gocognit`, `funlen`, `maintidx`, `nestif`), bug/security (`govet`, `staticcheck`, `errcheck`, `errorlint`, `gosec`, `nilnil`, `nilerr`, `ineffassign`), style (`misspell`, `whitespace`, `unconvert`, `unparam`, `revive`), performance (`prealloc`, `makezero`, `bodyclose`) и practice (`goconst`, `gocritic`, `goprintffuncname`, `nolintlint`, `nakedret`, `dupl`, `dogsled`, `durationcheck`). Порог: `gocyclo/cyclop=15`, `gocognit=20`, `funlen=100/50`, `nestif=4`. Generated-код исключается через `generated: lax`; test-исключения ограничены complexity/errcheck/gosec/dupl. `issues.max-same-issues=0`; `//nolint` только точечно и с причиной.
 
@@ -98,7 +98,7 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 
 - Unit/table tests для policy, parsers, path/merge, state machine.
 - Fuzz для config/kit/tar/API framing; сохранять regression seeds.
-- Integration: real VM на выделенном runner или на локальном Mac по явному разрешению пользователя; использовать изолированные временные каталоги и только собственные uniquely named ресурсы с проверяемой очисткой. Fake services — по умолчанию.
+- Integration: real VM на выделенном runner или на локальном Mac в рамках порученной задачи; использовать изолированные временные каталоги и только собственные uniquely named ресурсы с проверяемой очисткой. Fake services — по умолчанию.
 - Contract: одинаковый fixture для Docker baseline и Rheic; нормализовать только random IDs/ports/time.
 - Fault: daemon/gateway/shim/guest kill, disk full, stale PID/socket, interrupted migration, concurrent create/stop/rm, power-loss simulation.
 - Security: positive + negative controls; DNS rebind/TTL, redirect, TLS hostname, wrong-host injection, IPv6/QUIC/DoH bypass, hardlink/symlink races.
@@ -134,7 +134,7 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - [ ] Обновлены PLAN/RE/ledger/API docs, если изменён контракт.
 - [ ] Нет секретов/бинарников/чужих данных; cleanup проверен.
 - [ ] Security invariants не ослаблены; negative test имеет positive control.
-- [ ] Review пройден; PR содержит риски и evidence.
+- [ ] Обязательный CI прошёл; PR содержит риски и evidence. Независимый security review учитывается отдельно для M7.
 
 ## 10. Инструкции coding-агенту
 

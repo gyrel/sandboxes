@@ -96,10 +96,9 @@ path or identifier and hash in the plan.
 - Public messages should explain the technical reason and practical effect in
   plain language. Do not expose private paths, secrets, or unnecessary internal
   process details. Write project-facing public material in English.
-- Merge follows `AGENTS.md`: green CI and review, or the owner's explicit
-  written approval of the specific change. A general request to continue work
-  is not approval of a particular PR. Approval does not replace independent
-  security review or other M7 gates.
+- Until the owner changes this temporary rule, merge follows `AGENTS.md`:
+  mandatory CI must pass, but a separate owner approval or PR review is not
+  required. A merge does not replace independent security review or M7 gates.
 - Do not use external services to publish or send messages without explicit
   user authorization for that action.
 
