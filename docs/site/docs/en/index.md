@@ -8,7 +8,8 @@ hide:
   - footer
 ---
 
-<main class="rheic-home" markdown>
+<!-- Wrapper only: the theme already renders the page's main landmark, so keep this a div. -->
+<div class="rheic-home" markdown>
 
 <section class="home-hero" aria-labelledby="home-title">
 <div class="home-hero-copy" markdown>
@@ -103,4 +104,4 @@ sandboxesd --state ~/.sandboxes \\
 <div class="home-endcap"><div><h2>Start with the machine you have.</h2><p>Check the prerequisites, then follow the state-only quick start.</p></div><a class="home-button" href="requirements/">Review system requirements ↗</a></div>
 </section>
 
-</main>
+</div>
