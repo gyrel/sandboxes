@@ -2,6 +2,17 @@
 
 Соберём локальные CLI и daemon и запустим control plane в state-only режиме. Rheic находится в pre-alpha. На macOS ARM64 прошла ограниченная live acceptance CLI lifecycle с owned daemon и VM. Она не подтверждает полную интерактивную работу всех агентов. Команды ниже намеренно не настраивают VM-runtime.
 
+## Установка альфа-бинарников
+
+Опубликованная альфа — это пара подписанных релизных артефактов: CLI [`rsbx`](https://github.com/rheic/sandboxes-cli/releases) и daemon [`sandboxesd`](https://github.com/rheic/sandboxes-daemon/releases). Установщик проверяет контрольную сумму, подтверждает SLSA-аттестацию происхождения и ставит бинарник в `~/.local/bin`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/rheic/sandboxes-cli/main/scripts/install.sh | sh
+rsbx version    # rsbx version v0.0.49 для текущей альфы
+```
+
+Скачайте соответствующий релиз daemon для своей платформы, проверьте его через `shasum -a 256 -c SHA256SUMS` и `gh attestation verify sandboxesd-darwin-arm64 --repo rheic/sandboxes-daemon`, затем положите рядом с `rsbx` или в `PATH`. Поддерживаемый путь установки — релизные артефакты; сборка из исходников описана ниже и нужна только для разработки.
+
 ## Требования
 
 - macOS на Apple silicon для ограниченно проверенного нативного VM-пути.

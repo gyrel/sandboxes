@@ -2,6 +2,17 @@
 
 This guide builds the local CLI and daemon and starts the state-only control plane. Rheic is pre-alpha. A limited VM-backed CLI lifecycle passed live acceptance on macOS ARM64, but that does not establish complete interactive workflows for every agent. The commands below intentionally do not configure the VM runtime.
 
+## Install the alpha binaries
+
+The published alpha is a pair of signed release artifacts: the CLI [`rsbx`](https://github.com/rheic/sandboxes-cli/releases) and the daemon [`sandboxesd`](https://github.com/rheic/sandboxes-daemon/releases). The installer checks the checksum, verifies the SLSA provenance attestation, and installs to `~/.local/bin`:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/rheic/sandboxes-cli/main/scripts/install.sh | sh
+rsbx version    # rsbx version v0.0.49 for the current alpha
+```
+
+Download the matching daemon release for your platform, verify it with `shasum -a 256 -c SHA256SUMS` and `gh attestation verify sandboxesd-darwin-arm64 --repo rheic/sandboxes-daemon`, then place it next to `rsbx` or on `PATH`. Release artifacts are the supported install path; a source build is described below for development only.
+
 ## Requirements
 
 - macOS on Apple silicon for the limitedly validated native VM path.
