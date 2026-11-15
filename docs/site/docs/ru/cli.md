@@ -59,6 +59,7 @@ rsbx secret rm openai --sandbox api
 rsbx run --publish 127.0.0.1:8080:3000 shell .
 rsbx ports api
 rsbx policy ls api
+rsbx policy org
 ```
 
 По умолчанию исходящий трафик запрещён. Явные правила поддерживают IPv4 CIDR и домены, если их поддерживает настроенный gateway. Публикация портов ограничена loopback-адресами; внешние host bindings отклоняются. Успешная настройка `--publish` не разрешает гостю исходящие подключения. Добавляйте только необходимые адреса назначения.

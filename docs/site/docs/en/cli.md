@@ -61,9 +61,10 @@ On upgrade, existing settings are read from the previous `~/.config/klorq/settin
 rsbx run --publish 127.0.0.1:8080:3000 shell .
 rsbx ports api
 rsbx policy ls api
+rsbx policy org
 ```
 
-The default egress policy is deny. Explicit policy supports IPv4 CIDR and domain targets where the configured gateway supports them. Port publishing is limited to host loopback addresses; public host bindings are rejected. A successful `--publish` setup does not grant the guest outbound access. Configure only the egress destinations the workload needs.
+`rsbx policy org` shows the organization policy that is in effect: org, bundle identity, enforcement state, and every rule marked enforced or advisory (human table or `--format json`). The default egress policy is deny. Explicit policy supports IPv4 CIDR and domain targets where the configured gateway supports them. Port publishing is limited to host loopback addresses; public host bindings are rejected. A successful `--publish` setup does not grant the guest outbound access. Configure only the egress destinations the workload needs.
 
 ## Docker
 
