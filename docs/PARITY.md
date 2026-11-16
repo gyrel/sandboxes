@@ -6,9 +6,10 @@
 > status. The canonical CLI is now `rsbx`, and later releases changed many
 > findings. For current implementation/validation status use [PLAN.md](PLAN.md)
 > and [docs/EXECUTION-PLAN.md](docs/EXECUTION-PLAN.md). In particular, the
-> state-only quickstart example does not boot a VM; limited macOS ARM64 VM-backed
-> CLI lifecycle acceptance exists, while Windows WHPX and Linux KVM remain
-> unqualified. Do not use this historical audit by itself to claim parity.
+> historical state-only quickstart in this audit does not boot a VM; the current
+> quick start documents the released macOS ARM64 VM path. Limited macOS ARM64
+> VM-backed CLI lifecycle acceptance exists, while Windows WHP and Linux KVM
+> remain unqualified. Do not use this historical audit by itself to claim parity.
 
 ## Scope and method
 
