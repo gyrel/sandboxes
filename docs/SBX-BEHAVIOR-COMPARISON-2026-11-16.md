@@ -15,6 +15,7 @@ Compared the locally installed Docker `sbx v0.50.1` (`ddb0268d7124b9cf98955d0b08
 | Stop, then exec | Starts sandbox and executes command | Starts sandbox and executes command |
 | Remove the owned sandbox with force | Success | Success |
 | `create` flags after workspace positionals | Documented and supported | Failed before PR #84; fixed CLI passed argument parsing and was used for the test above |
+| Agent `create` with primary workspace `:ro` | Rejected with exit 1 | Agentless mode accepted it and blocked guest writes; PR #87 aligns agent `create` while retaining the agentless extension |
 
 Rheic's `shell` agent selects its Docker profile even when an image is overridden. An attempted comparison with a generic image failed to start that profile because the image did not provide `dockerd`; it is not evidence that the standard Docker-capable shell image fails. The successful Rheic lifecycle test therefore used the no-agent mode. A same-image, Docker-profile comparison remains open.
 
