@@ -96,9 +96,9 @@ path or identifier and hash in the plan.
 - Public messages should explain the technical reason and practical effect in
   plain language. Do not expose private paths, secrets, or unnecessary internal
   process details. Write project-facing public material in English.
-- Until the owner changes this temporary rule, merge follows `AGENTS.md`:
-  mandatory CI must pass, but a separate owner approval or PR review is not
-  required. A merge does not replace independent security review or M7 gates.
+- Merge and release follow `AGENTS.md`: mandatory CI must pass; external review
+  and a separate approval are not required. Do not claim an independent review
+  has occurred unless evidence supports it.
 - Do not use external services to publish or send messages without explicit
   user authorization for that action.
 

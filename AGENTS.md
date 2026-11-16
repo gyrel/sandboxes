@@ -48,12 +48,12 @@
 - Рабочие ветки: `feature/<requirement-id>-<slug>`, `fix/<id>-<slug>`, `chore/<slug>`, `docs/<slug>`.
 - Одна ветка — одна логическая задача; не смешивать рефакторинг и функциональность без необходимости.
 - PR обязателен: green CI, no force-push в `main`. Squash merge (или принятый repo policy).
-- **Временное решение владельца (2026-11-16):** отдельный approval владельца или review для merge не требуются; агент может сливать PR при полностью зелёном обязательном CI. Это не закрывает независимый security review или M7 gates и не разрешает ослаблять security-инварианты.
+- **Решение владельца (2026-11-16):** внешнее ревью и отдельный approval не требуются для merge или релиза; администратор может выполнять их после полностью зелёного обязательного CI. Security-инварианты продукта и честная фиксация непроверенных рисков сохраняются.
 - PR body: requirement IDs, что изменено, evidence/recipe, риски, cleanup, обратная совместимость, static analysis results.
 - Язык GitHub — английский: все публичные материалы (commit messages, PR, issues, описания, release notes, review-комментарии, тексты релизов) пишутся на английском. Русский допустим только во внутренних плановых документах (PLAN.md, docs/REVERSE-ENGINEERING.md).
 - Перед PR — rebase на актуальный `main`; конфликты решать в ветке, не в main.
 - Коммиты: императивный заголовок, тело с «почему», ссылки на ID; без секретов и больших бинарников.
-- Release tag только из `main` после M7 gates; hotfix — отдельная ветка и PR.
+- Release tag только из `main` после обязательного CI; hotfix — отдельная ветка и PR.
 
 ## 4. Обязательная статическая проверка
 
@@ -76,7 +76,7 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - Generated code check: `buf generate`/`protoc` не оставляет drift.
 - Contract tests: fake DNS/HTTP/TLS/OAuth/MCP/registry; positive control для каждого deny.
 - Cached test run не считается свежим runtime evidence; сохранять raw output, selected-test count, artifact hashes.
-- Security-изменения требуют evidence; нельзя «починить» тест отключением policy. Зелёный CI и merge не считаются независимым security review и не закрывают M7 gate.
+- Security-изменения требуют evidence; нельзя «починить» тест отключением policy. Не представлять зелёный CI или merge как независимый security review.
 
 `golangci-lint` baseline: strict v2-конфиг в каждом репозитории. Включены complexity (`gocyclo`, `cyclop`, `gocognit`, `funlen`, `maintidx`, `nestif`), bug/security (`govet`, `staticcheck`, `errcheck`, `errorlint`, `gosec`, `nilnil`, `nilerr`, `ineffassign`), style (`misspell`, `whitespace`, `unconvert`, `unparam`, `revive`), performance (`prealloc`, `makezero`, `bodyclose`) и practice (`goconst`, `gocritic`, `goprintffuncname`, `nolintlint`, `nakedret`, `dupl`, `dogsled`, `durationcheck`). Порог: `gocyclo/cyclop=15`, `gocognit=20`, `funlen=100/50`, `nestif=4`. Generated-код исключается через `generated: lax`; test-исключения ограничены complexity/errcheck/gosec/dupl. `issues.max-same-issues=0`; `//nolint` только точечно и с причиной.
 
@@ -134,7 +134,7 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - [ ] Обновлены PLAN/RE/ledger/API docs, если изменён контракт.
 - [ ] Нет секретов/бинарников/чужих данных; cleanup проверен.
 - [ ] Security invariants не ослаблены; negative test имеет positive control.
-- [ ] Обязательный CI прошёл; PR содержит риски и evidence. Независимый security review учитывается отдельно для M7.
+- [ ] Обязательный CI прошёл; PR содержит риски и evidence. Независимое security review фиксируется отдельно, если выполнено.
 
 ## 10. Инструкции coding-агенту
 
