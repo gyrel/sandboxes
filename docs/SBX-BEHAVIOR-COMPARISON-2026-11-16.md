@@ -10,7 +10,8 @@ Compared the locally installed Docker `sbx v0.50.1` (`ddb0268d7124b9cf98955d0b08
 | Exec with environment override | `synthetic` | `synthetic` |
 | Exec with `/tmp` working directory | `/tmp` | `/tmp` |
 | Exec missing absolute executable | Exit 127; OCI diagnostic on stdout | Exit 125 before runtime PR #52; exit 127 and same diagnostic in live retest with fix |
-| Copy a synthetic file host → guest → host | Both copies succeed | Host → guest succeeded; guest → host failed with a closed pipe before CLI PR #85, and both succeeded in live retest with fix |
+| Copy a synthetic file host → guest → host | Both commands succeed | Host → guest succeeded; guest → host failed with a closed pipe before CLI PR #85, and both commands succeeded in live retest with fix |
+| `cp SRC DST -L` argument parsing | Parses the option after paths | Rejected as usage before CLI PR #85; the parsing fix is merged and covered by a test |
 | Stop, then exec | Starts sandbox and executes command | Starts sandbox and executes command |
 | Remove the owned sandbox with force | Success | Success |
 | `create` flags after workspace positionals | Documented and supported | Failed before PR #84; fixed CLI passed argument parsing and was used for the test above |
@@ -19,4 +20,4 @@ Rheic's `shell` agent selects its Docker profile even when an image is overridde
 
 The checked CLI help also exposes scope differences: Docker `sbx` includes cloud commands and complete policy approval/refresh/reset surfaces; Rheic explicitly reports cloud move/TTL/volumes unavailable, and policy approval/refresh/reset unimplemented. Rheic's `setup` is a read-only readiness check and its `skills` commands manage a local store. Help output establishes the advertised interface only; it does not verify all underlying behavior.
 
-Not tested in this comparison: network and file policy enforcement, security boundaries, private registry authentication, clone mode, MCP, kit lifecycle, ports, TUI, interactive sessions, agent authentication, resource limits, crash recovery, other operating systems, or cloud. The retest used local unmerged runtime and CLI changes; the daemon must consume a released runtime version before the runtime fix reaches shipped binaries. Those remain subject to the release and security gates in `PLAN.md`.
+Not tested in this comparison: network and file policy enforcement, security boundaries, private registry authentication, clone mode, MCP, kit lifecycle, ports, TUI, interactive sessions, agent authentication, resource limits, crash recovery, other operating systems, or cloud. The retest used local runtime and CLI changes, now merged in runtime PR #52 and CLI PR #85. Daemon PR #117 updates its runtime dependency; new binaries are still needed. Those remain subject to the release and security gates in `PLAN.md`.
