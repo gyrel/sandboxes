@@ -1,0 +1,18 @@
+# Local sbx behavior comparison — 2026-11-16
+
+Compared the locally installed Docker `sbx v0.50.1` (`ddb0268d7124b9cf98955d0b08ffd71a0dfcebe4`) with Rheic daemon main `47021039fe64f45cfc5aaa2b9ec4cf25b288e324`, CLI main `13af4e84e45edd87e1887be2ca66b152da9130fe` plus the create-argument fix in [CLI PR #84](https://github.com/rheic/sandboxes-cli/pull/84). Tests ran on macOS ARM64 using separately owned temporary workspaces and uniquely named test sandboxes. The original used its existing daemon and the `shell` agent's Docker image; Rheic used an isolated daemon and containerd plus a generic `buildpack-deps:bookworm-scm` image with no agent. Both test sandboxes and owned temporary environments were removed. These are different images and profiles, so this is a limited lifecycle comparison, not full behavioral or security parity.
+
+| Scenario | Docker sbx | Rheic |
+| --- | --- | --- |
+| Create a sandbox with one writable workspace | Success | Success |
+| Exec and read a synthetic workspace file | Success; default working directory is the host workspace path | Success; default working directory is the host workspace path |
+| Exec command that exits 17 | CLI exits 17 | CLI exits 17 |
+| Stop, then exec | Starts sandbox and executes command | Starts sandbox and executes command |
+| Remove the owned sandbox with force | Success | Success |
+| `create` flags after workspace positionals | Documented and supported | Failed before PR #84; fixed CLI passed argument parsing and was used for the test above |
+
+Rheic's `shell` agent selects its Docker profile even when an image is overridden. An attempted comparison with a generic image failed to start that profile because the image did not provide `dockerd`; it is not evidence that the standard Docker-capable shell image fails. The successful Rheic lifecycle test therefore used the no-agent mode. A same-image, Docker-profile comparison remains open.
+
+The checked CLI help also exposes scope differences: Docker `sbx` includes cloud commands and complete policy approval/refresh/reset surfaces; Rheic explicitly reports cloud move/TTL/volumes unavailable, and policy approval/refresh/reset unimplemented. Rheic's `setup` is a read-only readiness check and its `skills` commands manage a local store. Help output establishes the advertised interface only; it does not verify all underlying behavior.
+
+Not tested in this comparison: network and file policy enforcement, security boundaries, private registry authentication, clone mode, MCP, kit lifecycle, ports, TUI, interactive sessions, agent authentication, resource limits, crash recovery, other operating systems, or cloud. Those remain subject to the release and security gates in `PLAN.md`.
