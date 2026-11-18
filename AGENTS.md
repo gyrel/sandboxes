@@ -117,6 +117,8 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - Для CLI, kit/schema, credential scopes/precedence, OAuth, lifecycle и ошибок проверять конкретные флаги, значения, prompts, exit status, guest-visible state и side effects. Если обязательный security-инвариант проекта не позволяет воспроизвести подтверждённое поведение `sbx`, зафиксировать расхождение как release blocker в `PLAN.md`; не менять security-инвариант молча.
 - Исследовать только собственные уникально именованные sandbox-ресурсы и synthetic credentials на controlled endpoints; перед probe проверить отсутствие конфликтов, после него проверить cleanup. Не использовать реальные пользовательские credentials и не менять существующие sandbox-ресурсы.
 - Использовать наблюдаемое поведение `sbx` как behavioral baseline, но не переносить его внутреннюю архитектуру или код. Несовпадение между документацией, source и runtime фиксировать в `PLAN.md` и `docs/REVERSE-ENGINEERING.md` с версией и method.
+- **Подпись разработчика не планируется.** Продукт не использует Apple Developer Program, Developer ID, notarization или обязательную подпись артефактов. Релизные проверки, установка и user cases не должны требовать developer signing identity; для alpha допустимы локально собранные unsigned-артефакты при честной фиксации отсутствия provenance. Не добавлять гейты, которые проходят только при наличии сертификата или платного signing-аккаунта.
+- **`gvproxy` — runtime-зависимость, не часть базового CLI/daemon bundle.** Не включать его в минимальный релиз и не требовать для проверки CLI/daemon; пользователь подключает runtime-компоненты отдельно.
 
 ## 8. Безопасность и approvals
 

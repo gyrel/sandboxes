@@ -11,7 +11,7 @@ Bundle under test:
 
 | Component | Version | Source |
 |---|---|---|
-| `rsbx` | `v0.0.61` | `rheic/sandboxes-cli` release |
+| `rsbx` | `v0.0.62` | `rheic/sandboxes-cli` release |
 | `sandboxesd` | `v0.0.70` | `rheic/sandboxes-daemon` release |
 | `gvproxy` | runtime `v0.0.37` | local build from the pinned egress-policy patch |
 
@@ -24,11 +24,11 @@ per-file checksums before running anything.
 cd rheic-alpha-20261119
 shasum -a 256 -c SHA256SUMS
 python3 /path/to/sandboxes/scripts/verify-alpha-package.py .
-./bin/rsbx version          # rsbx version v0.0.61
+./bin/rsbx version          # rsbx version v0.0.62
 ./bin/sandboxesd -version   # 0.0.70
 ```
 
-Expected: all checksums `OK`, the verifier reports 12 regular files and 0
+Expected: all checksums `OK`, the verifier reports 10 regular files and 0
 symlinks, and both versions match the table.
 
 ## 2. Start the daemon
@@ -211,14 +211,36 @@ Build it on the host (network is needed only for the build):
 docker build -f Dockerfile.hermes -t rheic/hermes-sandbox:local .
 ```
 
-### 4.2 Create and inspect the sandbox
+### 4.2 Register Hermes as a custom agent
+
+```sh
+mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/rheic"
+cat > "${XDG_CONFIG_HOME:-$HOME/.config}/rheic/agents.yaml" <<'YAML'
+agents:
+  - name: hermes
+    image: rheic/hermes-sandbox:local
+    command: ["hermes"]
+    status: preview
+    notes: local Hermes image, provider login stays in the guest
+YAML
+chmod 600 "${XDG_CONFIG_HOME:-$HOME/.config}/rheic/agents.yaml"
+
+./bin/rsbx --socket "$SOCKET" agents ls | grep hermes
+```
+
+Expected: `hermes` appears as `preview` next to the built-ins. The registry is a
+host-owned file; it cannot shadow a built-in name, and `available` entries must
+pin the image with `@sha256:`. `preview` intentionally allows a mutable local
+tag such as `rheic/hermes-sandbox:local`.
+
+### 4.3 Create and inspect the sandbox
 
 ```sh
 mkdir -p /private/tmp/rheic-hermes-demo/project
 cd /private/tmp/rheic-hermes-demo/project
 
 /path/to/rheic-alpha-20261119/bin/rsbx --socket "$SOCKET" \
-  create --name hermes-dev --image rheic/hermes-sandbox:local shell .
+  create --name hermes-dev hermes .
 
 ./bin/rsbx --socket "$SOCKET" exec hermes-dev hermes --version
 ./bin/rsbx --socket "$SOCKET" exec hermes-dev hermes doctor
@@ -228,7 +250,7 @@ Expected: the version prints; `hermes doctor` reports installation/storage
 status. A provider warning is expected until setup is done and does not indicate
 a sandbox failure.
 
-### 4.3 Configure the provider inside the guest
+### 4.4 Configure the provider inside the guest
 
 Hermes credentials are **not** host-brokered in this integration. Keep them in
 the guest and never pass them through `rsbx run -e` or shell history:
@@ -243,9 +265,11 @@ hermes doctor
 The interactive setup can use Nous Portal or a provider key. Do not copy host
 `~/.hermes` into the workspace or commit it.
 
-### 4.4 Run a task and verify the host workspace
+### 4.5 Run a task and verify the host workspace
 
 ```sh
+./bin/rsbx --socket "$SOCKET" run hermes .
+# or attach to the named sandbox:
 ./bin/rsbx --socket "$SOCKET" exec -it hermes-dev bash
 # inside the sandbox, from /workspace:
 hermes
@@ -259,14 +283,13 @@ test -f HERMES-RESULT.md && cat HERMES-RESULT.md
 ```
 
 Expected: the file is visible in the host project. If it is not, check that the
-workspace path was passed to `create` and that the mount is not read-only.
+workspace path was passed to `create`/`run` and that the mount is not read-only.
 
-### 4.5 Negative network and filesystem controls
+### 4.6 Negative network and filesystem controls
 
 ```sh
 ./bin/rsbx --socket "$SOCKET" \
-  create --name hermes-deny --image rheic/hermes-sandbox:local \
-  --policy-profile deny-all shell .
+  create --name hermes-deny --policy-profile deny-all hermes .
 
 ./bin/rsbx --socket "$SOCKET" exec hermes-deny \
   curl -sS -m 5 https://hermes-agent.nousresearch.com
@@ -277,13 +300,12 @@ Read-only workspace check:
 
 ```sh
 ./bin/rsbx --socket "$SOCKET" \
-  create --name hermes-ro --image rheic/hermes-sandbox:local \
-  --deny-write . shell .
+  create --name hermes-ro --deny-write . hermes .
 ./bin/rsbx --socket "$SOCKET" exec hermes-ro -- \
   sh -c 'printf x > /workspace/forbidden'   # expected failure
 ```
 
-### 4.6 Cleanup
+### 4.7 Cleanup
 
 ```sh
 ./bin/rsbx --socket "$SOCKET" rm --force hermes-dev hermes-deny hermes-ro
@@ -306,6 +328,6 @@ Negative controls:
 - command secret sources fail closed without a host approval provider.
 
 Not proven by this recipe: model quality, full Codex authentication parity,
-Hermes as an official Rheic agent, signed runtime manifests, native Linux/rootless
+Hermes as a built-in agent, signed runtime manifests, native Linux/rootless
 behavior, or cross-VM isolation. Record the exact bundle archive SHA-256 and the
 daemon/CLI versions with any result.
