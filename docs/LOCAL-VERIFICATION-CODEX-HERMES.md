@@ -279,7 +279,7 @@ Read-only workspace check:
 ./bin/rsbx --socket "$SOCKET" \
   create --name hermes-ro --image rheic/hermes-sandbox:local \
   --deny-write . shell .
-./bin/rsbx --socket "$SOCKET" exec hermes-ro \
+./bin/rsbx --socket "$SOCKET" exec hermes-ro -- \
   sh -c 'printf x > /workspace/forbidden'   # expected failure
 ```
 
