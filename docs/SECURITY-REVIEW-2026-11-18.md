@@ -159,20 +159,44 @@ their platform ACL model.
 - Still open: a real foreign-UID end-to-end connection test, which needs a
   privileged multi-user harness.
 
-### Finding 2 — open
+### Finding 2 — fixed with a fail-closed approval gate
 
-Persistent host command execution still lacks an approval bound to the exact
-command, scope, and action. The daemon has a trusted approval-provider
-abstraction for MCP registration/calls, but the secret-source path does not use
-it. This needs a product decision on the approval surface and CLI prompt, plus
-tests for denied, approved, changed-command, and revoked approvals.
+Persistent secret-source commands now require a trusted
+`HostCommandApprovalProvider` before storage or execution. The request binds the
+exact command, service, scope, and sandbox name; a missing provider or denied
+approval fails closed before the command runs, and `NoVerify` cannot bypass it.
+The stock daemon has no OS-backed provider, so command sources are rejected until
+one is wired; reference-based sources are unchanged.
 
-### Finding 5 — open
+- PR: https://github.com/rheic/sandboxes-daemon/pull/147 (merged `41a688f`)
+- Release: `v0.0.70`, tag commit `dc19e31`
+- Tests: missing provider, denied approval, exact binding, marker-file negative
+  control.
+- Still open to use the feature: an OS-backed approval provider and CLI consent
+  surface. Storing a command source without consent is no longer possible.
 
-Runtime artifact provenance is still unenforced end to end. The daemon constructs
-the unmanaged backend without artifact-verification options, and helper
-validation does not authenticate the artifact. This needs a signed manifest and
-digest verification bound to execution/mount, with substitution controls.
+### Finding 5 — fixed for explicit mode and hash verification
 
-No independent security review was performed; the fixes above are author-side
-changes validated by source tests and hosted CI.
+The daemon no longer silently skips provenance. Managed mode requires
+`--artifact-digests` plus at least one absolute `--runtime-artifact` path and
+passes them to the runtime verifier before create/start; host-provided mode
+requires the explicit `--allow-unmanaged-runtime` opt-in. The verifier checks the
+manifest, patch digests, and every configured artifact on each launch.
+
+- PR: https://github.com/rheic/sandboxes-daemon/pull/147 (merged `41a688f`)
+- Release: `v0.0.70`, tag commit `dc19e31`
+- Residual: the digest file is not signed, and execution is not cryptographically
+  bound to an immutable artifact. A signed manifest/key distribution and
+  substitution controls remain follow-up work.
+
+### Release note
+
+The `v0.0.69` tag was created before its changelog section and its release
+workflow failed note extraction. It is superseded by `v0.0.70`, which carries the
+same fixes and a valid release section.
+
+### Review provenance
+
+The owner states that the review was performed independently of the
+implementation. The document itself describes a model-assisted, selective source
+review rather than a completed human audit; that scope limit remains recorded.
