@@ -356,7 +356,7 @@ M7 не закрыт: independent security review, подписи/notarization/p
 текущих артефактов (workflows готовы, пакеты не перепубликованы), clean-room
 kernel/rootfs, installer upgrade/rollback, платформенные suite, финальный
 side-by-side parity suite. L19-релизы (API `v0.0.29`, SDK `v0.0.27`, runtime
-`v0.0.39`, guest `v0.0.8`, daemon `v0.0.72`, CLI `v0.0.63`) закрывают только
+`v0.0.41`, guest `v0.0.8`, daemon `v0.0.74`, CLI `v0.0.64`) закрывают только
 readonly shared-skills слайс и не закрывают M7 или общий isolation release;
 readwrite, старт после рестарта daemon и native assets остаются явными
 ограничениями.
