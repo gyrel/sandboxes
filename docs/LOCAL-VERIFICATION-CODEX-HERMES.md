@@ -335,3 +335,66 @@ test -f HERMES-RESULT.md && cat HERMES-RESULT.md
 Codex, Hermes как встроенный агент, подписанные runtime manifests, поведение
 native Linux/rootless или cross-VM изоляцию. Записывайте точный SHA-256 архива
 bundle и версии daemon/CLI вместе с результатом.
+
+## 6. L19 shared skills на macOS (для проверки 2026-11-20)
+
+Нужны текущие релизы: CLI `v0.0.64`, daemon `v0.0.74`, guest `v0.0.8`,
+runtime code `v0.0.41` и проверенные native assets `v0.0.36`. Store:
+`~/.config/rheic/skills` (или `$XDG_CONFIG_HOME/rheic/skills`).
+
+```sh
+# synthetic skills
+mkdir -p "$HOME/.config/rheic/skills/alpha"
+cat > "$HOME/.config/rheic/skills/alpha/SKILL.md" <<'SKILL'
+---
+name: alpha
+description: Synthetic alpha skill.
+---
+Alpha.
+SKILL
+
+# daemon должен быть запущен с --skills-store и --skills-helper
+./bin/rsbx --socket "$SOCKET" create --name skills-mac \
+  --skills=readonly claude .
+./bin/rsbx --socket "$SOCKET" exec skills-mac -- sh -c \
+  'ls -l "$HOME/.agents/skills"; cat "$HOME/.agents/skills/alpha/SKILL.md"'
+```
+
+Ожидается ссылка `alpha` и читаемый `SKILL.md`. Проверка read-only и
+writable-каталога:
+
+```sh
+./bin/rsbx --socket "$SOCKET" exec skills-mac -- sh -c \
+  'printf x >> "$HOME/.agents/skills/alpha/SKILL.md"; echo skill_write=$?; \
+   printf local > "$HOME/.agents/skills/local.txt"; echo local_write=$?'
+```
+
+Ожидается `skill_write=1` (`Read-only file system`) и `local_write=0`.
+
+**Важно:** на macOS источник — private snapshot, а не live mount. Изменения,
+добавление и удаление skills на хосте не видны до пересоздания sandbox
+(`--replace` или `rm` + `create`). На Linux/KVM те же действия live.
+
+Проверка рестарта daemon:
+
+```sh
+./bin/rsbx --socket "$SOCKET" stop skills-mac
+# перезапустить daemon
+./bin/rsbx --socket "$SOCKET" run --detach --name skills-mac claude
+./bin/rsbx --socket "$SOCKET" exec skills-mac -- sh -c \
+  'ls -l "$HOME/.agents/skills"'
+```
+
+CLI `v0.0.64` сам вызывает `Start` для состояния `unknown`; runtime `v0.0.41`
+повторно привязывает snapshot, если каталог и identity совпали. Если daemon
+потерял state-каталог или snapshot удалён, старт должен fail closed.
+
+`--skills=readwrite` должен завершаться ошибкой: режим не поддерживается.
+Очистка:
+
+```sh
+./bin/rsbx --socket "$SOCKET" rm --force skills-mac
+```
+
+Запишите версии, SHA-256 бинарей, точные команды и вывод. macOS snapshot-тест
+не доказывает Linux live-семантику и не заменяет Linux/KVM acceptance.
