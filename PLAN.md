@@ -932,7 +932,7 @@ CI: `gofmt -l`, `go vet`, `golangci-lint config verify`, strict `golangci-lint r
 | L16 | templates save/ls/rm/export/load/cache/mirror/exclusions | absent |
 | L17 | kits v1/v2/v3/sets/capabilities/signatures/provenance/volumes | absent |
 | L18 | sbxenv schema/plan/apply/update/exec/rm/approval/stale/cleanup | absent |
-| L19 | skills off/readonly/readwrite/import/list/rm/update | absent; exact v0.50.1 host and isolated Linux guest behavior probed 2026-11-09; see the skills baseline entry below |
+| L19 | skills off/readonly/readwrite/import/list/rm/update | partial; host import/list/rm and readonly delivery implemented in local branches, macOS snapshot live-tested; readwrite/update/Linux KVM parity open; see the 2026-11-19 entries |
 | L20 | models/providers/GPU/upstream proxy/registry mirror | absent |
 | L21 | TUI/dashboard/setup/diagnose/events/logs/stats | absent |
 | L22 | clipboard/browser/display/USB/audio/remote-control | absent/blocked |
