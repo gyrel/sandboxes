@@ -412,7 +412,7 @@ check. Для релизного E2E использовать только tagge
 | 8 | Runtime depth and fault matrix | P-06/M7 | key network paths tested; 27+ layer and durable journal gaps remain | runtime design/evidence |
 | 9 | Cloud control plane + TS SDK | P-39/M8 | not implemented | separate tenant and budget |
 | 10 | Governance/audit | M9 | self-hosted MVP partial; filesystem/MCP/secrets org rules, offline behavior and multi-tenancy open | policy contract and multi-tenant design |
-| 11 | Linux/Windows, installer, M7 | release | macOS install path and live evidence; Linux/KVM read-only shared-skills slice validated; native Linux host/rootless, broader fault matrix and independent review open; Windows WHP remains deferred | platform-specific runners and external reviewer |
+| 11 | Linux/Windows, installer, M7 | release | macOS install path and live evidence; Linux/KVM read-only shared-skills slice validated, including daemon-restart pin recovery; native Linux host/rootless, broader fault matrix and independent review open; Windows WHP remains deferred | platform-specific runners and external reviewer |
 
 **P-13 environment CLI gate — 2026-11-07.** CLI PR #49 was rebased onto current
 main as `0790ea4d4884ccaffd4d6654e4a708f247e547d6`, merged as
