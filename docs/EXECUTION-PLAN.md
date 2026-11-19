@@ -355,7 +355,11 @@ Standalone `GOWORK=off` checks для SDK/daemon/CLI после новых Rheic
 M7 не закрыт: independent security review, подписи/notarization/provenance для
 текущих артефактов (workflows готовы, пакеты не перепубликованы), clean-room
 kernel/rootfs, installer upgrade/rollback, платформенные suite, финальный
-side-by-side parity suite.
+side-by-side parity suite. L19-релизы (API `v0.0.29`, SDK `v0.0.27`, runtime
+`v0.0.39`, guest `v0.0.8`, daemon `v0.0.72`, CLI `v0.0.63`) закрывают только
+readonly shared-skills слайс и не закрывают M7 или общий isolation release;
+readwrite, старт после рестарта daemon и native assets остаются явными
+ограничениями.
 
 ## 3. Обязательный протокол исполнителя
 
@@ -397,18 +401,18 @@ check. Для релизного E2E использовать только tagge
 
 | Этап | Содержание | Закрывает | Статус | Блокер |
 |---|---|---|---|---|
-| 0 | Brand-polish, tags, ledger/docs | process | logo/readme branches and local release candidates prepared; module candidates clean | release repo has no remote; publish actions need explicit authorization |
+| 0 | Brand-polish, tags, ledger/docs | process | logo/readme branches and local release candidates prepared; module candidates clean; public docs are a separate docs-only repository/branch | internal plan branch and public `origin/main` have no common ancestor; publish docs through a clean branch from `origin/main` |
 | 1 | Network policy: IPv6, QUIC, ECH/DoH, filesystem rules, policy commands | P-02/P-03/P-21 | IPv6/QUIC are opt-in candidate/live-tested on macOS; full ECH/Retry controls, filesystem rules, full parity remain open | Linux/KVM and runtime fixtures |
 | 2 | Secrets/OAuth, scopes/audit, fault matrix | P-04/P-38 | host vault and scoped proxy slices implemented; provider/account coverage and independent security review remain open | synthetic-only validation; reviewer/M7 |
 | 3 | Registry pull/push broker | P-04/P-06 | owned-VM pull/push/redirect/realm controls passed; custom ports/IP literals and broader registry parity open | controlled VM/runtime matrix |
-| 4 | Agents, models, skills, SSH | P-05/P-39 | shell/Gemini launch probes; remaining built-ins and same-version provider/runtime parity incomplete | safe provider fixtures and baseline comparison |
+| 4 | Agents, models, skills, SSH | P-05/P-39 | shell/Gemini launch probes; read-only shared skills released and validated on macOS and Linux/KVM; readwrite and Git skills update deferred; remaining built-ins and same-version provider/runtime parity incomplete | safe provider fixtures and baseline comparison; readwrite security design |
 | 5 | Kits/templates/env/volumes/clone | P-13/P-39 | env lifecycle implemented; clone/full schema/credential-scope runtime parity incomplete | same-version fixtures |
 | 6 | MCP gateway | P-39 | typed host-vault headers in local API/SDK/daemon/CLI candidates; approval/policy executor remains fail-closed; no production trusted approval provider | independent review and policy design |
 | 7 | Local CLI/TUI/diagnostics | P-14/P-22/P-39 | release candidate includes CLI/TUI logo; several parity command families remain unsupported or incomplete | API and security-dependent stages |
 | 8 | Runtime depth and fault matrix | P-06/M7 | key network paths tested; 27+ layer and durable journal gaps remain | runtime design/evidence |
 | 9 | Cloud control plane + TS SDK | P-39/M8 | not implemented | separate tenant and budget |
 | 10 | Governance/audit | M9 | self-hosted MVP partial; filesystem/MCP/secrets org rules, offline behavior and multi-tenancy open | policy contract and multi-tenant design |
-| 11 | Linux/Windows, installer, M7 | release | macOS install path and macOS live evidence; Linux/KVM and independent review open; Windows WHP remains deferred | platform-specific runners and external reviewer |
+| 11 | Linux/Windows, installer, M7 | release | macOS install path and live evidence; Linux/KVM read-only shared-skills slice validated; native Linux host/rootless, broader fault matrix and independent review open; Windows WHP remains deferred | platform-specific runners and external reviewer |
 
 **P-13 environment CLI gate — 2026-11-07.** CLI PR #49 was rebased onto current
 main as `0790ea4d4884ccaffd4d6654e4a708f247e547d6`, merged as
@@ -811,6 +815,9 @@ type Adapter interface {
   runner.
 - Skills: modes off/readonly/readwrite/import/list/rm/update, project-vs-user
   source, pinned content, approval; host user config не импортировать молча.
+  Состояние 2026-11-19: `off`/`readonly`, host import/list/rm released;
+  readonly проверен на macOS (private snapshot) и Linux/KVM (fd-pinned store);
+  `readwrite` и Git `add/update` намеренно не поддерживаются.
 - SSH: терминация на daemon (guest sshd не обязателен), host keys, managed
   `ProxyCommand`, forwarding по exact allowlist, cleanup; agent forwarding
   default как у sbx — отдельный security approval; editor integrations только
@@ -1073,7 +1080,11 @@ handling; независимый policy review.
 
 1. **Linux KVM**: установлен Lima 2.3.0 с изолированным Ubuntu 24.04.5 ARM64
    guest; nested KVM boot и pinned nerdbox/containerd task smoke прошли
-   2026-11-09 (details in PLAN.md). Дальше: reproducible libkrun/libkrunfw
+   2026-11-09 (details in PLAN.md). 2026-11-19 на `rheic-linux-kvm-20261109`
+   прошёл полный read-only shared-skills e2e (live edits, removal, restart,
+   stale-link cleanup) на released CLI/daemon/guest и runtime `v0.0.39`;
+   обнаруженный virtiofs `EIO` исправлен bind-pin mount. Это не закрывает
+   native Linux host/rootless или общий isolation release. Дальше: reproducible libkrun/libkrunfw
    pins, native Linux runner acceptance, runtime capability matrix, netns,
    Secret Service, path behavior и process cleanup; не переносить
    macOS-hosted VM evidence на native Linux.
