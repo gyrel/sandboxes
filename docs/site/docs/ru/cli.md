@@ -111,7 +111,7 @@ rsbx skills import ./my-skill
 rsbx completion zsh
 ```
 
-`setup` — read-only отчёт о готовности хоста (платформа, сокет daemon, runtime-ассеты, нужные бинарники, Docker CLI) с `--format json`; он ничего не устанавливает и не утверждает, что VM загрузится. `setup` и `skills` по-прежнему помечены в справке как экспериментальные. `skills` управляет host-side источниками skills агентов (`list`, `import`, `remove`) и никогда не пишет в workspace песочницы. `completion` печатает скрипт для bash, zsh, fish или powershell.
+`setup` — read-only отчёт о готовности хоста (платформа, сокет daemon, runtime-ассеты, нужные бинарники, Docker CLI) с `--format json`; он ничего не устанавливает и не утверждает, что VM загрузится. `setup` и `skills` по-прежнему помечены в справке как экспериментальные. `skills` управляет host-side источниками skills агентов (`list`, `import`, `remove`) и никогда не пишет в workspace песочницы. `import` без пути просматривает шесть поддерживаемых каталогов агентов, `--dry-run` показывает кандидатов. `rsbx run --skills=readonly` или `rsbx create --skills=readonly` подключает store к новой песочнице только для чтения; `readwrite` отвергается до появления безопасного целевого каталога, а гостевая доставка ещё не квалифицирована на всех платформах. `completion` печатает скрипт для bash, zsh, fish или powershell.
 
 Облачные команды (`move`, `ttl`, `volume`) вне области локальной альфы и остаются неподдерживаемыми. Windows WHP не реализован.
 

@@ -111,7 +111,7 @@ rsbx skills import ./my-skill
 rsbx completion zsh
 ```
 
-`setup` is a read-only host readiness report (platform, daemon socket, runtime assets, required binaries, Docker CLI) with `--format json`; it installs nothing and does not claim a VM can boot. `setup` and `skills` remain marked experimental in their command help. `skills` manages host-side agent skill sources (`list`, `import`, `remove`) and never writes into a sandbox workspace. `completion` prints a script for bash, zsh, fish, or powershell.
+`setup` is a read-only host readiness report (platform, daemon socket, runtime assets, required binaries, Docker CLI) with `--format json`; it installs nothing and does not claim a VM can boot. `setup` and `skills` remain marked experimental in their command help. `skills` manages host-side agent skill sources (`list`, `import`, `remove`) and never writes into a sandbox workspace. `import` without a path scans the six supported agent directories and `--dry-run` previews them. `rsbx run --skills=readonly` or `rsbx create --skills=readonly` shares the store read-only with a new sandbox; `readwrite` is rejected until a safe per-agent target exists, and guest delivery is not yet qualified on every platform. `completion` prints a script for bash, zsh, fish, or powershell.
 
 Cloud commands (`move`, `ttl`, `volume`) are out of scope for the local alpha and remain unsupported. Windows WHP is not implemented.
 
