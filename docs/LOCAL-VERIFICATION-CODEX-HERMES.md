@@ -68,7 +68,8 @@ export SOCKET="$HOME/.sandboxes/sandboxesd.sock"
 ```
 
 Expected: `diagnose` reports the daemon version and no failed checks; `agents ls`
-shows `codex` as `preview` and does **not** show `hermes`.
+shows `codex` as `preview`. `hermes` appears only after the custom registry is
+configured in section 4.2.
 
 ## 3. Codex use case
 
