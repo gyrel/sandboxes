@@ -28,7 +28,7 @@ python3 /path/to/sandboxes/scripts/verify-alpha-package.py .
 ./bin/sandboxesd -version   # 0.0.70
 ```
 
-Expected: all checksums `OK`, the verifier reports 10 regular files and 0
+Expected: all checksums `OK`, the verifier reports 13 regular files and 0
 symlinks, and both versions match the table.
 
 ## 2. Start the daemon

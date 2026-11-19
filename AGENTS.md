@@ -118,7 +118,7 @@ go test -run=^$ -fuzz=Fuzz -fuzztime=30s ./...   # для fuzz-targets
 - Исследовать только собственные уникально именованные sandbox-ресурсы и synthetic credentials на controlled endpoints; перед probe проверить отсутствие конфликтов, после него проверить cleanup. Не использовать реальные пользовательские credentials и не менять существующие sandbox-ресурсы.
 - Использовать наблюдаемое поведение `sbx` как behavioral baseline, но не переносить его внутреннюю архитектуру или код. Несовпадение между документацией, source и runtime фиксировать в `PLAN.md` и `docs/REVERSE-ENGINEERING.md` с версией и method.
 - **Подпись разработчика не планируется.** Продукт не использует Apple Developer Program, Developer ID, notarization или обязательную подпись артефактов. Релизные проверки, установка и user cases не должны требовать developer signing identity; для alpha допустимы локально собранные unsigned-артефакты при честной фиксации отсутствия provenance. Не добавлять гейты, которые проходят только при наличии сертификата или платного signing-аккаунта.
-- **`gvproxy` — runtime-зависимость, не часть базового CLI/daemon bundle.** Не включать его в минимальный релиз и не требовать для проверки CLI/daemon; пользователь подключает runtime-компоненты отдельно.
+- **`gvproxy` — обязательный runtime-компонент полного local bundle.** Включать его в full-runtime alpha bundle вместе с CLI/daemon; для CLI/daemon-only проверок он не требуется. Локальная ad-hoc/self-signed подпись и локально выпущенные сертификаты разрешены и не считаются Developer ID; фиксировать их как local-only trust, не как provenance.
 
 ## 8. Безопасность и approvals
 
