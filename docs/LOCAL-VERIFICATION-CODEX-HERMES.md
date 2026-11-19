@@ -1,24 +1,25 @@
-# Local verification: Codex and Hermes
+# Локальная проверка: Codex и Hermes
 
-This recipe verifies a locally assembled Rheic alpha bundle on macOS arm64 with
-two agents:
+Этот сценарий проверяет локально собранный Rheic alpha bundle на macOS arm64
+с двумя агентами:
 
-- **Codex** is a built-in preview agent (`rsbx agents ls`).
-- **Hermes Agent** is not in the built-in registry. It is verified as a custom
-  image inside a `shell` sandbox, so the workflow does not claim Hermes parity.
+- **Codex** — встроенный preview-агент (`rsbx agents ls`).
+- **Hermes Agent** не входит в built-in registry. Он проверяется как custom
+  agent с локальным образом, поэтому сценарий не заявляет parity с Hermes.
 
-Bundle under test:
+Bundle под проверкой:
 
-| Component | Version | Source |
+| Компонент | Версия | Источник |
 |---|---|---|
-| `rsbx` | `v0.0.62` | `rheic/sandboxes-cli` release |
-| `sandboxesd` | `v0.0.70` | `rheic/sandboxes-daemon` release |
-| `gvproxy` | runtime `v0.0.37` | local build from the pinned egress-policy patch |
+| `rsbx` | `v0.0.62` | релиз `rheic/sandboxes-cli` |
+| `sandboxesd` | `v0.0.70` | релиз `rheic/sandboxes-daemon` |
+| `gvproxy` | runtime `v0.0.37` | локальная сборка из pinned egress-policy patch |
 
-The bundle is unsigned and has no aggregate provenance attestation. Verify the
-per-file checksums before running anything.
+Bundle не имеет aggregate provenance attestation; локальная ad-hoc или
+self-signed подпись допустима и не является Developer ID. Перед запуском
+проверьте checksums каждого файла.
 
-## 1. Verify the bundle
+## 1. Проверка bundle
 
 ```sh
 cd rheic-alpha-20261119
@@ -28,12 +29,12 @@ python3 /path/to/sandboxes/scripts/verify-alpha-package.py .
 ./bin/sandboxesd -version   # 0.0.70
 ```
 
-Expected: all checksums `OK`, the verifier reports 13 regular files and 0
-symlinks, and both versions match the table.
+Ожидается: все checksums `OK`, verifier сообщает 13 regular files и 0 symlinks,
+обе версии совпадают с таблицей.
 
-## 2. Start the daemon
+## 2. Запуск daemon
 
-State-only mode (no VM, useful for CLI/daemon checks):
+State-only режим (без VM, подходит для проверки CLI/daemon):
 
 ```sh
 ./bin/sandboxesd \
@@ -41,8 +42,8 @@ State-only mode (no VM, useful for CLI/daemon checks):
   --socket /private/tmp/rheic-local/daemon.sock
 ```
 
-Full agent mode needs containerd plus the nerdbox shim, kernel, rootfs and
-libkrun assets for the host. Point the daemon at the host runtime:
+Для полного режима с агентами нужны containerd, nerdbox shim, kernel, rootfs и
+libkrun для хоста. Укажите daemon на runtime хоста:
 
 ```sh
 ./bin/sandboxesd \
@@ -53,12 +54,12 @@ libkrun assets for the host. Point the daemon at the host runtime:
   --allow-unmanaged-runtime
 ```
 
-`--allow-unmanaged-runtime` is the explicit local-evaluation opt-in from
-finding 5. For a managed run, pass `--artifact-digests` and one
-`--runtime-artifact name=absolute-path` per artifact instead; the daemon then
-verifies the manifest, patch digests and artifacts before every create/start.
+`--allow-unmanaged-runtime` — явный opt-in для локальной проверки из finding 5.
+Для managed-режима вместо него передайте `--artifact-digests` и по одному
+`--runtime-artifact name=absolute-path` на каждый артефакт; тогда daemon
+проверяет manifest, patch digests и артефакты перед каждым create/start.
 
-Common preflight:
+Общая предварительная проверка:
 
 ```sh
 export SOCKET="$HOME/.sandboxes/sandboxesd.sock"
@@ -67,34 +68,35 @@ export SOCKET="$HOME/.sandboxes/sandboxesd.sock"
 ./bin/rsbx --socket "$SOCKET" policy profile
 ```
 
-Expected: `diagnose` reports the daemon version and no failed checks; `agents ls`
-shows `codex` as `preview`. `hermes` appears only after the custom registry is
-configured in section 4.2.
+Ожидается: `diagnose` показывает версию daemon и отсутствие failed checks;
+`agents ls` показывает `codex` как `preview`. `hermes` появится только после
+настройки custom registry в разделе 4.2.
 
-## 3. Codex use case
+## 3. Сценарий Codex
 
-### 3.1 Authenticate
+### 3.1 Аутентификация
 
-Host-brokered OpenAI OAuth:
+OpenAI OAuth через host broker:
 
 ```sh
 ./bin/rsbx --socket "$SOCKET" secret set openai --oauth
 ```
 
-Or an API key, passed on stdin so it is not in shell history:
+Или API key через stdin, чтобы значение не попало в shell history:
 
 ```sh
 printf '%s' "$OPENAI_API_KEY" | ./bin/rsbx --socket "$SOCKET" secret set openai
 ./bin/rsbx --socket "$SOCKET" secret ls
 ```
 
-Expected: `openai` is listed globally. The secret value must not be printed.
+Ожидается: `openai` виден в global scope. Значение секрета не должно
+печататься.
 
-Do not use `--command` for this check: the released daemon has no OS-backed
-host-approval provider, so command sources fail closed by design. Use
-`--oauth`, `--token`/stdin, or `--ref`.
+Не используйте для этой проверки `--command`: у released daemon нет
+OS-backed host approval provider, поэтому command-источники fail closed по
+дизайну. Используйте `--oauth`, `--token`/stdin или `--ref`.
 
-### 3.2 Version smoke test
+### 3.2 Smoke-тест версии
 
 ```sh
 mkdir -p /private/tmp/rheic-codex-demo/project
@@ -105,55 +107,56 @@ git init -q && printf '# demo\n' > README.md
   run --name codex-smoke --new --rm codex . -- --version
 ```
 
-Expected: the Codex version is printed, exit status 0, and `codex-smoke` is
-removed by `--rm`. This proves image launch, agent argv handling and workspace
-mount. It does not prove a model call.
+Ожидается: печатается версия Codex, exit status 0, а `codex-smoke` удаляется
+через `--rm`. Это доказывает запуск образа, обработку agent argv и mount
+workspace. Реальный вызов модели здесь не проверяется.
 
-### 3.3 Interactive task
+### 3.3 Интерактивная задача
 
 ```sh
 /path/to/rheic-alpha-20261119/bin/rsbx --socket "$SOCKET" \
   run --name codex-dev codex .
 ```
 
-Ask Codex to make a small change, for example:
+Попросите Codex внести небольшое изменение, например:
 
-> Add a `VERSION` file containing `0.0.1` and update README.md with one usage line.
+> Добавь файл `VERSION` со значением `0.0.1` и одну строку использования в README.md.
 
-Exit Codex, then verify the host workspace changed:
+Выйдите из Codex и проверьте, что host workspace изменился:
 
 ```sh
 test -f VERSION && cat VERSION
 git diff -- README.md
 ```
 
-Expected: the file appears in the host project because the workspace is bound.
-Reattach with `rsbx run --name codex-dev codex .` or open a shell:
+Ожидается: файл появился в host project, потому что workspace примонтирован.
+Переподключиться можно через `rsbx run --name codex-dev codex .` или открыть
+shell:
 
 ```sh
 ./bin/rsbx --socket "$SOCKET" exec -it codex-dev bash
 ```
 
-### 3.4 Negative network control
+### 3.4 Негативный контроль сети
 
 ```sh
 ./bin/rsbx --socket "$SOCKET" \
   run --name codex-deny --new --rm --policy-profile deny-all codex . -- --version
 ```
 
-Expected: sandbox creation either succeeds and Codex fails to reach its API, or
-the run exits non-zero; it must not silently reach the network. For a shell-level
-control:
+Ожидается: либо sandbox создаётся, но Codex не может достучаться до API, либо
+запуск завершается non-zero; сеть не должна быть доступна молча. Для контроля
+на уровне shell:
 
 ```sh
 ./bin/rsbx --socket "$SOCKET" \
   create --name net-deny --policy-profile deny-all shell .
 ./bin/rsbx --socket "$SOCKET" exec net-deny curl -sS -m 5 https://api.openai.com
-# expected non-zero / no response
+# ожидается non-zero / нет ответа
 ./bin/rsbx --socket "$SOCKET" rm --force net-deny
 ```
 
-### 3.5 Debug output leak check
+### 3.5 Проверка утечек в debug-выводе
 
 ```sh
 ./bin/rsbx --socket "$SOCKET" --debug \
@@ -161,27 +164,27 @@ control:
   > /private/tmp/rheic-codex-debug.out 2> /private/tmp/rheic-codex-debug.log
 
 grep -E 'sk-|OPENAI_API_KEY|api_key|Authorization' /private/tmp/rheic-codex-debug.log
-# expected: no matches
+# ожидается: совпадений нет
 ```
 
-Expected debug events: `command.start`, `run.prepare`, `client.connect`,
-`run.sandbox`, `run.attach`, `command.finish`. Arguments, workspace paths,
-sandbox names and credentials must not appear.
+Ожидаемые debug-события: `command.start`, `run.prepare`, `client.connect`,
+`run.sandbox`, `run.attach`, `command.finish`. Аргументы, пути workspace,
+имена sandbox и credentials не должны появляться.
 
-### 3.6 Cleanup
+### 3.6 Очистка
 
 ```sh
 ./bin/rsbx --socket "$SOCKET" rm --force codex-dev
 ```
 
-## 4. Hermes use case (custom image)
+## 4. Сценарий Hermes (custom image)
 
-Hermes Agent is installed by its official POSIX installer
+Hermes Agent устанавливается официальным POSIX installer
 (<https://hermes-agent.nousresearch.com/docs/getting-started/installation>).
-Because it is not a built-in Rheic agent, package it as a local image and run it
-through a `shell` sandbox.
+Так как это не встроенный агент Rheic, соберите локальный образ и
+зарегистрируйте его как custom agent.
 
-### 4.1 Build a local Hermes image
+### 4.1 Сборка локального образа Hermes
 
 `Dockerfile.hermes`:
 
@@ -198,7 +201,7 @@ USER hermes
 ENV HOME=/home/hermes
 ENV PATH=/home/hermes/.local/bin:$PATH
 
-# Official installer; non-interactive skips prompts.
+# Официальный installer; non-interactive пропускает prompts.
 RUN curl -fsSL https://hermes-agent.nousresearch.com/install.sh \
       | bash -s -- --non-interactive
 
@@ -206,13 +209,13 @@ WORKDIR /workspace
 CMD ["bash", "-l"]
 ```
 
-Build it on the host (network is needed only for the build):
+Соберите образ на хосте (сеть нужна только на время сборки):
 
 ```sh
 docker build -f Dockerfile.hermes -t rheic/hermes-sandbox:local .
 ```
 
-### 4.2 Register Hermes as a custom agent
+### 4.2 Регистрация Hermes как custom agent
 
 ```sh
 mkdir -p "${XDG_CONFIG_HOME:-$HOME/.config}/rheic"
@@ -229,12 +232,12 @@ chmod 600 "${XDG_CONFIG_HOME:-$HOME/.config}/rheic/agents.yaml"
 ./bin/rsbx --socket "$SOCKET" agents ls | grep hermes
 ```
 
-Expected: `hermes` appears as `preview` next to the built-ins. The registry is a
-host-owned file; it cannot shadow a built-in name, and `available` entries must
-pin the image with `@sha256:`. `preview` intentionally allows a mutable local
-tag such as `rheic/hermes-sandbox:local`.
+Ожидается: `hermes` появляется как `preview` рядом со встроенными агентами.
+Registry — host-owned файл; он не может перекрыть built-in имя, а записи
+`available` обязаны pin-ить образ через `@sha256:`. `preview` намеренно
+разрешает mutable локальный tag, например `rheic/hermes-sandbox:local`.
 
-### 4.3 Create and inspect the sandbox
+### 4.3 Создание и проверка sandbox
 
 ```sh
 mkdir -p /private/tmp/rheic-hermes-demo/project
@@ -247,46 +250,46 @@ cd /private/tmp/rheic-hermes-demo/project
 ./bin/rsbx --socket "$SOCKET" exec hermes-dev hermes doctor
 ```
 
-Expected: the version prints; `hermes doctor` reports installation/storage
-status. A provider warning is expected until setup is done and does not indicate
-a sandbox failure.
+Ожидается: версия печатается; `hermes doctor` показывает состояние установки и
+storage. Warning про provider ожидаем до настройки и не означает ошибку
+sandbox.
 
-### 4.4 Configure the provider inside the guest
+### 4.4 Настройка provider внутри guest
 
-Hermes credentials are **not** host-brokered in this integration. Keep them in
-the guest and never pass them through `rsbx run -e` or shell history:
+Hermes credentials **не** проходят через host broker в этой интеграции.
+Держите их в guest и не передавайте через `rsbx run -e` или shell history:
 
 ```sh
 ./bin/rsbx --socket "$SOCKET" exec -it hermes-dev bash
-# inside the sandbox:
-hermes setup          # or: hermes model
+# внутри sandbox:
+hermes setup          # или: hermes model
 hermes doctor
 ```
 
-The interactive setup can use Nous Portal or a provider key. Do not copy host
-`~/.hermes` into the workspace or commit it.
+Интерактивная настройка может использовать Nous Portal или ключ provider.
+Не копируйте host `~/.hermes` в workspace и не коммитьте его.
 
-### 4.5 Run a task and verify the host workspace
+### 4.5 Задача и проверка host workspace
 
 ```sh
 ./bin/rsbx --socket "$SOCKET" run hermes .
-# or attach to the named sandbox:
+# или подключитесь к именованному sandbox:
 ./bin/rsbx --socket "$SOCKET" exec -it hermes-dev bash
-# inside the sandbox, from /workspace:
+# внутри sandbox, из /workspace:
 hermes
 ```
 
-Ask Hermes to create `/workspace/HERMES-RESULT.md` with a short summary. Exit,
-then verify on the host:
+Попросите Hermes создать `/workspace/HERMES-RESULT.md` с кратким итогом.
+Выйдите и проверьте на хосте:
 
 ```sh
 test -f HERMES-RESULT.md && cat HERMES-RESULT.md
 ```
 
-Expected: the file is visible in the host project. If it is not, check that the
-workspace path was passed to `create`/`run` and that the mount is not read-only.
+Ожидается: файл виден в host project. Если нет — проверьте, что путь workspace
+был передан в `create`/`run`, а mount не read-only.
 
-### 4.6 Negative network and filesystem controls
+### 4.6 Негативные контроли сети и файловой системы
 
 ```sh
 ./bin/rsbx --socket "$SOCKET" \
@@ -294,41 +297,41 @@ workspace path was passed to `create`/`run` and that the mount is not read-only.
 
 ./bin/rsbx --socket "$SOCKET" exec hermes-deny \
   curl -sS -m 5 https://hermes-agent.nousresearch.com
-# expected non-zero / no response
+# ожидается non-zero / нет ответа
 ```
 
-Read-only workspace check:
+Проверка read-only workspace:
 
 ```sh
 ./bin/rsbx --socket "$SOCKET" \
   create --name hermes-ro --deny-write . hermes .
 ./bin/rsbx --socket "$SOCKET" exec hermes-ro -- \
-  sh -c 'printf x > /workspace/forbidden'   # expected failure
+  sh -c 'printf x > /workspace/forbidden'   # ожидается ошибка
 ```
 
-### 4.7 Cleanup
+### 4.7 Очистка
 
 ```sh
 ./bin/rsbx --socket "$SOCKET" rm --force hermes-dev hermes-deny hermes-ro
 ```
 
-## 5. What this proves
+## 5. Что это доказывает
 
-Positive controls:
+Позитивные контроли:
 
-- bundle checksums and component versions;
-- daemon/CLI RPC and `diagnose`;
-- built-in Codex image launch, argv handling, workspace bind and cleanup;
-- custom Hermes image launch, guest-only provider setup and workspace write;
-- structured debug output without arguments, paths, names or secrets.
+- checksums bundle и версии компонентов;
+- daemon/CLI RPC и `diagnose`;
+- запуск встроенного образа Codex, обработка argv, workspace bind и cleanup;
+- запуск custom образа Hermes, guest-only настройка provider и запись в workspace;
+- structured debug output без аргументов, путей, имён и секретов.
 
-Negative controls:
+Негативные контроли:
 
-- `deny-all` blocks guest egress;
-- read-only workspace rejects writes;
-- command secret sources fail closed without a host approval provider.
+- `deny-all` блокирует egress из guest;
+- read-only workspace запрещает запись;
+- command secret sources fail closed без host approval provider.
 
-Not proven by this recipe: model quality, full Codex authentication parity,
-Hermes as a built-in agent, signed runtime manifests, native Linux/rootless
-behavior, or cross-VM isolation. Record the exact bundle archive SHA-256 and the
-daemon/CLI versions with any result.
+Этот сценарий не доказывает: качество модели, полный parity аутентификации
+Codex, Hermes как встроенный агент, подписанные runtime manifests, поведение
+native Linux/rootless или cross-VM изоляцию. Записывайте точный SHA-256 архива
+bundle и версии daemon/CLI вместе с результатом.
