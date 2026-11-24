@@ -1,112 +1,88 @@
 # Быстрый старт
 
-Это руководство устанавливает выпущенную альфу Sandboxes от Rheic и загружает настоящую microVM на macOS ARM64. Основной путь — microVM: daemon управляет containerd, nerdbox shim и libkrun, а `rsbx run shell .` создаёт или переиспользует sandbox, запускает его и подключает shell гостя. Режим state-only — явно обозначенный резервный вариант для host-систем без runtime-артефактов; VM он не запускает.
+Это руководство устанавливает опубликованную альфу Sandboxes от Rheic и запускает настоящую microVM на macOS ARM64. Основной путь — microVM: launcher поднимает закреплённый containerd, daemon управляет nerdbox shim и libkrun, а `rsbx run shell .` создаёт или переиспользует песочницу, запускает её и подключает гостевой шелл. State-only режим — помеченный fallback для хостов без runtime-ассетов; он не запускает VM.
 
-Опубликованная альфа — это CLI `rsbx` v0.0.63, daemon `sandboxesd` v0.0.72 и локальный API-контракт 0.0.28. Бинарники публикуются как релизные артефакты с `SHA256SUMS` и SLSA-attestations. Live acceptance на macOS ARM64 покрыла create, start, exec, stop, start, delete, изоляцию между VM, opt-in матрицы IPv6 и QUIC и режим клона. Она не квалифицирует Windows, native Linux и rootless host-системы, а также облачные команды. Windows WHP не реализован, облачные команды вне области, независимый внешний security review не проводился.
+Опубликованная альфа — это CLI `rsbx` v0.0.74, daemon `sandboxesd` v0.0.98 и локальный API-контракт 0.0.38, собранные в один проверенный alpha bundle с закрепленными runtime-ассетами и дайджестами. Бинарники поставляются с `SHA256SUMS`; launcher бандла проверяет каждый runtime-артефакт по SHA-256 перед каждым запуском VM и отказывается запускать непроверенные байты. Live acceptance на macOS ARM64 покрывает полный жизненный цикл VM, workspace, `cp`, публикацию портов, сохранение/загрузку шаблонов живым roundtrip-прогоном, хостовое хранилище секретов с custom-секретами и flow согласований, регистрацию MCP с challenge согласования, валидацию kit с daemon-политикой, skills, панели событий TUI и opt-in матрицы IPv6 и QUIC. Она не квалифицирует Windows, native Linux и rootless host-системы, а также облачные команды. Windows WHP не реализован, облачные команды вне области, независимый внешний security review не проводился.
 
-## 1. Установите альфа-бинарники
+## 1. Скачайте и проверьте alpha bundle
 
-Установщик скачивает CLI, проверяет контрольную сумму, подтверждает SLSA-аттестацию происхождения и ставит бинарник в `~/.local/bin`:
-
-```sh
-curl -fsSL https://raw.githubusercontent.com/rheic/sandboxes-cli/main/scripts/install.sh | sh
-rsbx version    # rsbx version v0.0.63 для текущей альфы
-```
-
-Скачайте `sandboxesd` v0.0.72 для своей платформы из [релизов daemon](https://github.com/rheic/sandboxes-daemon/releases) и проверьте его по опубликованным контрольным суммам и аттестации:
+Бандл содержит CLI, daemon, закрепленный runtime (containerd с патчами, nerdbox shim, gvproxy, libkrun, ядро и гостевая rootfs), файл дайджестов и managed-лаунчер. Скачайте `rheic-sandboxes-alpha-darwin-arm64-r4.tar.gz` и его `.sha256` из [релизов проекта](https://github.com/rheic/sandboxes/releases), затем:
 
 ```sh
+shasum -a 256 -c rheic-sandboxes-alpha-darwin-arm64-r4.tar.gz.sha256
+tar -xzf rheic-sandboxes-alpha-darwin-arm64-r4.tar.gz
+cd rheic-sandboxes-alpha-darwin-arm64
 shasum -a 256 -c SHA256SUMS
-gh attestation verify sandboxesd-darwin-arm64 --repo rheic/sandboxes-daemon
 ```
 
-Поддерживаемый путь установки — релизные артефакты. Сборка из исходников описана в разделе [системные требования](requirements.md) и нужна только для разработки.
+Хосту нужен Homebrew `e2fsprogs` (`brew install e2fsprogs`) для `mkfs.ext4`; лаунчер находит его сам и быстро падает с этой подсказкой, если он отсутствует.
 
-## 2. Положите daemon рядом с `rsbx`
-
-Установщик кладёт `rsbx` в `~/.local/bin`. Положите daemon в тот же каталог, чтобы одна запись `PATH` находила оба бинарника:
+## 2. Установите CLI и запустите managed daemon
 
 ```sh
-install -m 0755 sandboxesd-darwin-arm64 "$HOME/.local/bin/sandboxesd"
-command -v rsbx sandboxesd
+mkdir -p ~/.local/bin
+install -m 0755 bin/rsbx ~/.local/bin/rsbx
+bin/rheicd-launch.sh &
+~/.local/bin/rsbx daemon status   # running, с версиями и API-контрактом
 ```
 
-Daemon и CLI должны быть из совместимых tagged-релизов. Опубликованная пара — CLI v0.0.63 с daemon v0.0.72 и API-контрактом 0.0.28. Не направляйте daemon на сокет или каталог состояния другой установки.
+Лаунчер сам запускает containerd, указывает daemon на bundled runtime и включает проверку артефактов по дайджестам перед каждым запуском VM (`--artifact-digests` плюс закрепленный набор `--runtime-artifact`). Никогда не смешивайте бинарники из разных релизов: опубликованный набор — CLI v0.0.74, daemon v0.0.98, API-контракт 0.0.38. Не направляйте daemon на сокет или каталог состояния другой установки.
 
-## 3. Настройте runtime-артефакты
+Для разработки против уже существующего локального runtime можно запустить `bin/sandboxesd` с явными флагами (`--ctr`, `--gvproxy`, `--proxy-helper`); state-only режим описан ниже. Escape hatch `--allow-unmanaged-runtime` существует, но не является поддерживаемым путем альфы: используйте лаунчер, чтобы дайджесты оставались включеными.
 
-Для VM-backend нужны закреплённые внешние компоненты из `modules/sandboxes-runtime/build/manifest.yaml`:
-
-- containerd и `ctr`;
-- libkrun и patched nerdbox shim, который должен находиться в `PATH` раньше стандартного shim;
-- совместимые guest kernel и корневую файловую систему EROFS;
-- `mkfs.erofs` и `mkfs.ext4`;
-- policy-enabled сборку `gvproxy`, если гостям нужен сетевой доступ.
-
-Соберите точные закреплённые артефакты по инструкции сборки runtime. Не подменяйте их произвольными системными QEMU, shim или gateway-бинарниками и не загружайте незакреплённые зависимости.
-
-## 4. Запустите daemon с VM-backend
-
-Укажите daemon пути к собранным runtime-артефактам. Значения ниже — заглушки для путей, которые создаст ваша сборка; реальные берите из закреплённого манифеста:
+## 3. Запустите microVM
 
 ```sh
-sandboxesd \
-  --state "$HOME/.sandboxes" \
-  --socket "$HOME/.sandboxes/sandboxesd.sock" \
-  --containerd "<containerd.sock из сборки runtime>" \
-  --runtime io.containerd.nerdbox.v1 \
-  --snapshotter erofs \
-  --image "<закреплённая ссылка на guest image>" \
-  --fifo-dir "<каталог FIFO runtime>" \
-  --gvproxy "<policy-enabled бинарник gvproxy>"
-```
-
-Пустой `--containerd` оставляет daemon в режиме state-only, и VM не запускается. Сеть остаётся выключенной, пока `--gvproxy` не указывает на совместимый policy gateway. Оставьте daemon работать; следующие шаги выполняются во втором терминале.
-
-`rsbx daemon start --detach` может запустить daemon с настройками по умолчанию, а `rsbx daemon status` показывает daemon, который удаётся идентифицировать. Daemon, запущенный с явными runtime-флагами VM, как выше, сохраняет собственный жизненный цикл процесса; используйте `rsbx daemon status`, `rsbx daemon log-level` и `rsbx daemon stop` для проверки и управления. Stop сигналит только тому daemon, чью идентичность удалось доказать. Если daemon запущен вне CLI и идентичность доказать нельзя, stop отказывается и объясняет, как остановить его вручную; на платформах без определения socket peer команда решает по control record. См. [справочник CLI](cli.md#daemon-lifecycle).
-
-## 5. Запустите microVM
-
-Загрузите shell гостя в текущем каталоге:
-
-```sh
-cd /путь/к/проекту
+cd /path/to/project
 rsbx run shell .
 ```
 
-`run` создаёт или переиспользует sandbox, запускает его и подключает shell гостя. Текущий каталог — workspace по умолчанию, поэтому монтируется только выбранный проект. `--detach` завершает команду после старта, а аргументы агента передаются после `--`.
-
-Посмотрите, что известно daemon:
+`run` создаёт или переиспользует песочницу, запускает её и подключает гостевой шелл. Текущий каталог — workspace по умолчанию; в госте он монтируется по тому же абсолютному пути. `--detach` возвращает управление после старта, аргументы агента идут после `--`.
 
 ```sh
 rsbx ls
 rsbx ls --json
 ```
 
-Обе команды используют сокет по умолчанию `$HOME/.sandboxes/sandboxesd.sock`. Если daemon запущен с другим путём, передайте `--socket PATH` или задайте `SANDBOXES_SOCKET`. Остальной lifecycle — это `rsbx stop`, `rsbx start` и `rsbx rm`.
+Обе команды используют сокет по умолчанию `$HOME/.sandboxes/sandboxesd.sock` (лаунчер учитывает `RHEIC_STATE_DIR`). Если daemon запущен в другом месте, передайте `--socket PATH` или задайте `SANDBOXES_SOCKET`. Остальное — `rsbx stop`, `rsbx rm`, `rsbx prune`; остановленная песочница стартует автоматически при `exec`.
 
-## Резервный режим state-only (без VM)
-
-Режим state-only — резервный вариант для машины, где runtime-артефакты ещё не подготовлены, или для проверки локальной control plane без гостя. VM он не запускает:
+## 4. Попробуйте основные поверхности
 
 ```sh
-sandboxesd \
-  --state "$HOME/.sandboxes" \
-  --socket "$HOME/.sandboxes/sandboxesd.sock"
-
-rsbx ls
-rsbx diagnose
+rsbx ports NAME                          # опубликованные порты
+rsbx cp ./file.txt NAME:/tmp/file.txt    # файлы в обе стороны
+rsbx template save NAME mytpl && rsbx template ls
+rsbx secret ls && rsbx secret set-custom --host api.example.com --env API_KEY
+rsbx policy check network api.openai.com --method GET   # проверка одного запроса по сохранённым правилам
+rsbx kit validate ./my-kit --offline
+rsbx mcp add docs --url https://mcp.example.com/mcp   # challenge согласования регистрации
+rsbx policy approval ls                  # ожидающие consent-запросы
+rsbx tui                                 # панель с живыми событиями
 ```
 
-Эти команды проверяют, что CLI видит локальный daemon и состояние control plane. Они не загружают гостя, не подтверждают изоляцию VM и не проверяют сессию агента. VM-backed lifecycle и exec-проверки прошли на macOS ARM64, но авторизация агентов и полные интерактивные сценарии каждого агента пока не проверены.
+Больше сквозных сценариев с точным ожидаемым выводом — в [пользовательских кейсах](user-cases.md).
 
-## Что помнить об ограничениях
+## State-only fallback (без VM)
 
-- Проверенный нативный VM-путь рассчитан только на macOS с Apple silicon.
-- Windows WHP не реализован. Облачные команды (`move`, `ttl`, `volume`) вне области локальной альфы. Вложенные Docker workloads внутри гостя остаются заблокированными.
+State-only режим — fallback для машины без runtime-ассетов или для осмотра локальной контрольной плоскости без гостя. Он не запускает VM:
+
+```sh
+sandboxesd --state "$HOME/.sandboxes-rheic-check" --socket "$HOME/.sandboxes-rheic-check/sandboxesd.sock"
+
+rsbx --socket "$HOME/.sandboxes-rheic-check/sandboxesd.sock" ls
+rsbx --socket "$HOME/.sandboxes-rheic-check/sandboxesd.sock" diagnose
+```
+
+Эти команды подтверждают, что CLI видит локальный daemon и состояние контрольной плоскости. Они не запускают гостя, не доказывают изоляцию VM и не валидируют сессию агента.
+
+## Помните про ограничения
+
+- Валидированный native VM путь — только macOS на Apple silicon.
+- Windows WHP не реализован. Облачные команды (`move`, `ttl`, `volume`) вне области локальной альфы. Вложенные Docker-нагрузки в госте остаются заблокированными.
+- Регистрация MCP-серверов требует host-согласия; доверенный OS-backed approval и интерактивный OAuth для удалённых MCP-серверов ещё не выпущены, поэтому approve-пути fail-closed. Custom-секреты `--ref`/`--command` и L7 HTTPS interception ждут те же seams.
 - Независимый внешний security review не проводился; см. [модель безопасности](security.md).
-- Встроенные агенты Docker остаются preview: проверки запуска образов прошли, авторизация провайдера и полные сессии агентов — нет. См. [агенты](agents.md).
+- Встроенные Docker-агенты остаются preview: image launch probes прошли, но провайдерская аутентификация и полные сессии агентов — нет. См. [агенты](agents.md).
 
-## Следующие шаги
+## Что дальше
 
-Перед сборкой runtime прочитайте [системные требования](requirements.md). В [справочнике CLI](cli.md) описан интерфейс команд, отдельно доступны [workspace](workspaces.md), [сеть](networking.md) и [credentials](credentials.md). [Руководство Docker](docker.md) объясняет различие входа в аккаунт и Docker в guest. Перед подключением проекта или сохранением credentials изучите [модель безопасности](security.md).
+Прочитайте [требования](requirements.md) перед сборкой runtime-компонентов. Смотрите [пользовательские кейсы](user-cases.md) для проверенных сценариев, [справочник CLI](cli.md) для синтаксиса команд, [workspace](workspaces.md), [сеть](networking.md) и [credentials](credentials.md). [Руководство Docker](docker.md) объясняет, почему вход в аккаунт Docker и гостевой Docker — разные вещи. Прочитайте [модель безопасности](security.md), прежде чем подключать проект или хранить credentials.

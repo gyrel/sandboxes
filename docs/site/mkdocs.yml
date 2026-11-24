@@ -19,6 +19,7 @@ nav:
       - Credentials and sign-in: en/credentials.md
       - Kits: en/kits.md
   - Operate:
+      - User cases: en/user-cases.md
       - Docker: en/docker.md
       - Terminal dashboard: en/tui.md
       - Troubleshooting: en/troubleshooting.md
@@ -60,6 +61,7 @@ plugins:
                 - Credentials и вход: ru/credentials.md
                 - Kits: ru/kits.md
             - Использовать:
+                - Пользовательские кейсы: ru/user-cases.md
                 - Docker: ru/docker.md
                 - Терминальная панель: ru/tui.md
                 - Решение проблем: ru/troubleshooting.md

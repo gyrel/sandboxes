@@ -37,8 +37,8 @@ does not replace project rules. In a conflict, security, verifiable evidence,
 
 ### Finish a verifiable slice
 
-- Keep multi-step work in `docs/EXECUTION-PLAN.md` and `PLAN.md`; do not create a
-  second kanban or parallel status tracker.
+- Keep multi-step work in `PLAN.md` (the single consolidated plan); do not create
+  a second kanban or parallel status tracker.
 - Group related changes into a vertical slice: contract, implementation,
   validation, documentation, and evidence. Do not close an item just because
   the visible portion builds.
@@ -51,8 +51,10 @@ does not replace project rules. In a conflict, security, verifiable evidence,
 
 ## Work continuity
 
-`PLAN.md` and `docs/EXECUTION-PLAN.md` are the project's durable memory. Do not
-duplicate them in `.pm/STATUS.md`, local handoff files, or personal notes. After
+`PLAN.md` is the project's durable memory (the former `docs/EXECUTION-PLAN.md`
+and dated notes were consolidated into it on 2026-11-22; full texts remain in
+git history). Do not duplicate it in `.pm/STATUS.md`, local handoff files, or
+personal notes. After
 a substantial vertical slice, update the relevant plan with what changed, which
 checks actually ran, PR and CI references, current limitations, and the exact
 next step. Do not compress open risks or unfinished work into a vague “continue
