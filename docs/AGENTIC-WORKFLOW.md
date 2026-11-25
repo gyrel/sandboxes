@@ -111,8 +111,8 @@ path or identifier and hash in the plan.
 - Global Claude Code settings, commands, and skills belong to another agent
   environment and must not be installed or change user configuration as part of
   this adaptation.
-- Automatic fan-out into sessions or subagents is not adopted; use only
-  delegation explicitly permitted by the current environment.
+- Unstructured automatic fan-out is still not adopted; delegation happens only through the
+  IT department roles below, with the explicit team protocol (owner instruction 2026-11-25).
 - Stack-specific recommendations and third-party library preferences are not
   adopted as general rules. Rheic's architecture is governed by `AGENTS.md`,
   `PLAN.md`, and its ADRs.
@@ -124,3 +124,45 @@ project-management chapters, and PR/review/release procedures were inspected.
 The practices above are adaptations, not verbatim copies. Specialized Go skills
 were not imported; they need a separate comparison against a concrete Rheic task
 and architecture.
+
+## Model routing (owner decision, 2026-11-25)
+
+- **Architect/review sessions: `qwen3.8-max`** through the token-plan gateway. Headless
+  consultations run against the direct `compatible-mode/v1/chat/completions` endpoint:
+  the Anthropic-style route of this gateway rejects some model names
+  (`unrecognized_model`) while still returning an answer from the **default fallback
+  model**, so any `-p --model` usage must check stderr before trusting attribution.
+- **Executors: DeepSeek via the opencode harness on the separate DeepSeek account**
+  (`api.deepseek.com`): `deepseek/deepseek-v4-pro` for security/platform semantics,
+  the DeepSeek flash variant for mechanical slices with machine-checkable acceptance.
+  Launch form: `opencode run --auto -m <model>` inside an isolated /tmp clone; briefs
+  carry pre-made decisions, and executors never run git write operations (the sandbox
+  keeps `.git` read-only; fetch/reset/commit/push are architect-side).
+- The local qwen3.8-flash executor route is **retired** — DeepSeek covers both tiers.
+  `codex` CLI remains an optional fallback only when explicitly available.
+
+## IT department (team of subagents; owner instruction 2026-11-25)
+
+Roles defined in `.claude/agents/`: **rheic-executor-dispatch** (launches DeepSeek slices),
+**rheic-ci-watcher** (tracks PR/main CI, reports settle/fail/congestion),
+**rheic-evidence-clerk** (manifests, hashing, cleanup verification), **rheic-docs-sync**
+(site materialize PRs). The architect session (qwen3.8-max) is the team lead and the only
+role allowed to review line-by-line, commit, merge, and tag.
+
+Communication protocol:
+- Teammates run as background agents; all handoffs go through `SendMessage` by agent name
+  (dispatch → architect: slice status; ci-watcher → architect: PR verdicts; any role →
+  evidence-clerk: "hash these paths into <manifest>"; clerk replies with verified counts).
+- Machine state is never transferred only through chat text: every message references files
+  (briefs, EXECUTOR-REPORTs, logs, manifests) under `/tmp/rheic-*` or the plan repo; a claim
+  without a readable artifact is treated as unknown.
+- DeepSeek executors are external harness processes; they join the department through the
+  file protocol (brief in, report out) orchestrated by rheic-executor-dispatch.
+- Ownership: each dispatched slice names its owner (agent) in the brief; resources created by
+  a slice (worktrees, VMs, sandboxes) are cleaned by that role after sign-off; the architect
+  keeps final cleanup duty per AGENTS.md §1/§6.
+- Escalation: blockers (missing consent, CI outage >30 min, quota exhaustion, security
+  contract questions) go straight to the architect, who decides or asks the owner.
+- Credentials: the DeepSeek key is provided as `DEEPSEEK_API_KEY` in the owner environment;
+  the opencode harness stores its own auth. Never echo key values into logs, briefs, reports,
+  or chat; if harness auth is lost, re-provision from the env var without printing it.
