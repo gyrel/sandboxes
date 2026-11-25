@@ -23,6 +23,7 @@ nav:
       - Docker: en/docker.md
       - Terminal dashboard: en/tui.md
       - Troubleshooting: en/troubleshooting.md
+      - Alpha testing guide: en/alpha-testing.md
   - Reference:
       - CLI: en/cli.md
       - Settings: en/settings.md
@@ -65,6 +66,7 @@ plugins:
                 - Docker: ru/docker.md
                 - Терминальная панель: ru/tui.md
                 - Решение проблем: ru/troubleshooting.md
+                - Гайд альфа-тестировщика: ru/alpha-testing.md
             - Справочник:
                 - CLI: ru/cli.md
                 - Настройки: ru/settings.md
