@@ -19,13 +19,13 @@
 | observability primitives | `slogx/events` (33 конструктора, docs/events.md), `slogx/redact` (13 правил + BundleGuard), `core/ids` (ULID op/req) | — | едины для всех ОС |
 | launcher/managed verify | `bin/rheicd-launch.sh` (bundle, src в runtime v0.0.65: `scripts/alpha/*` + build/{manifest,digests}); daemon `runtimeVerification` (v0.0.92+), `--allow-unmanaged-runtime` явный escape | — | Windows launcher.ps1 S3.10; linux launcher + systemd S2.8/L1c |
 | CLI diagnose | `sandboxes-cli/internal/command/diagnose*.go` (host report + verify; bundle builder в работе Y2d) | — | платформы уже зондируются diagnose_platform_*.go |
-| guest агент | `sandboxes-guest/{cmd,guest}` — vsock-руки (exec/cp/attest) | внутри VM | общий для всех ОС; op-id propagation S1.7 |
+| guest helper | `sandboxes-guest/{cmd,guest}`: executable поддерживает version и link-skills; `guest.Info` не является wire-протоколом | внутри VM | host–guest transport и handshake в этом модуле не найдены; место для op-id propagation S1.7 требует отдельного исследования shim/vsock |
 | whpx runner | `runtime/whpx/{runner,command}_windows.go` (~25 funcs, скелет без E2E) | WHP on | центральный блок P0.3 |
 
 ## Чего нет в репо (закрыто L1b или остаёт открытым)
 - alpha-assembler скрипты: были только в scratch → materialized в runtime v0.0.65 (`scripts/alpha/`).
 - `RUNTIME-ARTIFACTS.json` генерация для published r4: инструментарий теперь in-repo; старые архивы не пере-верифицируются этим инструментом (forward-only).
-- systemd unit / linux launcher (S2.8/L1c), Windows launcher (S3.10), evidence harness collect.sh/ps1 (S0.3) — открыты.
+- Linux launcher и unit подготовлены как шаблоны, но не проверены на native host; Windows launcher (S3.10) остаётся открытым. `scripts/evidence/collect.sh` и `collect.ps1` существуют, однако S0.3 не закрыт: требуемые manifest и межплатформенная проверка ещё не подтверждены.
 
 ## IMAGE-PIPELINE (текущий macOS, по шагам)
 1. pull OCI layers (containerd, registry auth через host vault-референсы) — daemon, без elevated.
