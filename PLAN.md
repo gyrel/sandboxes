@@ -1,4 +1,6 @@
-# Rheic: единый план продукта
+# Gyrel: единый план продукта
+
+> **Бренд: 2026-11-25 выполнен переименование Rheic → Gyrel** (github.com/gyrel/*, события `gyrel.*`, env `GYREL_STATE_DIR`, маркеры `.gyrel-token`, kit apiVersion `gyrel.dev/v1alpha1`; полная карта — docs/RENAME-MAP.md). Исторические записи ниже (артефакты/теги/хеши/scratch-пути `/tmp/rheic-*`, релизы alpha-2026-11-25, старые имена бинарей в evidence-строках) намеренно сохраняют прежнее написание: это неизменяемые свидетельства, а не живые контракты. Живые команды/имена в пользовательских разделах и на сайте обновляются синхронно с gyrel-тегами.
 
 Консолидация 2026-11-22. Этот документ заменяет прежний append-only `PLAN.md` (разделы 1–23 с датированными execution-записями) и разрозненные заметки в `docs/` (EXECUTION-PLAN, HANDOFF, PARITY, PARITY-BATCH, REVIEW, SECURITY-REVIEW, LOCAL-VERIFICATION, P-37, SBX-BEHAVIOR-COMPARISON, DISTRIBUTION, REPRODUCIBLE-BUILDS). Полные тексты прежних записей сохраняются в git-истории план-репозитория; здесь — актуальное состояние, один roadmap, реестр решений, примеры реализации и указатели evidence.
 

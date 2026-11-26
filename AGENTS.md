@@ -1,4 +1,6 @@
-# AGENTS.md — правила проекта Rheic
+# AGENTS.md — правила проекта Gyrel
+
+> Бренд Gyrel с 2026-11-25 (бывш. Rheic; docs/RENAME-MAP.md). Исторические упоминания Rheic в PLAN/RE/evidence-строках не переписываются. Публичные репо: github.com/gyrel/*.
 
 Это обязательные правила для людей и coding-агентов. Перед изменением кода прочитать [PLAN.md](PLAN.md) и [docs/REVERSE-ENGINEERING.md](docs/REVERSE-ENGINEERING.md). При конфликте: безопасность и evidence важнее скорости; PLAN важнее локальных предпочтений.
 
@@ -17,7 +19,7 @@
 - **Один модуль = один отдельный git-репозиторий.** В продукте нет `replace`; локальные checkout-ы лежат в `modules/<repo>`, а `modules/go.work` связывает их для разработки. Каталог `modules/` исключён через `.git/info/exclude` и не коммитится в план-репозиторий.
 - Каждый модуль имеет собственный `go.mod`, `go.sum`, semver-теги и CI. Зависимости только на tagged versions; `@latest` запрещён в воспроизводимой сборке.
 - До версии `1.0.0` продукт считается alpha: legacy-пути, CLI/API/config/storage contracts и обратную совместимость можно менять или удалять, когда это упрощает безопасную реализацию. Эта оговорка отменяет требование major tag для breaking API до 1.0, но не отменяет обновление зависимых модулей, миграционных заметок и contract tests. Не терять сохранённые пользовательские данные молча; миграции остаются явными и только вперёд.
-- `github.com/rheic/sandboxes-api` — единственный публичный контракт API/protobuf/OpenAPI. Доменные модули не импортируют `internal` друг друга.
+- `github.com/gyrel/sandboxes-api` — единственный публичный контракт API/protobuf/OpenAPI. Доменные модули не импортируют `internal` друг друга.
 - Направление зависимостей: `cli/tui → sandboxes-go-sdk → sandboxes-api`; `daemon → api/core/runtime/gateway`; `api` не зависит от core/daemon/runtime; `guest` не зависит от host keychain/cloud. Циклы запрещены.
 - `modules/go.work` использовать только для локальной разработки; CI собирает модули по тегам без workspace-подмен. Каждый `modules/<repo>` остаётся отдельным git-репозиторием со своим remote.
 - После `1.0.0` ломающее изменение публичного API = major tag + migration note + contract test. До `1.0.0` применяется alpha-правило выше; generated protobuf/OpenAPI всё равно коммитится с source hash/version.
@@ -38,7 +40,7 @@
 
 - Canonical user-facing binary — `rsbx` (Rheic SandBoxes). Репозиторий/модуль остаётся `sandboxes-cli`; binary `sandboxes` не выпускается.
 - `sbx` — сокращение Docker Sandboxes. Мы **не занимаем** это имя: `sbx` допускается только как opt-in compatibility alias, если `command -v sbx` пуст и пользователь явно согласился.
-- Не перезаписывать существующий Docker `sbx`, не менять PATH и не править shell rc без согласия. Для Docker-интеграции использовать отдельный plugin `docker rheic`, не `docker sbx`.
+- Не перезаписывать существующий Docker `sbx`, не менять PATH и не править shell rc без согласия. Для Docker-интеграции использовать отдельный plugin `docker gyrel`, не `docker sbx`.
 - Грамматика CLI: `rsbx <verb>`. Основная команда — `rsbx run [agent] [path]`; остальные — `rsbx ls`, `rsbx get`, `rsbx start`, `rsbx stop`, `rsbx rm`, `rsbx exec`.
 - `rsbx run` = create + start + attach; `--detach` завершает после start; workspace по умолчанию — текущий каталог; `--name`, `--template`, `--kit` и аргументы агента после `--`.
 - В документации и примерах использовать `rsbx`; `sbx` показывать только в разделе compatibility alias.
