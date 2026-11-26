@@ -80,8 +80,8 @@ plugins:
 theme:
   name: material
   custom_dir: overrides
-  logo: assets/rheic-shark.png
-  favicon: assets/rheic-mark.svg
+  logo: assets/gyrel-shark.png
+  favicon: assets/gyrel-mark.svg
   language: en
   font: false
   palette:
@@ -100,25 +100,18 @@ theme:
         icon: material/weather-night
         name: Switch to light mode
   features:
-    - navigation.tabs
-    - navigation.tabs.sticky
     - navigation.sections
-    - navigation.expand
-    - navigation.indexes
-    - navigation.path
     - navigation.top
     - navigation.footer
-    - navigation.tracking
-    - toc.follow
     - search.suggest
     - search.highlight
-    - search.share
     - content.code.copy
-    - content.code.annotate
-    - content.tabs.link
 
 extra_css:
-  - stylesheets/rheic.css
+  - stylesheets/gyrel.css?v=9
+
+extra_javascript:
+  - assets/search.js
 
 markdown_extensions:
   - admonition
