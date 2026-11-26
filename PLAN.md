@@ -79,7 +79,7 @@ Release train 2026-11-22 (две сессии): каждый тег — обяз
 
 ### 2.4 История именований (справка)
 
-Исходные имена — `klorq`/`RHEIC` и binary `ksbx`. 2026-11-02 — переименование org в `QUOINER`, binary в `qsbx`, lowercase namespace `github.com/quoiner/*` (old published tags остались с RHEIC-путями → tag-ordering deadlock). 2026-11-03 — возврат к **Rheic/`rsbx`** (`github.com/rheic/*`), теги того дня опубликованы под rheic; заявленные compatibility-чтения старых config/keychain идентификаторов оказались docs-only и удалены 2026-11-17 (Go-миграции не существует). 2026-11-15 — публичный сайт «Sandboxes by Rheic». 2026-11-18 — logger-модуль назван владельцем `slogx` (адаптация MIT-архива `rheic/quarshell`). Финальное состояние: org `rheic`, binary `rsbx`, namespace `github.com/rheic/*`; QUOINER/qsbx полностью отменены. Все девять модулей public, Apache-2.0, branch rulesets (PR required, status check `go`, no force-push/deletion; admin bypass в режиме `pull_request` — status checks обязательны и для админа). Исторические evidence-пути сохраняют старые написания (`klorq-`/`ksbx-`/`quoiner-`) — это не текущие контракты.
+Исходные имена — `klorq`/`RHEIC` и binary `ksbx`. 2026-11-02 — переименование org в `QUOINER`, binary в `qsbx`, lowercase namespace `github.com/quoiner/*` (old published tags остались с RHEIC-путями → tag-ordering deadlock). 2026-11-03 — возврат к **Rheic/`rsbx`** (`github.com/rheic/*`), теги того дня опубликованы под rheic; заявленные compatibility-чтения старых config/keychain идентификаторов оказались docs-only и удалены 2026-11-17 (Go-миграции не существует). 2026-11-15 — публичный сайт «Sandboxes by Rheic». 2026-11-18 — logger-модуль назван владельцем `slogx` (адаптация MIT-архива `rheic/quarshell`). Промежуточное финальное состояние (2026-11-18): org `rheic`, binary `rsbx`, namespace `github.com/rheic/*`; QUOINER/qsbx полностью отменены. **2026-11-26, после волн переименования W1–W6 (§5.4-1a): финальное состояние — org `gyrel`, binary `rsbx`, namespace `github.com/gyrel/*`.** Все девять модулей public, Apache-2.0, branch rulesets (PR required, status check `go`, no force-push/deletion; admin bypass в режиме `pull_request` — status checks обязательны и для админа). Исторические evidence-пути сохраняют старые написания (`klorq-`/`ksbx-`/`quoiner-`) — это не текущие контракты.
 
 ## 3. Архитектура
 
@@ -137,15 +137,15 @@ Host trust boundary: VM, host gateway/proxy, keychain, MCP stdio, lifecycle hook
 
 | Репозиторий | Ответственность | Зависит от |
 |---|---|---|
-| `github.com/rheic/sandboxes-api` | protobuf (`proto/local/v1`, `proto/guest/v1`), OpenAPI cloud, generated Go, version/capability, typed errors. Только контракт. | protobuf/runtime |
-| `github.com/rheic/sandboxes-go-sdk` | официальный Go SDK: generated raw + curated layer, retries, idempotency, wait/watch, stream reconnect (WatchResilient), pagination, typed errors; fake client для тестов — требование AGENTS, сейчас закрыто test-internal fake gRPC servers (публичный fake отсутствует) | api |
-| `github.com/rheic/sandboxes-core` | домен: lifecycle, state machine, operation journal ports, workspace rules, policy model, порты. Без SQLite/containerd/HTTP/os/exec | api |
-| `github.com/rheic/sandboxes-runtime` | containerd/nerdbox VM lifecycle, workspace mounts, OCI images, pull/pullTracker, templates capture/diff/import/export, kits. Реализует порты core | api, core |
-| `github.com/rheic/sandboxes-gateway` | policy enforcement (L4 + HTTP L7 matcher), DNS, TCP/UDP, audit, revoke; отдельный процесс; per-sandbox gvproxy manager | api, core |
-| `github.com/rheic/sandboxes-daemon` | composition root: локальный gRPC, SQLite/migrations, journal, reconciler, супервизор, credential broker, MCP, templates store, org policy sync | api, core, runtime, gateway |
-| `github.com/rheic/sandboxes-cli` | binary `rsbx`: CLI + TUI (tcell/v3), completion, JSON/YAML, diagnostics. Только через Go SDK | go-sdk |
-| `github.com/rheic/sandboxes-guest` | guest-side helper: `link-skills` (read-only skills store), guest Info; init/exec/PTY/files обеспечиваются runtime/guest assets (целевая ответственность — guest init/agent) | api (guest subset) |
-| `github.com/rheic/slogx` | structured logging helper | — |
+| `github.com/gyrel/sandboxes-api` | protobuf (`proto/local/v1`, `proto/guest/v1`), OpenAPI cloud, generated Go, version/capability, typed errors. Только контракт. | protobuf/runtime |
+| `github.com/gyrel/sandboxes-go-sdk` | официальный Go SDK: generated raw + curated layer, retries, idempotency, wait/watch, stream reconnect (WatchResilient), pagination, typed errors; fake client для тестов — требование AGENTS, сейчас закрыто test-internal fake gRPC servers (публичный fake отсутствует) | api |
+| `github.com/gyrel/sandboxes-core` | домен: lifecycle, state machine, operation journal ports, workspace rules, policy model, порты. Без SQLite/containerd/HTTP/os/exec | api |
+| `github.com/gyrel/sandboxes-runtime` | containerd/nerdbox VM lifecycle, workspace mounts, OCI images, pull/pullTracker, templates capture/diff/import/export, kits. Реализует порты core | api, core |
+| `github.com/gyrel/sandboxes-gateway` | policy enforcement (L4 + HTTP L7 matcher), DNS, TCP/UDP, audit, revoke; отдельный процесс; per-sandbox gvproxy manager | api, core |
+| `github.com/gyrel/sandboxes-daemon` | composition root: локальный gRPC, SQLite/migrations, journal, reconciler, супервизор, credential broker, MCP, templates store, org policy sync | api, core, runtime, gateway |
+| `github.com/gyrel/sandboxes-cli` | binary `rsbx`: CLI + TUI (tcell/v3), completion, JSON/YAML, diagnostics. Только через Go SDK | go-sdk |
+| `github.com/gyrel/sandboxes-guest` | guest-side helper: `link-skills` (read-only skills store), guest Info; init/exec/PTY/files обеспечиваются runtime/guest assets (целевая ответственность — guest init/agent) | api (guest subset) |
+| `github.com/gyrel/slogx` | structured logging helper | — |
 
 Правила зависимостей (AGENTS §2): `cli/tui → go-sdk → api`; `daemon → api/core/runtime/gateway`; `api` не зависит от core/daemon/runtime; `guest` не зависит от host keychain/cloud; циклы запрещены; доменные модули не импортируют `internal` друг друга. В продукте нет `replace`; зависимости только на tagged versions, `@latest` запрещён в воспроизводимой сборке.
 
@@ -666,7 +666,7 @@ package main
 import (
 	"os"
 
-	"github.com/rheic/sandboxes-cli/internal/command"
+	"github.com/gyrel/sandboxes-cli/internal/command"
 )
 
 func main() {
