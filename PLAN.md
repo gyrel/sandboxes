@@ -289,6 +289,13 @@ gh attestation verify rsbx-darwin-arm64 --repo rheic/sandboxes-cli
 11. **P1.14 хвосты:** detach-gesture, terminal-title шаблон, `reset --preserve-secrets`, `diagnose --upload`, формат ID.
 12. Параллельно: P0.4 ownership-boundary решение владельца; P0.5 native bundle rebuild + signed digest enforcement default; P0.6 platform/fault matrix с выделенным runner; P0.3 Codex transport/revocation live; P1.9 per-agent probes по одному агенту на срез.
 
+
+**ПАУЗА 2026-11-27 (по указанию владельца; возобновление отсюда):**
+- **daemon#192 (redaction-harness X-3) смержена** зелёным CI после 4 итераций Windows-флага (e762ae5→ad1e0b2→4ccd9e5→4a374f5; корень — 8.3 short path `RUNNER~1`, `~` не входил в token-класс; фикс-архитектора + фикстуры, регрессия запинена в обоих spelled variant'ах). Тега для test-only среза не резали (общий bump-поезд).
+- **r7 НЕ опубликован.** Артефакт готов и верифицирован: `/tmp/gyrel-bundle-r7/gyrel-sandboxes-alpha-darwin-arm64-r7.tar.gz` sha256 `396905c8b3098dc37a106d5ceffbe8531ed0b5b307feac464133e044e3401113` (dual-build identical; rsbx v0.0.82 + sandboxesd v0.0.105 + launcher v0.1.3 с pre-verify; gvproxy/asset'ы byte-identical r6). Пройденные live-гейты: bootstrap+managed_verify, **tamper rc=1 ДО boot с нулём сайд-эффектов**, diagnose --bundle rc=0, prune dry-run корректен.
+- **Живой тест-стенд оставлен намеренно** (дорогой pull): state `/tmp/rheic-r7-state`, daemon r7 (socket `sandboxesd.sock`, containerd pid в `containerd.pid`), sandbox `gyrel-r7-live-4d8c` в creating (containerd-root ~421MB, Docker Hub троттлинг ~30КБ/с). Возобновление: дождаться running → exec/cp/rm-регрессия классификатора → stop → prune --filter status=stopped (live-контракт) → cleanup → `gh release create alpha-2026-11-26-r7` (notes по образцу r6 + changelog-секции cli/daemon уже на месте) → site версия-синхронизация r7 → тег-хвост daemon (v0.0.106 bump за #192 по желанию).
+- Очередь после r7: V4 labels-цепочка (бриф готов), V5 docs-lint (бриф готов), B2–B5 (ports-lease, CP-warning по A3, PT-allowlist по PT-1), M2 Linux real-bundle в Lima.
+- Все исполнители-артефакты в /tmp/rheic-tail-evidence-20261126/ и /tmp/rheic-gyrel-20261127/ (манифесты sha на месте).
 ### 5.5 Исполнение P1.5 live-цепочки — 2026-11-22/23
 
 Первый полный live-прогон `template save` на owned-VM (`rheic-tpl-live-f3a9`, shell agent, workspace `/tmp/rheic-tpl-ws-f3a9`, daemon v0.0.80→v0.0.81) вскрыл два дефекта, которых не видел fake-runtime suite — ровно класс багов, ради которого живые прогоны и требуются:
