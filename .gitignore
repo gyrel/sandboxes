@@ -1,0 +1,21 @@
+# Virtual environments
+.venv/
+venv/
+ENV/
+env/
+
+# IDE and OS
+.DS_Store
+.idea/
+.vscode/
+
+# Build artifacts & temp dirs
+/state/
+/ws/
+/tmp/
+gyrel-*/
+*.tar.gz
+*.tar.gz.sha256
+
+# Agent and tool local state
+.gemini/
