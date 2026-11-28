@@ -1,7 +1,7 @@
 # Native runtime bundles
 
 The native runtime is not published as a separate download. It is pinned inside the current
-alpha bundle. The release line is runtime v0.1.2, shipped in `gyrel-sandboxes-alpha-darwin-arm64-r8.tar.gz`.
+alpha bundle. The release line is runtime v0.1.2, shipped in `gyrel-sandboxes-alpha-darwin-arm64-r9.tar.gz`.
 The bundle contains containerd with patches, the nerdbox shim, gvproxy, libkrun, libkrunfw, a
 patched ARM64 kernel Image, and the EROFS guest rootfs. The bundle source is tagged in the
 [runtime repository](https://github.com/gyrel/sandboxes-runtime).
@@ -9,9 +9,9 @@ patched ARM64 kernel Image, and the EROFS guest rootfs. The bundle source is tag
 | Item | Value |
 |---|---|
 | Runtime line | v0.1.2 |
-| Distribution | Pinned inside the alpha r8 bundle |
-| Bundle artifact | `gyrel-sandboxes-alpha-darwin-arm64-r8.tar.gz` |
-| Bundle SHA-256 | `e66b4d5fc1dab8e3bb193800a3c013057f789c454f321c55b36d528b23df8644` |
+| Distribution | Pinned inside the alpha r9 bundle |
+| Bundle artifact | `gyrel-sandboxes-alpha-darwin-arm64-r9.tar.gz` |
+| Bundle SHA-256 | `17486f04035eb431733786b73e84e48fca48db06cd7799244cd5bacc68465510` |
 
 ## Verify the bundle
 
@@ -19,8 +19,8 @@ Download the bundle and its `.sha256` sidecar from the [project releases](https:
 Verify the archive checksum **before extraction**, then extract into an empty private directory:
 
 ```sh
-shasum -a 256 -c gyrel-sandboxes-alpha-darwin-arm64-r8.tar.gz.sha256
-tar -xzf gyrel-sandboxes-alpha-darwin-arm64-r8.tar.gz -C /path/to/empty-private-dir
+shasum -a 256 -c gyrel-sandboxes-alpha-darwin-arm64-r9.tar.gz.sha256
+tar -xzf gyrel-sandboxes-alpha-darwin-arm64-r9.tar.gz -C /path/to/empty-private-dir
 ```
 
 The managed launcher verifies every runtime artifact inside the bundle by SHA-256 before each
