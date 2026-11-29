@@ -13,18 +13,18 @@ CLI сохраняет авторизацию Docker account через лока
 Чтобы войти через браузер:
 
 ```sh
-rsbx login
+bourn login
 ```
 
 CLI покажет код подтверждения и URL. Завершите авторизацию в браузере. Для Docker Hub PAT передавайте токен через стандартный ввод, чтобы он не попал в аргументы процесса:
 
 ```sh
 read -s DOCKER_PAT
-printf '%s\n' "$DOCKER_PAT" | rsbx login --username YOUR_DOCKER_ID --password-stdin
+printf '%s\n' "$DOCKER_PAT" | bourn login --username YOUR_DOCKER_ID --password-stdin
 unset DOCKER_PAT
 ```
 
-`rsbx logout` запрашивает подтверждение и останавливает работающие локальные песочницы перед удалением авторизации Docker account. `rsbx logout --force` пропускает только подтверждение — работающие песочницы всё равно остановятся. Перед подтверждением прочитайте запрос.
+`bourn logout` запрашивает подтверждение и останавливает работающие локальные песочницы перед удалением авторизации Docker account. `bourn logout --force` пропускает только подтверждение — работающие песочницы всё равно остановятся. Перед подтверждением прочитайте запрос.
 
 ## Параметр `--docker`
 
@@ -32,7 +32,7 @@ CLI принимает `--docker` для create/run и включает этим
 
 ```sh
 # Experimental: guest Docker workload commands are currently blocked.
-rsbx run --docker shell .
+bourn run --docker shell .
 ```
 
 Поддерживаемый сценарий потребует отдельной cgroup-изоляции гостя, минимального набора capabilities, тестов изоляции, проверок хранилища и жизненного цикла, а также независимого security review. Runtime exec/PTY реализован, но он не включает вложенные контейнеры.

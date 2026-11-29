@@ -5,12 +5,12 @@ Kit — локальный YAML-файл или каталог Docker v2 с `spe
 ## Проверка и запуск
 
 ```sh
-rsbx kit inspect ./kit.yaml
-rsbx kit ls
-rsbx run --kit ./kit.yaml .
+bourn kit inspect ./kit.yaml
+bourn kit ls
+bourn run --kit ./kit.yaml .
 ```
 
-Доступные команды и поля зависят от версии CLI. Для установленной сборки ориентируйтесь на registry CLI и `rsbx --help`.
+Доступные команды и поля зависят от версии CLI. Для установленной сборки ориентируйтесь на registry CLI и `bourn --help`.
 
 ## Минимальный пример
 
@@ -36,7 +36,7 @@ Kits объявляют `apiVersion: gyrel.dev/v1alpha1`. Kit со старым 
 ## Текущие ограничения
 
 - Парсер принимает строгий subset Docker Kits v2 `spec.yaml` sandbox и вложенных OAuth-полей. Пока запускается только встроенное объявление `openai` с фиксированным маршрутом daemon на `api.openai.com`. Generic OAuth daemon отклоняет при создании, пока не реализованы TLS interception на хосте, маршрутизация сервисов, запись credential-файлов в guest и очистка по жизненному циклу.
-- Встроенный `rsbx run codex` сначала проверяет сохранённый API key, затем использует OpenAI OAuth на хосте. Приём схемы kit не означает parity runtime с Docker; удалённые kits, mixins и проверка подписей не реализованы.
+- Встроенный `bourn run codex` сначала проверяет сохранённый API key, затем использует OpenAI OAuth на хосте. Приём схемы kit не означает parity runtime с Docker; удалённые kits, mixins и проверка подписей не реализованы.
 - Kits — локальный YAML; распространение через OCI и проверка подписей не реализованы.
 - Непустой MCP allowlist отклоняется, а не игнорируется.
 - Kit не делает preview-агентов или заблокированные функции runtime готовыми к production.

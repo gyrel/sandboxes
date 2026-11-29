@@ -10,7 +10,7 @@ Gyrel also targets a microVM boundary, but it does not currently claim Docker pa
 
 ## Does the quick start launch a VM?
 
-Yes. The primary path installs the alpha binaries, starts the daemon with the VM backend, and runs `rsbx run shell .`, which boots a real microVM on macOS ARM64. State-only mode remains a labelled fallback for hosts without the runtime artifacts and does not boot a VM. See [system requirements](requirements.md) and [quick start](quickstart.md).
+Yes. The primary path installs the alpha binaries, starts the daemon with the VM backend, and runs `bourn run shell .`, which boots a real microVM on macOS ARM64. State-only mode remains a labelled fallback for hosts without the runtime artifacts and does not boot a VM. See [system requirements](requirements.md) and [quick start](quickstart.md).
 
 ## Can I run a coding agent inside a Gyrel sandbox?
 
@@ -18,11 +18,11 @@ The CLI and runtime include agent and exec paths, and limited VM-backed lifecycl
 
 ## Is outbound network access allowed by default?
 
-Yes. New sandboxes use the `allow-all` egress profile (TCP and UDP to `0.0.0.0/0`), matching Docker `sbx`. Explicit deny rules and organization deny rules still take precedence, and fail-closed controls are unchanged. Start a sandbox with `--policy-profile deny-all` when a task should not reach the network. HTTP policy conditions for method, path glob, and query exist in the gateway policy layer, but `rsbx` cannot author them yet and live gateway enforcement of those conditions remains unverified. See [network and ports](networking.md).
+Yes. New sandboxes use the `allow-all` egress profile (TCP and UDP to `0.0.0.0/0`), matching Docker `sbx`. Explicit deny rules and organization deny rules still take precedence, and fail-closed controls are unchanged. Start a sandbox with `--policy-profile deny-all` when a task should not reach the network. HTTP policy conditions for method, path glob, and query exist in the gateway policy layer, but `bourn` cannot author them yet and live gateway enforcement of those conditions remains unverified. See [network and ports](networking.md).
 
 ## Should I mount a repository or use clone mode?
 
-Mount it when the agent should edit your working tree directly. Use `rsbx run --clone` when the host repository must stay read-only: the source is mounted read-only, the agent commits in a private clone inside the guest, and you fetch those commits through the host remote `sandbox-<name>`. The remote URL carries a random per-sandbox token that is regenerated on every start. Clone mode requires exactly one real Git repository (a linked worktree with a `.git` file is rejected) and an image that provides `git` and `git daemon`; a non-empty destination is rejected. The endpoint exists only while the sandbox runs, and a user-edited remote is preserved rather than overwritten. See [workspaces and files](workspaces.md#clone-mode).
+Mount it when the agent should edit your working tree directly. Use `bourn run --clone` when the host repository must stay read-only: the source is mounted read-only, the agent commits in a private clone inside the guest, and you fetch those commits through the host remote `sandbox-<name>`. The remote URL carries a random per-sandbox token that is regenerated on every start. Clone mode requires exactly one real Git repository (a linked worktree with a `.git` file is rejected) and an image that provides `git` and `git daemon`; a non-empty destination is rejected. The endpoint exists only while the sandbox runs, and a user-edited remote is preserved rather than overwritten. See [workspaces and files](workspaces.md#clone-mode).
 
 ## Does a successful command prove isolation?
 

@@ -13,18 +13,18 @@ The CLI stores Docker account authorization through the local daemon. The alpha 
 For browser-based device authorization:
 
 ```sh
-rsbx login
+bourn login
 ```
 
 The CLI prints a verification code and URL. Complete the authorization in your browser. For a Docker Hub personal access token (PAT), pass the token through standard input so it is not included in command arguments:
 
 ```sh
 read -s DOCKER_PAT
-printf '%s\n' "$DOCKER_PAT" | rsbx login --username YOUR_DOCKER_ID --password-stdin
+printf '%s\n' "$DOCKER_PAT" | bourn login --username YOUR_DOCKER_ID --password-stdin
 unset DOCKER_PAT
 ```
 
-`rsbx logout` asks for confirmation and stops running local sandboxes before removing the Docker account authorization. `rsbx logout --force` skips only the confirmation; it still stops running sandboxes. Read the prompt before confirming because running work is stopped.
+`bourn logout` asks for confirmation and stops running local sandboxes before removing the Docker account authorization. `bourn logout --force` skips only the confirmation; it still stops running sandboxes. Read the prompt before confirming because running work is stopped.
 
 ## The `--docker` option
 
@@ -32,7 +32,7 @@ The CLI exposes `--docker` on create/run for an opt-in Docker workload profile. 
 
 ```sh
 # Experimental: guest Docker workload commands are currently blocked.
-rsbx run --docker shell .
+bourn run --docker shell .
 ```
 
 A supported workflow requires a guest-only cgroup design, a minimal capability set, isolation tests, persistence and lifecycle checks, and independent security review. Runtime exec/PTY support exists, but it does not make nested guest containers work.

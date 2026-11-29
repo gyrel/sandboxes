@@ -1,6 +1,6 @@
 # Сравнение с Docker `sbx`
 
-Страница сопоставляет Docker `sbx` v0.50.1 и Gyrel `rsbx` 0.0.81 по командам. Каждая строка
+Страница сопоставляет Docker `sbx` v0.50.1 и Gyrel `bourn` 0.0.81 по командам. Каждая строка
 описывает, что показывает записанный контроль, и страница перечисляет контроли, нужные для
 более сильного статуса.
 
@@ -9,7 +9,7 @@
 | Параметр | Значение |
 |---|---|
 | Базовый бинарник | Docker `sbx` v0.50.1, SHA-256 `a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e` |
-| Продуктовый бинарник | Gyrel `rsbx` CLI 0.0.81, SHA-256 `085ec502869ff6c86efacca84af8078a20bd1367f929af496ce007578a1b8669` |
+| Продуктовый бинарник | Gyrel `bourn` CLI 0.0.81, SHA-256 `085ec502869ff6c86efacca84af8078a20bd1367f929af496ce007578a1b8669` |
 | Release record | daemon 0.0.104, контракт API 0.0.38 |
 | Платформа | macOS ARM64 |
 | Дата записей | 2026-11-27 |
@@ -35,7 +35,7 @@
 
 ## Поверхность команд
 
-| Команда | Docker `sbx` v0.50.1 | Gyrel `rsbx` 0.0.81 | Статус |
+| Команда | Docker `sbx` v0.50.1 | Gyrel `bourn` 0.0.81 | Статус |
 |---|---|---|---|
 | `run` | Help верхнего уровня и `run` сверен. Cloud-флаги включают `--detach-keys` у `run`, `--ttl` и `--volume`. | Локальная грамматика. `--detach-keys` у `run` отсутствует; `--template` — алиас `--image`; `--kit` принимает одну строку. | `unverified` |
 | `create` | Полный набор флагов, включая cloud `--image-ref`, `--profile`, `--mount`, `--ttl` и `--volume`. | `--image` заменяет `--image-ref`; `--policy-profile` заменяет `--profile`; `--kit` одиночный; `--skills readwrite` не поддерживается; добавлены `--deny-write`, `--docker` и `--idempotency-key`. | `partial` |
@@ -55,14 +55,14 @@
 | `settings` | `get`, `ls`, `set` и `unset`. | Те же подкоманды; описаны `~/.config/rheic/settings.toml` и формат записи settings из sbx. | `partial` |
 | `tui` | Команда `tui`. | Команда `tui` присутствует в help верхнего уровня. | `unverified` |
 | `login` и `logout` | `login` и `logout` в разделе Other. | `login` и `logout` в разделе Management. | `unverified` |
-| формат help | Секции Cobra: Sandbox, Management, Experimental, Other. Неизвестная команда с `--help` печатает help ближайшего предка и выходит с кодом 0. | Добавлена секция Unsupported Docker Sandboxes Commands. `template` переходит в Experimental; `env`, `login` и `logout` переходят в Management; `agents` есть только в rsbx. Неизвестная команда с `--help` выходит с кодом 1. | `differs` |
+| формат help | Секции Cobra: Sandbox, Management, Experimental, Other. Неизвестная команда с `--help` печатает help ближайшего предка и выходит с кодом 0. | Добавлена секция Unsupported Docker Sandboxes Commands. `template` переходит в Experimental; `env`, `login` и `logout` переходят в Management; `agents` есть только в bourn. Неизвестная команда с `--help` выходит с кодом 1. | `differs` |
 | `policy ls` | `policy ls` выводит правила allow по умолчанию в таблице `POLICY / SOURCE / APPLIES TO / SUMMARY`. | `policy ls` присутствует; вывод базовых правил не записан. | `unverified` |
 
 !!! info "Имена команд — не evidence"
 
     Совпадающее имя команды или флага не доказывает совпадение поведения. Флаги, prompts,
     коды выхода, видимое состояние гостя и очистка требуют живых контролей по одинаковым
-    входным данным. `rsbx` — бинарник Gyrel; он не занимает имя Docker `sbx`. Границы
+    входным данным. `bourn` — бинарник Gyrel; он не занимает имя Docker `sbx`. Границы
     runtime приведены в [ограничениях](limits.md).
 
 ## Какие контроли ещё нужны
@@ -98,7 +98,7 @@
 | Область | Что расходится | Основание |
 |---|---|---|
 | `policy approval` | Команда сохранена, но скрыта; формы `inspect`, `ls` и `respond` совпадают с `sbx`. | Документированная поверхность approvals — `policy org`. |
-| формат help | Неизвестная команда с `--help` выходит с кодом 1 вместо help предка; `template` переходит в Experimental, `env`, `login` и `logout` — в Management; добавлена секция Unsupported; `agents` есть только в rsbx. | Строгая обработка неизвестных команд, записано как намеренное расхождение. |
+| формат help | Неизвестная команда с `--help` выходит с кодом 1 вместо help предка; `template` переходит в Experimental, `env`, `login` и `logout` — в Management; добавлена секция Unsupported; `agents` есть только в bourn. | Строгая обработка неизвестных команд, записано как намеренное расхождение. |
 | `--cloud` | `--cloud` отсутствует; `move`, `ttl` и `volume` возвращают `unsupported` с кодом 1. | Принятый non-goal альфы, см. [ограничения](limits.md). |
 | заголовок `mcp` | Записанный пробел в обработке literal header. | Non-goal текущей версии. |
 
@@ -124,7 +124,7 @@
 
 ### Ожидаемые контроли
 
-Записи для текущей пары `sbx`/`rsbx`, которых ещё нет, остаются `pending` в ledger и не
+Записи для текущей пары `sbx`/`bourn`, которых ещё нет, остаются `pending` в ledger и не
 цитируются как evidence. Исторические проверки состояния из предыдущих раундов не закрывают
 строки текущей пары. Сессии агентов и аутентифицированные контроли Codex вне этой пробы;
 см. [агенты](agents.md) и [ограничения](limits.md).

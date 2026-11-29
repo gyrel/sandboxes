@@ -6,8 +6,8 @@ Docker sandbox template and does not need a custom image for a first run.
 ## Check that it is available
 
 ```sh
-rsbx agents ls
-rsbx agents ls --format json
+bourn agents ls
+bourn agents ls --format json
 ```
 
 `opencode` must be listed as `preview`. If it is missing, the installed CLI is
@@ -20,17 +20,17 @@ OpenCode supports several providers. Store only the keys you intend to use;
 Gyrel adds proxy references for the matching providers automatically:
 
 ```sh
-rsbx secret set openai
-rsbx secret set anthropic
-rsbx secret set google
-rsbx secret set groq
-rsbx secret set mistral
-rsbx secret set openrouter
-rsbx secret set xai
+bourn secret set openai
+bourn secret set anthropic
+bourn secret set google
+bourn secret set groq
+bourn secret set mistral
+bourn secret set openrouter
+bourn secret set xai
 ```
 
 Each command prompts for the value, so the key is not written to shell history.
-`rsbx secret ls` shows the stored services without values. An explicit
+`bourn secret ls` shows the stored services without values. An explicit
 `--env OPENAI_API_KEY=...` (or another provider variable) overrides the proxy
 reference for that run.
 
@@ -38,14 +38,14 @@ reference for that run.
 
 ```sh
 # Current directory as the workspace, attach to the agent
-rsbx run opencode .
+bourn run opencode .
 
 # Named detached sandbox, then attach later
-rsbx run --detach --name oc opencode .
-rsbx run --name oc opencode .
+bourn run --detach --name oc opencode .
+bourn run --name oc opencode .
 
 # Pass an argument to the agent after --
-rsbx run opencode . -- --help
+bourn run opencode . -- --help
 ```
 
 The built-in entry automatically enables the Docker profile required by the
@@ -58,7 +58,7 @@ with `--skills=readonly` (see the CLI page for the platform limits).
 Confirm the binary version first:
 
 ```sh
-rsbx version
+bourn version
 ```
 
 For a CLI that predates the built-in entry, register a local custom agent in
@@ -76,15 +76,15 @@ agents:
 
 Use a digest-pinned image. A custom entry cannot shadow a built-in name; if
 `opencode` is already built in, the file is ignored for that name. Restart the
-CLI and check `rsbx agents ls`.
+CLI and check `bourn agents ls`.
 
 ## Troubleshooting
 
-- **Image pull fails:** sign in to the registry with `rsbx login`, or override
+- **Image pull fails:** sign in to the registry with `bourn login`, or override
   the image for a controlled local test with `--image`.
-- **Provider errors:** check `rsbx secret ls`, then pass the key explicitly with
+- **Provider errors:** check `bourn secret ls`, then pass the key explicitly with
   `--env` to isolate the proxy path. Do not paste keys into a shell history.
-- **Wrong agent command:** use `rsbx run --name NAME opencode .` and pass agent
+- **Wrong agent command:** use `bourn run --name NAME opencode .` and pass agent
   arguments after `--`.
 - **VM or Docker workload issues:** OpenCode does not change the documented
   runtime limits; nested Docker workloads and full Docker `sbx` parity remain
