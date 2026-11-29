@@ -2,7 +2,7 @@
 
 Gyrel is alpha software with published release artifacts. The validated native VM path currently targets macOS on Apple silicon. Build and configure the runtime artifacts before trying the VM workflow.
 
-The current release line is CLI `bourn` v0.0.86, daemon `sandboxesd` v0.0.109, and local API contract 0.0.38, with SDK 0.0.36 and runtime v0.1.2. The current alpha bundle is `alpha-2026-11-28-r9` (`gyrel-sandboxes-alpha-darwin-arm64-r9.tar.gz`). The earlier bundle, published under the previous brand, ships CLI v0.0.74, daemon v0.0.98, and API contract 0.0.38. Install released binaries from the project releases; build from source only for development.
+The current release line is CLI `bourn` v0.0.88, daemon `sandboxesd` v0.0.110, and local API contract 0.0.38, with SDK 0.0.37 and runtime v0.1.2. The current alpha bundle is `alpha-2026-11-29-r10` (`gyrel-sandboxes-alpha-darwin-arm64-r10.tar.gz`). The earlier bundle, published under the previous brand, ships CLI v0.0.74, daemon v0.0.98, and API contract 0.0.38. Install released binaries from the project releases; build from source only for development.
 
 ## Supported development host
 
