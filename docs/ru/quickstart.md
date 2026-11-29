@@ -1,8 +1,8 @@
 # Быстрый старт
 
-Это руководство устанавливает опубликованную альфу Sandboxes от Gyrel и запускает microVM на macOS ARM64. Основной путь — microVM. Launcher поднимает закреплённый containerd, а daemon управляет nerdbox shim и libkrun. Команда `rsbx run shell .` создаёт или переиспользует песочницу, запускает её и подключает гостевой шелл. State-only режим — помеченный fallback для хостов без runtime-ассетов; он не запускает VM.
+Это руководство устанавливает опубликованную альфу Sandboxes от Gyrel и запускает microVM на macOS ARM64. Основной путь — microVM. Launcher поднимает закреплённый containerd, а daemon управляет nerdbox shim и libkrun. Команда `bourn run shell .` создаёт или переиспользует песочницу, запускает её и подключает гостевой шелл. State-only режим — помеченный fallback для хостов без runtime-ассетов; он не запускает VM.
 
-Опубликованная альфа — это CLI `rsbx` v0.0.86, daemon `sandboxesd` v0.0.109 и локальный API-контракт 0.0.38, собранные в один проверенный alpha bundle с закрепленными runtime-ассетами и дайджестами. Бинарники поставляются с `SHA256SUMS`; launcher бандла проверяет каждый runtime-артефакт по SHA-256 перед каждым запуском VM и отказывается запускать непроверенные байты. Live acceptance на macOS ARM64 покрывает полный жизненный цикл VM, workspace, `cp`, публикацию портов, сохранение/загрузку шаблонов живым roundtrip-прогоном, хостовое хранилище секретов с custom-секретами и flow согласований, регистрацию MCP с challenge согласования, валидацию kit с daemon-политикой, skills, панели событий TUI, opt-in матрицы IPv6 и QUIC, аудит egress с корреляционными штампами (allow пишется до соединения, deny-by-rule исполняется) и fail-closed diagnose-бандл (отказ доказан planted PEM-ключом: архив не создан, в stderr только имена правил). Гостевой DNS через bundled gvproxy пока не резолвится (открытый срез); переключение deny при переполнении audit-стока доказано юнит-тестами, живая проверка запланирована на Linux. Она не квалифицирует Windows, native Linux и rootless host-системы, а также облачные команды. Windows WHP не реализован, облачные команды вне области, независимый внешний security review не проводился.
+Опубликованная альфа — это CLI `bourn` v0.0.87, daemon `sandboxesd` v0.0.109 и локальный API-контракт 0.0.38, собранные в один проверенный alpha bundle с закрепленными runtime-ассетами и дайджестами. Бинарники поставляются с `SHA256SUMS`; launcher бандла проверяет каждый runtime-артефакт по SHA-256 перед каждым запуском VM и отказывается запускать непроверенные байты. Live acceptance на macOS ARM64 покрывает полный жизненный цикл VM, workspace, `cp`, публикацию портов, сохранение/загрузку шаблонов живым roundtrip-прогоном, хостовое хранилище секретов с custom-секретами и flow согласований, регистрацию MCP с challenge согласования, валидацию kit с daemon-политикой, skills, панели событий TUI, opt-in матрицы IPv6 и QUIC, аудит egress с корреляционными штампами (allow пишется до соединения, deny-by-rule исполняется) и fail-closed diagnose-бандл (отказ доказан planted PEM-ключом: архив не создан, в stderr только имена правил). Гостевой DNS через bundled gvproxy пока не резолвится (открытый срез); переключение deny при переполнении audit-стока доказано юнит-тестами, живая проверка запланирована на Linux. Она не квалифицирует Windows, native Linux и rootless host-системы, а также облачные команды. Windows WHP не реализован, облачные команды вне области, независимый внешний security review не проводился.
 
 ## 1. Скачайте и проверьте alpha bundle
 
@@ -21,9 +21,10 @@ shasum -a 256 -c SHA256SUMS
 
 ```sh
 mkdir -p ~/.local/bin
-install -m 0755 bin/rsbx ~/.local/bin/rsbx
+install -m 0755 bin/bourn ~/.local/bin/bourn
+ln -sf bourn ~/.local/bin/rsbx
 bin/gyreld-launch.sh &
-~/.local/bin/rsbx daemon status   # running, with version and API contract
+~/.local/bin/bourn daemon status   # running, with version and API contract
 ```
 
 Лаунчер сам запускает containerd, указывает daemon на bundled runtime и включает проверку артефактов по дайджестам перед каждым запуском VM (`--artifact-digests` плюс закрепленный набор `--runtime-artifact`). Никогда не смешивайте бинарники из разных релизов. Опубликованный набор — CLI v0.0.86, daemon v0.0.109, API-контракт 0.0.38. Не направляйте daemon на сокет или каталог состояния другой установки. В бандле лаунчер называется `bin/gyreld-launch.sh`. В старых архивах (r4 и раньше, опубликованных под прежним брендом) находится `bin/rheicd-launch.sh`; запускайте то имя, которое лежит в распакованном каталоге `bin/`.
@@ -34,33 +35,33 @@ bin/gyreld-launch.sh &
 
 ```sh
 cd /path/to/project
-rsbx run shell .
+bourn run shell .
 ```
 
 `run` создаёт или переиспользует песочницу, запускает её и подключает гостевой шелл. Текущий каталог — workspace по умолчанию; в госте он монтируется по тому же абсолютному пути. `--detach` возвращает управление после старта, аргументы агента идут после `--`.
 
 ```sh
-rsbx ls
-rsbx ls --json
+bourn ls
+bourn ls --json
 ```
 
-Обе команды используют сокет по умолчанию `$HOME/.sandboxes/sandboxesd.sock`. Лаунчер учитывает `GYREL_STATE_DIR`. Устаревшая `RHEIC_STATE_DIR` по-прежнему учитывается, но логирует предупреждение deprecation; переименуйте её в `GYREL_STATE_DIR`. Если daemon запущен в другом месте, передайте `--socket PATH` или задайте `SANDBOXES_SOCKET`. Остальное — `rsbx stop`, `rsbx rm`, `rsbx prune`; остановленная песочница стартует автоматически при `exec`. `rsbx run` и `rsbx create` принимают `--label KEY=VALUE`, а `rsbx prune --filter label=KEY=VALUE` выбирает песочницы по метке.
+Обе команды используют сокет по умолчанию `$HOME/.sandboxes/sandboxesd.sock`. Лаунчер учитывает `GYREL_STATE_DIR`. Устаревшая `RHEIC_STATE_DIR` по-прежнему учитывается, но логирует предупреждение deprecation; переименуйте её в `GYREL_STATE_DIR`. Если daemon запущен в другом месте, передайте `--socket PATH` или задайте `SANDBOXES_SOCKET`. Остальное — `bourn stop`, `bourn rm`, `bourn prune`; остановленная песочница стартует автоматически при `exec`. `bourn run` и `bourn create` принимают `--label KEY=VALUE`, а `bourn prune --filter label=KEY=VALUE` выбирает песочницы по метке.
 
 ## 4. Попробуйте основные поверхности
 
 ```sh
-rsbx ports NAME                          # published ports
-rsbx cp ./file.txt NAME:/tmp/file.txt    # files both ways
-rsbx template save NAME mytpl && rsbx template ls
-rsbx secret ls && rsbx secret set-custom --host api.example.com --env API_KEY
-rsbx policy check network api.openai.com --method GET   # evaluate one request against stored rules
-rsbx kit validate ./my-kit --offline
-rsbx mcp add docs --url https://mcp.example.com/mcp   # registration approval challenge
-rsbx policy approval ls                  # pending consent requests
-rsbx tui                                 # dashboard with live events
+bourn ports NAME                          # published ports
+bourn cp ./file.txt NAME:/tmp/file.txt    # files both ways
+bourn template save NAME mytpl && bourn template ls
+bourn secret ls && bourn secret set-custom --host api.example.com --env API_KEY
+bourn policy check network api.openai.com --method GET   # evaluate one request against stored rules
+bourn kit validate ./my-kit --offline
+bourn mcp add docs --url https://mcp.example.com/mcp   # registration approval challenge
+bourn policy approval ls                  # pending consent requests
+bourn tui                                 # dashboard with live events
 ```
 
-`rsbx` публикует host-порты только на loopback. Внешние host bindings требуют allowlist в настройках daemon `network.publish.allowedCIDRs` и недоступны через CLI в этой сборке. Копирование с хоста печатает примечание с именами скопированных файлов (basenames), а `cp` из хоста в гостя не поддерживается на Windows в этой сборке.
+`bourn` публикует host-порты только на loopback. Внешние host bindings требуют allowlist в настройках daemon `network.publish.allowedCIDRs` и недоступны через CLI в этой сборке. Копирование с хоста печатает примечание с именами скопированных файлов (basenames), а `cp` из хоста в гостя не поддерживается на Windows в этой сборке.
 
 Больше сквозных сценариев с точным ожидаемым выводом — в [пользовательских кейсах](user-cases.md).
 
@@ -71,8 +72,8 @@ State-only режим — fallback для машины без runtime-ассет
 ```sh
 sandboxesd --state "$HOME/.sandboxes-gyrel-check" --socket "$HOME/.sandboxes-gyrel-check/sandboxesd.sock"
 
-rsbx --socket "$HOME/.sandboxes-gyrel-check/sandboxesd.sock" ls
-rsbx --socket "$HOME/.sandboxes-gyrel-check/sandboxesd.sock" diagnose
+bourn --socket "$HOME/.sandboxes-gyrel-check/sandboxesd.sock" ls
+bourn --socket "$HOME/.sandboxes-gyrel-check/sandboxesd.sock" diagnose
 ```
 
 Эти команды подтверждают, что CLI видит локальный daemon и состояние контрольной плоскости. Они не запускают гостя, не доказывают изоляцию VM и не валидируют сессию агента.

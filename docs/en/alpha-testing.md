@@ -5,7 +5,7 @@ command gives the maintainers the information they need **without exposing your
 secrets**:
 
 ```sh
-rsbx diagnose --bundle --out gyrel-diagnose.tar.gz
+bourn diagnose --bundle --out gyrel-diagnose.tar.gz
 ```
 
 ## What the bundle contains
@@ -44,7 +44,7 @@ existing archive before sharing it).
    using the **alpha bug report** template.
 2. Attach `gyrel-diagnose.tar.gz` (drag into the form) and paste its SHA-256
    (`shasum -a 256 …`).
-3. Include: OS/arch, `rsbx --version`, exact command, expected vs actual.
+3. Include: OS/arch, `bourn --version`, exact command, expected vs actual.
 
 If `--bundle` refuses, attach the refusal output (it never contains values) and
 file the issue anyway. The rule name alone is a valuable bug report.

@@ -21,39 +21,39 @@
 
 Встроенный список для зафиксированной базы `sbx v0.50.1`: Claude, Codex,
 Copilot, Cursor, Devin, Docker Agent, Droid, Gemini, Kiro, OpenCode и Shell.
-Альфа позволяет запускать все эти имена через `rsbx run`; встроенные
+Альфа позволяет запускать все эти имена через `bourn run`; встроенные
 агенты Docker остаются preview до проверки авторизации и собственного VM-сценария.
-`rsbx agents list` показывает образ, команду запуска, статус и заметки по авторизации.
+`bourn agents list` показывает образ, команду запуска, статус и заметки по авторизации.
 
-`rsbx run claude` автоматически выбирает сохранённый host secret
+`bourn run claude` автоматически выбирает сохранённый host secret
 `anthropic` и передаёт гостю только ссылку `${proxy:anthropic}`. Реальный ключ
 остаётся в host vault. Это пока проверено тестами CLI, но не живым Claude VM
 сценарием. OAuth-вход Claude внутри гостя не включён: он может сохранить
 учётные данные в sandbox и требует отдельного безопасного host-side адаптера.
 
-Состав реестра меняется вместе с модулем CLI. Проверьте `rsbx run --help` и `internal/agent/registry.yaml` в используемой версии.
+Состав реестра меняется вместе с модулем CLI. Проверьте `bourn run --help` и `internal/agent/registry.yaml` в используемой версии.
 
 ## Формат команд CLI
 
 Формат команды для интерактивной оболочки:
 
 ```sh
-rsbx run shell .
+bourn run shell .
 ```
 
 CLI также принимает команду запуска без подключения терминала:
 
 ```sh
-rsbx run --detach --name review kimi .
-rsbx ls
-rsbx exec -it review /bin/sh
+bourn run --detach --name review kimi .
+bourn ls
+bourn exec -it review /bin/sh
 ```
 
 Аргументы агента передаются после `--`:
 
 ```sh
-rsbx run cursor . -- -p "review this change"
-rsbx run kiro . -- login --use-device-flow
+bourn run cursor . -- -p "review this change"
+bourn run kiro . -- login --use-device-flow
 ```
 
 Если первый аргумент после `--` начинается с флага, Gyrel сохраняет стандартные
@@ -74,12 +74,12 @@ Claude использует сохранённый `anthropic` secret через
 проверены. Для Copilot настроены proxy-маршруты по сохранённому `github` token,
 для Cursor — по API key `cursor`, для Droid — по Factory API key `droid`.
 Их OAuth-вход и live-запросы не проверялись. Добавить API keys можно командами
-`rsbx secret set github`, `rsbx secret set cursor` и `rsbx secret set droid`.
+`bourn secret set github`, `bourn secret set cursor` и `bourn secret set droid`.
 Claude/Codex/Gemini и multi-provider ключи тоже ещё не проверялись в live VM.
 Для Devin нужен host credential relay. Kiro по документации сохраняет device-flow
 credentials внутри VM; правило Gyrel требует хранить их только на host, поэтому
 это остаётся parity blocker. Не
-считайте, что `rsbx login` авторизует AI-агента: команда выполняет вход в Docker.
+считайте, что `bourn login` авторизует AI-агента: команда выполняет вход в Docker.
 Текущие credential-сценарии описаны в разделе [Credentials и вход](credentials.md).
 
 ## Текущие ограничения

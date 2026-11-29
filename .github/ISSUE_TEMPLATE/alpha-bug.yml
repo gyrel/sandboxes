@@ -7,7 +7,7 @@ body:
     attributes:
       value: |
         Thanks for testing the alpha. A diagnostic bundle makes bugs fixable:
-        run `rsbx diagnose --bundle --out gyrel-diagnose.tar.gz` and attach it.
+        run `bourn diagnose --bundle --out gyrel-diagnose.tar.gz` and attach it.
         The bundle never contains secrets; if the command refuses (exit 1),
         paste its output instead and file this issue anyway.
   - type: textarea
@@ -23,9 +23,9 @@ body:
     id: versions
     attributes:
       label: Versions
-      description: rsbx --version, daemon version, bundle digest
+      description: bourn --version, daemon version, bundle digest
       placeholder: |
-        rsbx v0.0.76 …
+        bourn v0.0.76 …
         sandboxesd v0.0.101 …
         archive sha256: …
       render: text
@@ -37,8 +37,8 @@ body:
       label: Reproduction
       description: Exact commands from a clean state where possible; include a uniquely named sandbox
       placeholder: |
-        1. rsbx run --detach --name t1 shell .
-        2. rsbx exec t1 -- …
+        1. bourn run --detach --name t1 shell .
+        2. bourn exec t1 -- …
       render: sh
     validations:
       required: true

@@ -1,6 +1,6 @@
 # Security and limits
 
-Gyrel is alpha software. The local VM design uses containerd, a patched nerdbox shim, libkrun, a pinned guest kernel and rootfs, and a policy-enabled gateway. `rsbx` speaks to the local daemon. A successful CLI command alone does not prove guest isolation or policy enforcement.
+Gyrel is alpha software. The local VM design uses containerd, a patched nerdbox shim, libkrun, a pinned guest kernel and rootfs, and a policy-enabled gateway. `bourn` speaks to the local daemon. A successful CLI command alone does not prove guest isolation or policy enforcement.
 
 | Area | Current evidence | Open gate |
 |---|---|---|

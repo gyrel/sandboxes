@@ -1,6 +1,6 @@
 # Docker `sbx` comparison
 
-The page pairs Docker `sbx` v0.50.1 with Gyrel `rsbx` 0.0.81 command by command. Each row
+The page pairs Docker `sbx` v0.50.1 with Gyrel `bourn` 0.0.81 command by command. Each row
 states what a recorded control shows, and the page names the controls still required
 before a row can move to a stronger status.
 
@@ -9,7 +9,7 @@ before a row can move to a stronger status.
 | Item | Value |
 |---|---|
 | Baseline binary | Docker `sbx` v0.50.1, SHA-256 `a1e506d1b1f2e17bbc54a3b8e9850592860777689fe3f49098be6279b728c45e` |
-| Product binary | Gyrel `rsbx` CLI 0.0.81, SHA-256 `085ec502869ff6c86efacca84af8078a20bd1367f929af496ce007578a1b8669` |
+| Product binary | Gyrel `bourn` CLI 0.0.81, SHA-256 `085ec502869ff6c86efacca84af8078a20bd1367f929af496ce007578a1b8669` |
 | Release record pairing | daemon 0.0.104, API contract 0.0.38 |
 | Platform | macOS ARM64 |
 | Capture date | 2026-11-27 |
@@ -34,7 +34,7 @@ No row carries `parity` yet.
 
 ## Command surface
 
-| Command | Docker `sbx` v0.50.1 | Gyrel `rsbx` 0.0.81 | Status |
+| Command | Docker `sbx` v0.50.1 | Gyrel `bourn` 0.0.81 | Status |
 |---|---|---|---|
 | `run` | Top-level and `run` help compared. Cloud flags include `--detach-keys` on `run`, `--ttl` and `--volume`. | Local grammar. `--detach-keys` is absent from `run`; `--template` aliases `--image`; `--kit` takes one string. | `unverified` |
 | `create` | Full flag set, including cloud `--image-ref`, `--profile`, `--mount`, `--ttl` and `--volume`. | `--image` replaces `--image-ref`; `--policy-profile` replaces `--profile`; `--kit` is single; `--skills readwrite` is unsupported; `--deny-write`, `--docker` and `--idempotency-key` are added. | `partial` |
@@ -54,13 +54,13 @@ No row carries `parity` yet.
 | `settings` | `get`, `ls`, `set` and `unset`. | Same subcommands; documents `~/.config/rheic/settings.toml` and the sbx settings record shape. | `partial` |
 | `tui` | `tui` command. | `tui` command present in top-level help. | `unverified` |
 | `login` and `logout` | `login` and `logout` under Other. | `login` and `logout` under Management. | `unverified` |
-| help layout | Cobra sections: Sandbox, Management, Experimental, Other. Unknown command with `--help` prints the nearest ancestor help and exits 0. | Sections add Unsupported Docker Sandboxes Commands. `template` moves to Experimental; `env`, `login` and `logout` move to Management; `agents` is rsbx-only. Unknown command with `--help` exits 1. | `differs` |
+| help layout | Cobra sections: Sandbox, Management, Experimental, Other. Unknown command with `--help` prints the nearest ancestor help and exits 0. | Sections add Unsupported Docker Sandboxes Commands. `template` moves to Experimental; `env`, `login` and `logout` move to Management; `agents` is bourn-only. Unknown command with `--help` exits 1. | `differs` |
 | `policy ls` | `policy ls` reports default allow rules in a `POLICY / SOURCE / APPLIES TO / SUMMARY` table. | `policy ls` is present; baseline rules output was not captured. | `unverified` |
 
 !!! info "Command names are not evidence"
 
     A matching command or flag name is not evidence of matching behaviour. Flags, prompts,
-    exit codes, guest-visible state and cleanup need same-input live controls. `rsbx` is
+    exit codes, guest-visible state and cleanup need same-input live controls. `bourn` is
     the Gyrel binary; it does not occupy Docker's `sbx` name. Runtime boundaries are
     listed in [limits](limits.md).
 
@@ -98,7 +98,7 @@ a stronger status only after its controls are recorded in the ledger
 | Area | What differs | Basis |
 |---|---|---|
 | `policy approval` | The command is retained but hidden; `inspect`, `ls` and `respond` match the `sbx` shapes. | The documented approval surface is `policy org`. |
-| help layout | An unknown command with `--help` exits 1 instead of printing ancestor help; `template` moves to Experimental, `env`, `login` and `logout` move to Management; an Unsupported section is added; `agents` is rsbx-only. | Strict unknown-command handling, recorded as intentional. |
+| help layout | An unknown command with `--help` exits 1 instead of printing ancestor help; `template` moves to Experimental, `env`, `login` and `logout` move to Management; an Unsupported section is added; `agents` is bourn-only. | Strict unknown-command handling, recorded as intentional. |
 | `--cloud` | `--cloud` is absent; `move`, `ttl` and `volume` return `unsupported` with exit 1. | Accepted alpha non-goal, tracked in [limits](limits.md). |
 | `mcp` header | Recorded gap in literal header handling. | Non-goal for the current release. |
 
@@ -124,7 +124,7 @@ artifact path and digest.
 
 ### Pending records
 
-Entries for the current `sbx`/`rsbx` pair that do not exist yet stay `pending` in the
+Entries for the current `sbx`/`bourn` pair that do not exist yet stay `pending` in the
 ledger and are not cited as evidence. The ledger also carries historical state assertions
 from earlier rounds; they do not close current-pair rows. Agent sessions and authenticated
 Codex controls are outside this probe; see [agents](agents.md) and [limits](limits.md).

@@ -3,7 +3,7 @@
 Gyrel — локальная control plane для агентских sandbox-сессий. У компонентов разные обязанности; собирать их нужно из совместимых версий модулей.
 
 ```text
-rsbx CLI / terminal dashboard
+bourn CLI / terminal dashboard
           │ local API through sandboxes-go-sdk
           ▼
       sandboxesd ───── host credential vault

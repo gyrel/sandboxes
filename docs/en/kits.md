@@ -5,12 +5,12 @@ A kit is a local YAML file or Docker v2 directory containing `spec.yaml` (or `sp
 ## Inspect and apply
 
 ```sh
-rsbx kit inspect ./kit.yaml
-rsbx kit ls
-rsbx run --kit ./kit.yaml .
+bourn kit inspect ./kit.yaml
+bourn kit ls
+bourn run --kit ./kit.yaml .
 ```
 
-The available commands and fields depend on the CLI version. The CLI registry and `rsbx --help` are authoritative for an installed build.
+The available commands and fields depend on the CLI version. The CLI registry and `bourn --help` are authoritative for an installed build.
 
 ## Minimal example
 
@@ -36,7 +36,7 @@ Kits declare `apiVersion: gyrel.dev/v1alpha1`. A kit that still declares the old
 ## Current limits
 
 - The parser accepts a strict subset of Docker Kits v2 `spec.yaml` sandboxes and nested OAuth fields. Only the built-in `openai` OAuth declaration is currently runnable: it uses the daemon's fixed `api.openai.com` route. Generic OAuth declarations are rejected by the daemon at create time until host TLS interception, per-service routing, guest credential-file setup and lifecycle cleanup are implemented.
-- The built-in `rsbx run codex` path checks a stored API key first and otherwise uses host-side OpenAI OAuth. Docker kit schema acceptance does not imply Docker runtime parity; remote kits, mixins and signature verification are not implemented.
+- The built-in `bourn run codex` path checks a stored API key first and otherwise uses host-side OpenAI OAuth. Docker kit schema acceptance does not imply Docker runtime parity; remote kits, mixins and signature verification are not implemented.
 - Kits are local YAML; OCI distribution and signature verification are not implemented.
 - A non-empty MCP allowlist is rejected rather than silently ignored.
 - Kit configuration does not make preview agents or blocked runtime features suitable for production.
