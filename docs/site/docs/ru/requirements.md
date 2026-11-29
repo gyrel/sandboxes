@@ -2,7 +2,7 @@
 
 Gyrel — альфа-ПО с опубликованными релизными артефактами. Проверенный нативный VM-путь рассчитан на macOS с Apple silicon. Перед запуском VM соберите модули и подготовьте runtime-артефакты.
 
-Текущая релизная линия — CLI `rsbx` v0.0.86, daemon `sandboxesd` v0.0.109 и локальный API-контракт 0.0.38, SDK 0.0.36 и runtime v0.1.2. Текущий alpha bundle — `alpha-2026-11-28-r9` (`gyrel-sandboxes-alpha-darwin-arm64-r9.tar.gz`). Более ранний bundle, опубликованный под прежним брендом, содержит CLI v0.0.74, daemon v0.0.98 и API-контракт 0.0.38. Устанавливайте релизные бинарники из релизов проекта; сборка из исходников нужна только для разработки.
+Текущая релизная линия — CLI `bourn` v0.0.86, daemon `sandboxesd` v0.0.109 и локальный API-контракт 0.0.38, SDK 0.0.36 и runtime v0.1.2. Текущий alpha bundle — `alpha-2026-11-28-r9` (`gyrel-sandboxes-alpha-darwin-arm64-r9.tar.gz`). Более ранний bundle, опубликованный под прежним брендом, содержит CLI v0.0.74, daemon v0.0.98 и API-контракт 0.0.38. Устанавливайте релизные бинарники из релизов проекта; сборка из исходников нужна только для разработки.
 
 ## Поддерживаемая среда разработки
 
@@ -23,7 +23,7 @@ Gyrel — альфа-ПО с опубликованными релизными �
 ```sh
 cd modules/sandboxes-cli
 mkdir -p ./bin
-go build -o ./bin/rsbx ./cmd/rsbx
+go build -o ./bin/bourn ./cmd/bourn
 
 cd ../sandboxes-daemon
 mkdir -p ./bin

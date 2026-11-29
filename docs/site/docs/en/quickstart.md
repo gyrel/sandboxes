@@ -1,8 +1,8 @@
 # Quick start
 
-This guide installs the released Sandboxes alpha by Gyrel and boots a microVM on macOS ARM64. The microVM path is the primary path. The launcher starts the pinned containerd, and the daemon drives the nerdbox shim and libkrun. `rsbx run shell .` creates or reuses the sandbox, starts it, and attaches the guest shell. State-only mode is a labelled fallback for hosts without runtime assets and does not boot a VM.
+This guide installs the released Sandboxes alpha by Gyrel and boots a microVM on macOS ARM64. The microVM path is the primary path. The launcher starts the pinned containerd, and the daemon drives the nerdbox shim and libkrun. `bourn run shell .` creates or reuses the sandbox, starts it, and attaches the guest shell. State-only mode is a labelled fallback for hosts without runtime assets and does not boot a VM.
 
-The published alpha is CLI `rsbx` v0.0.86, daemon `sandboxesd` v0.0.109, and local API contract 0.0.38, assembled as one verified alpha bundle with pinned runtime assets and artifact digests. Binaries ship with `SHA256SUMS`; the bundle launcher verifies every runtime artifact by SHA-256 before each VM launch and refuses unverified bytes. Live acceptance on macOS ARM64 covers the full VM lifecycle, workspaces, `cp`, port publishing, template save/load with live roundtrip, host vault credentials with custom secrets and the approval flow, `mcp` registration with approval challenges, kit validation with the daemon policy, skills, the TUI event panels, the IPv6 and QUIC opt-in matrices, correlation-stamped egress audit (allow recorded before the connection, deny-by-rule enforced) and the fail-closed diagnose bundle (refusal proven with a planted PEM key: no archive, rule ids only). Guest DNS through the bundled gvproxy still does not resolve (open slice), and sink-full audit flip is proven by unit tests with live confirmation scheduled on Linux. It does not qualify Windows, native Linux or rootless hosts, or cloud commands. Windows WHP is not implemented, cloud commands are out of scope, and no independent external security review has been completed.
+The published alpha is CLI `bourn` v0.0.87, daemon `sandboxesd` v0.0.109, and local API contract 0.0.38, assembled as one verified alpha bundle with pinned runtime assets and artifact digests. Binaries ship with `SHA256SUMS`; the bundle launcher verifies every runtime artifact by SHA-256 before each VM launch and refuses unverified bytes. Live acceptance on macOS ARM64 covers the full VM lifecycle, workspaces, `cp`, port publishing, template save/load with live roundtrip, host vault credentials with custom secrets and the approval flow, `mcp` registration with approval challenges, kit validation with the daemon policy, skills, the TUI event panels, the IPv6 and QUIC opt-in matrices, correlation-stamped egress audit (allow recorded before the connection, deny-by-rule enforced) and the fail-closed diagnose bundle (refusal proven with a planted PEM key: no archive, rule ids only). Guest DNS through the bundled gvproxy still does not resolve (open slice), and sink-full audit flip is proven by unit tests with live confirmation scheduled on Linux. It does not qualify Windows, native Linux or rootless hosts, or cloud commands. Windows WHP is not implemented, cloud commands are out of scope, and no independent external security review has been completed.
 
 ## 1. Download and verify the alpha bundle
 
@@ -21,9 +21,10 @@ The host needs Homebrew `e2fsprogs` (`brew install e2fsprogs`) for `mkfs.ext4`; 
 
 ```sh
 mkdir -p ~/.local/bin
-install -m 0755 bin/rsbx ~/.local/bin/rsbx
+install -m 0755 bin/bourn ~/.local/bin/bourn
+ln -sf bourn ~/.local/bin/rsbx
 bin/gyreld-launch.sh &
-~/.local/bin/rsbx daemon status   # running, with version and API contract
+~/.local/bin/bourn daemon status   # running, with version and API contract
 ```
 
 The launcher starts containerd on its own and points the daemon at the bundled runtime. It enables per-launch artifact digest verification (`--artifact-digests` plus the pinned `--runtime-artifact` set). Never mix binaries from different releases. The published set is CLI v0.0.86 with daemon v0.0.109 and API contract 0.0.38. Do not point the daemon at a socket or state directory owned by another installation. The bundle ships the launcher as `bin/gyreld-launch.sh`. Older archives (r4 and earlier, published under the previous brand) ship `bin/rheicd-launch.sh`; run the launcher name present in the extracted `bin/` directory.
@@ -34,33 +35,33 @@ For development against an existing local runtime, you can instead run `bin/sand
 
 ```sh
 cd /path/to/project
-rsbx run shell .
+bourn run shell .
 ```
 
 `run` creates or reuses the sandbox, starts it, and attaches the guest shell. The current directory is the default workspace, mounted in the guest at the same absolute path. `--detach` returns after startup, and agent arguments follow `--`.
 
 ```sh
-rsbx ls
-rsbx ls --json
+bourn ls
+bourn ls --json
 ```
 
-Both commands use the default socket `$HOME/.sandboxes/sandboxesd.sock`. The launcher honors `GYREL_STATE_DIR`. The legacy `RHEIC_STATE_DIR` is still honored but logs a deprecation warning; rename it to `GYREL_STATE_DIR`. If you started the daemon elsewhere, pass `--socket PATH` or set `SANDBOXES_SOCKET`. Use `rsbx stop`, `rsbx rm`, and `rsbx prune` for the rest of the lifecycle; a stopped sandbox restarts automatically on `exec`. `rsbx run` and `rsbx create` accept `--label KEY=VALUE`, and `rsbx prune --filter label=KEY=VALUE` selects by label.
+Both commands use the default socket `$HOME/.sandboxes/sandboxesd.sock`. The launcher honors `GYREL_STATE_DIR`. The legacy `RHEIC_STATE_DIR` is still honored but logs a deprecation warning; rename it to `GYREL_STATE_DIR`. If you started the daemon elsewhere, pass `--socket PATH` or set `SANDBOXES_SOCKET`. Use `bourn stop`, `bourn rm`, and `bourn prune` for the rest of the lifecycle; a stopped sandbox restarts automatically on `exec`. `bourn run` and `bourn create` accept `--label KEY=VALUE`, and `bourn prune --filter label=KEY=VALUE` selects by label.
 
 ## 4. Try the core surfaces
 
 ```sh
-rsbx ports NAME                          # published ports
-rsbx cp ./file.txt NAME:/tmp/file.txt    # files both ways
-rsbx template save NAME mytpl && rsbx template ls
-rsbx secret ls && rsbx secret set-custom --host api.example.com --env API_KEY
-rsbx policy check network api.openai.com --method GET   # evaluate one request against stored rules
-rsbx kit validate ./my-kit --offline
-rsbx mcp add docs --url https://mcp.example.com/mcp   # registration approval challenge
-rsbx policy approval ls                  # pending consent requests
-rsbx tui                                 # dashboard with live events
+bourn ports NAME                          # published ports
+bourn cp ./file.txt NAME:/tmp/file.txt    # files both ways
+bourn template save NAME mytpl && bourn template ls
+bourn secret ls && bourn secret set-custom --host api.example.com --env API_KEY
+bourn policy check network api.openai.com --method GET   # evaluate one request against stored rules
+bourn kit validate ./my-kit --offline
+bourn mcp add docs --url https://mcp.example.com/mcp   # registration approval challenge
+bourn policy approval ls                  # pending consent requests
+bourn tui                                 # dashboard with live events
 ```
 
-`rsbx` publishes host ports on loopback only. Non-loopback host binds require the daemon settings allowlist `network.publish.allowedCIDRs` and are not available through the CLI in this build. Copying from the host prints a disclosure note with the copied basenames, and host-to-guest `cp` is unsupported on Windows in this build.
+`bourn` publishes host ports on loopback only. Non-loopback host binds require the daemon settings allowlist `network.publish.allowedCIDRs` and are not available through the CLI in this build. Copying from the host prints a disclosure note with the copied basenames, and host-to-guest `cp` is unsupported on Windows in this build.
 
 More end-to-end scenarios with exact expected output are in [user cases](user-cases.md).
 
@@ -71,8 +72,8 @@ State-only mode is a fallback for a machine that does not have the runtime asset
 ```sh
 sandboxesd --state "$HOME/.sandboxes-gyrel-check" --socket "$HOME/.sandboxes-gyrel-check/sandboxesd.sock"
 
-rsbx --socket "$HOME/.sandboxes-gyrel-check/sandboxesd.sock" ls
-rsbx --socket "$HOME/.sandboxes-gyrel-check/sandboxesd.sock" diagnose
+bourn --socket "$HOME/.sandboxes-gyrel-check/sandboxesd.sock" ls
+bourn --socket "$HOME/.sandboxes-gyrel-check/sandboxesd.sock" diagnose
 ```
 
 These commands confirm that the CLI can reach the local daemon and inspect control-plane state. They do not boot a guest, prove VM isolation, or validate an agent session.

@@ -5,20 +5,20 @@
 ## Аккаунт Docker
 
 ```sh
-rsbx login
-rsbx logout
+bourn login
+bourn logout
 ```
 
-`login` использует device authorization Docker Hub и сохраняет данные аккаунта в хранилище credentials хоста. Для headless-сценария `rsbx login --username USER --password-stdin` читает personal access token Docker Hub из стандартного ввода. Не помещайте токен в историю shell или аргументы процесса.
+`login` использует device authorization Docker Hub и сохраняет данные аккаунта в хранилище credentials хоста. Для headless-сценария `bourn login --username USER --password-stdin` читает personal access token Docker Hub из стандартного ввода. Не помещайте токен в историю shell или аргументы процесса.
 
-Перед удалением credentials команда `logout` может остановить запущенные локальные sandbox. Она спрашивает подтверждение; `--force` пропускает только этот вопрос. Credentials реестров, добавленные отдельно через `rsbx secret set --registry`, сохраняются. Вход в аккаунт Docker пока не передаёт credentials в guest для скачивания образов; см. [Docker](docker.md).
+Перед удалением credentials команда `logout` может остановить запущенные локальные sandbox. Она спрашивает подтверждение; `--force` пропускает только этот вопрос. Credentials реестров, добавленные отдельно через `bourn secret set --registry`, сохраняются. Вход в аккаунт Docker пока не передаёт credentials в guest для скачивания образов; см. [Docker](docker.md).
 
 ## Secrets сервисов
 
 ```sh
-rsbx secret set openai --sandbox agent-task
-rsbx secret ls
-rsbx secret rm openai --sandbox agent-task
+bourn secret set openai --sandbox agent-task
+bourn secret ls
+bourn secret rm openai --sandbox agent-task
 ```
 
 Интерактивная команда `set` запрашивает значение без отображения. При удалении из терминала CLI просит подтверждение; для автоматизации передавайте `--force`. Secrets хранятся в системном хранилище credentials хоста; SQLite содержит только несекретные метаданные. Secret может быть глобальным или ограниченным sandbox. Альфа поддерживает несколько service secrets на sandbox. Ссылки `${secret:service}` отклоняются. Процессы в гостевой системе могут прочитать переменные окружения, поэтому переведите скрипты на поддерживаемый host proxy route. Proxy хранит provider credentials на host и добавляет их только к запросам на фиксированные provider hosts. Дополнительные маршруты реализованы для сохранённых ключей GitHub, Cursor и Droid; их OAuth-вход и live-запросы не проверялись. Fault testing и независимый security review остаются открытыми. Не выводите раскрытые значения в логи.
@@ -42,13 +42,13 @@ rsbx secret rm openai --sandbox agent-task
 ## Credentials реестров
 
 ```sh
-rsbx secret set --registry ghcr.io --username USER --password-stdin
-rsbx secret ls
-rsbx secret rm --registry ghcr.io --force
+bourn secret set --registry ghcr.io --username USER --password-stdin
+bourn secret ls
+bourn secret rm --registry ghcr.io --force
 ```
 
 Пароль читается из стандартного ввода. Если scope не указан, `secret rm --registry` удаляет host-only и all-sandboxes записи. Используйте `--all-sandboxes`, чтобы удалить только общую запись, или `--sandbox NAME` для одного sandbox. В терминале удаление просит подтверждение; в скриптах передавайте `--force`. Credentials реестра хранятся на хосте. Альфа содержит экспериментальный Docker Hub broker для pull и push из guest: TLS завершается на host, guest получает scoped token, а реальный registry bearer остаётся на host. Поддерживается только Docker Hub. Есть synthetic contract-тесты, но нет live-приёмки registry в VM и сравнения с той же версией `sbx`. Функция не прошла production-квалификацию. Host-only credentials в запросах guest не используются. Не делитесь sandbox с задачей, которой нельзя использовать scoped credential.
 
 ## Что пока не подключено
 
-`rsbx login` — это вход в аккаунт Docker. Чтобы сохранить OpenAI/Codex OAuth на хосте, выполните `rsbx secret set openai --oauth`; токены остаются в хранилище учётных данных хоста. Команда `rsbx secret rm openai --oauth` удаляет их и пытается отозвать refresh token у провайдера. В терминале удаление просит подтверждение; для скриптов используйте `--force`. Для клиента, который принимает bearer token через `OPENAI_API_KEY`, используйте `rsbx run --env 'OPENAI_API_KEY=${oauth:openai}' ...`. В гостевую систему попадает только placeholder; host proxy обновляет токен и подставляет его в запросы к `api.openai.com`. Kit может запросить этот же фиксированный маршрут через `spec.credentials[].oauth.resourceHosts`; `rsbx run --kit FILE` выполнит вход на хосте, если credential ещё не сохранён. Эта ограниченная схема не настраивает token endpoint, не создаёт OAuth-файлы и не разрешает другие resource hosts. `rsbx run codex` использует такой же порядок входа на хосте: при наличии сохранённого OpenAI API key запросы идут через host proxy. Иначе CLI проверяет OAuth-сессию OpenAI, при необходимости запускает вход на хосте и передаёт в sandbox только ссылку OAuth. Сейчас это работает для Codex-запросов через `OPENAI_API_KEY`; relay для OAuth-входа Claude из sandbox, запись provider credential-файлов и другие OAuth-провайдеры ещё не реализованы.
+`bourn login` — это вход в аккаунт Docker. Чтобы сохранить OpenAI/Codex OAuth на хосте, выполните `bourn secret set openai --oauth`; токены остаются в хранилище учётных данных хоста. Команда `bourn secret rm openai --oauth` удаляет их и пытается отозвать refresh token у провайдера. В терминале удаление просит подтверждение; для скриптов используйте `--force`. Для клиента, который принимает bearer token через `OPENAI_API_KEY`, используйте `bourn run --env 'OPENAI_API_KEY=${oauth:openai}' ...`. В гостевую систему попадает только placeholder; host proxy обновляет токен и подставляет его в запросы к `api.openai.com`. Kit может запросить этот же фиксированный маршрут через `spec.credentials[].oauth.resourceHosts`; `bourn run --kit FILE` выполнит вход на хосте, если credential ещё не сохранён. Эта ограниченная схема не настраивает token endpoint, не создаёт OAuth-файлы и не разрешает другие resource hosts. `bourn run codex` использует такой же порядок входа на хосте: при наличии сохранённого OpenAI API key запросы идут через host proxy. Иначе CLI проверяет OAuth-сессию OpenAI, при необходимости запускает вход на хосте и передаёт в sandbox только ссылку OAuth. Сейчас это работает для Codex-запросов через `OPENAI_API_KEY`; relay для OAuth-входа Claude из sandbox, запись provider credential-файлов и другие OAuth-провайдеры ещё не реализованы.

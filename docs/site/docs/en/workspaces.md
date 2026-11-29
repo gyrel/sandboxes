@@ -8,19 +8,19 @@ Use the current directory as the default workspace:
 
 ```sh
 cd /path/to/project
-rsbx run shell .
+bourn run shell .
 ```
 
 Pass additional directories after the agent name. Add `:ro` to mount a directory read-only:
 
 ```sh
-rsbx run shell . /path/to/reference:ro
+bourn run shell . /path/to/reference:ro
 ```
 
 Use `--deny-write` to make a subdirectory read-only while its parent workspace remains writable:
 
 ```sh
-rsbx run --deny-write ./secrets shell .
+bourn run --deny-write ./secrets shell .
 ```
 
 Omit all workspace paths for a mountless sandbox. A mountless sandbox still receives files from its image; it is not an empty filesystem.
@@ -31,7 +31,7 @@ Omit all workspace paths for a mountless sandbox. A mountless sandbox still rece
 
 ```sh
 cd /path/to/project
-rsbx run --clone shell .
+bourn run --clone shell .
 ```
 
 The daemon creates the clone with hooks and credential helpers disabled. As with `sbx`, the clone is placed at the same absolute path the workspace has on the host, and `origin` stays pointed at the read-only source (`/run/sandbox/source`), so the agent can diff its work against the original.
@@ -43,9 +43,9 @@ git fetch sandbox-api
 git log --oneline sandbox-api/HEAD
 ```
 
-Fetched branches are mirrored twice: under `refs/remotes/sandbox-<name>/*` and under `refs/sandboxes/<name>/*`. The mirror survives removal, so `rsbx rm` warns that commits still inside the clone are lost and how to recover a fetched one with `git branch LOCAL refs/sandboxes/<name>/BRANCH`.
+Fetched branches are mirrored twice: under `refs/remotes/sandbox-<name>/*` and under `refs/sandboxes/<name>/*`. The mirror survives removal, so `bourn rm` warns that commits still inside the clone are lost and how to recover a fetched one with `git branch LOCAL refs/sandboxes/<name>/BRANCH`.
 
-`rsbx stop` withdraws that endpoint and clears it from the stored sandbox; `rsbx start` publishes it again, possibly on a different port, and the CLI refreshes the remote URL. `rsbx rm` removes the remote it created. A remote whose URL you changed by hand is preserved with an explicit error instead of being overwritten.
+`bourn stop` withdraws that endpoint and clears it from the stored sandbox; `bourn start` publishes it again, possibly on a different port, and the CLI refreshes the remote URL. `bourn rm` removes the remote it created. A remote whose URL you changed by hand is preserved with an explicit error instead of being overwritten.
 
 Clone mode has narrow requirements and fails closed otherwise:
 
@@ -55,18 +55,18 @@ Clone mode has narrow requirements and fails closed otherwise:
 
 ## Copy files
 
-Exactly one side of `rsbx cp` must be a sandbox path. Guest paths must be absolute:
+Exactly one side of `bourn cp` must be a sandbox path. Guest paths must be absolute:
 
 ```sh
-rsbx cp ./result.json build:/tmp/result.json
-rsbx cp build:/tmp/report.txt ./report.txt
+bourn cp ./result.json build:/tmp/result.json
+bourn cp build:/tmp/report.txt ./report.txt
 ```
 
 The command copies regular files and directory trees. Symbolic links, hard links, and special files are rejected by default. `-L` follows a top-level source symlink; its target must stay within a mounted workspace when the source is inside one. Nested links remain rejected.
 
 ## Reuse a named sandbox
 
-`rsbx run --name NAME` reuses the named sandbox and starts it if needed. Explicitly different workspace paths or read/write modes are rejected instead of silently changing the existing sandbox. Use a new name when you need a different mount set.
+`bourn run --name NAME` reuses the named sandbox and starts it if needed. Explicitly different workspace paths or read/write modes are rejected instead of silently changing the existing sandbox. Use a new name when you need a different mount set.
 
 ## Limits
 

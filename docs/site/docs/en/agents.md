@@ -19,33 +19,33 @@ The alpha registry includes:
 | `dsh` | Preview extension | Gyrel-specific web agent, not part of Docker's built-in set |
 | `cline` | Unsupported | Not part of the Docker built-in set |
 
-The Docker built-in set for the pinned `sbx v0.50.1` baseline is Claude, Codex, Copilot, Cursor, Devin, Docker Agent, Droid, Gemini, Kiro, OpenCode, and Shell. The alpha makes all those names launchable through `rsbx run`; the Docker built-ins remain preview until their auth and owned-VM checks pass. Run `rsbx agents list` to inspect image, launch command, status, and auth notes.
+The Docker built-in set for the pinned `sbx v0.50.1` baseline is Claude, Codex, Copilot, Cursor, Devin, Docker Agent, Droid, Gemini, Kiro, OpenCode, and Shell. The alpha makes all those names launchable through `bourn run`; the Docker built-ins remain preview until their auth and owned-VM checks pass. Run `bourn agents list` to inspect image, launch command, status, and auth notes.
 
-`rsbx run claude` detects a stored host `anthropic` secret and passes only the `${proxy:anthropic}` reference to the guest. The real key stays in the host vault. CLI tests cover this path, but it has not been tested with a live Claude VM. Claude guest OAuth remains disabled because it can store credentials inside the sandbox and needs a separate host-side adapter.
+`bourn run claude` detects a stored host `anthropic` secret and passes only the `${proxy:anthropic}` reference to the guest. The real key stays in the host vault. CLI tests cover this path, but it has not been tested with a live Claude VM. Claude guest OAuth remains disabled because it can store credentials inside the sandbox and needs a separate host-side adapter.
 
-The registry changes with the CLI module. Inspect `rsbx run --help` and the embedded `internal/agent/registry.yaml` from the version you use.
+The registry changes with the CLI module. Inspect `bourn run --help` and the embedded `internal/agent/registry.yaml` from the version you use.
 
 ## CLI command shape
 
 The documented command shape for an interactive shell is:
 
 ```sh
-rsbx run shell .
+bourn run shell .
 ```
 
 The CLI also accepts a detached invocation:
 
 ```sh
-rsbx run --detach --name review kimi .
-rsbx ls
-rsbx exec -it review /bin/sh
+bourn run --detach --name review kimi .
+bourn ls
+bourn exec -it review /bin/sh
 ```
 
 Agent arguments follow `--`:
 
 ```sh
-rsbx run cursor . -- -p "review this change"
-rsbx run kiro . -- login --use-device-flow
+bourn run cursor . -- -p "review this change"
+bourn run kiro . -- login --use-device-flow
 ```
 
 If the first argument after `--` starts with a flag, Gyrel keeps the agent's default launch flags and appends the argument. A bare command or subcommand replaces the defaults, matching Docker's documented launch rule.
@@ -54,7 +54,7 @@ The CLI grammar defines `run` as create-or-reuse, start, and attach. Runtime and
 
 ## Authentication
 
-Provider sign-in is separate from Gyrel's Docker account sign-in. Codex uses a stored `openai` secret through the host proxy, or host OAuth when no API key is stored. Claude uses a stored `anthropic` secret through the host proxy. Gemini uses a stored `google` API key through a fixed host proxy route; Google account OAuth and Vertex credentials are not brokered. OpenCode and Docker Agent also receive proxy references for stored `openai`, `anthropic`, `google`, `groq`, `mistral`, `openrouter`, and `xai` keys. Their provider setup and live authentication remain unvalidated. Stored GitHub tokens now use fixed host proxy routes for Copilot, Cursor API keys use fixed Cursor host routes, and Factory API keys use fixed routes for Droid. Their OAuth flows and live agent requests remain unvalidated. Store these keys with `rsbx secret set github`, `rsbx secret set cursor`, and `rsbx secret set droid`. Claude/Codex/Gemini and multi-provider key selection are also not live-tested. Devin still needs its host credential relay. Kiro's documented device flow persists credentials in the VM, which Gyrel's host-only secret rule does not allow; this remains a parity blocker. Do not assume `rsbx login` authenticates an AI agent; it signs in to Docker. See [credentials and sign-in](credentials.md) for credential scopes.
+Provider sign-in is separate from Gyrel's Docker account sign-in. Codex uses a stored `openai` secret through the host proxy, or host OAuth when no API key is stored. Claude uses a stored `anthropic` secret through the host proxy. Gemini uses a stored `google` API key through a fixed host proxy route; Google account OAuth and Vertex credentials are not brokered. OpenCode and Docker Agent also receive proxy references for stored `openai`, `anthropic`, `google`, `groq`, `mistral`, `openrouter`, and `xai` keys. Their provider setup and live authentication remain unvalidated. Stored GitHub tokens now use fixed host proxy routes for Copilot, Cursor API keys use fixed Cursor host routes, and Factory API keys use fixed routes for Droid. Their OAuth flows and live agent requests remain unvalidated. Store these keys with `bourn secret set github`, `bourn secret set cursor`, and `bourn secret set droid`. Claude/Codex/Gemini and multi-provider key selection are also not live-tested. Devin still needs its host credential relay. Kiro's documented device flow persists credentials in the VM, which Gyrel's host-only secret rule does not allow; this remains a parity blocker. Do not assume `bourn login` authenticates an AI agent; it signs in to Docker. See [credentials and sign-in](credentials.md) for credential scopes.
 
 ## Current limits
 

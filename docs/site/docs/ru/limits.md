@@ -1,6 +1,6 @@
 # Безопасность и ограничения
 
-Gyrel — альфа-версия. Локальная VM использует containerd, patched nerdbox shim, libkrun, pinned guest kernel и rootfs, а также policy-enabled gateway. `rsbx` обращается к локальному daemon. Успех CLI-команды сам по себе не доказывает изоляцию гостя или применение policy.
+Gyrel — альфа-версия. Локальная VM использует containerd, patched nerdbox shim, libkrun, pinned guest kernel и rootfs, а также policy-enabled gateway. `bourn` обращается к локальному daemon. Успех CLI-команды сам по себе не доказывает изоляцию гостя или применение policy.
 
 | Область | Текущее evidence | Открытый пункт |
 |---|---|---|

@@ -8,8 +8,9 @@
 | `github.com/rheic/…` | `github.com/gyrel/…` | go.mod module, все imports, go.work, README install-строки |
 | Rheic SandBoxes / Rheic | Gyrel SandBoxes / Gyrel | доки (EN/RU), site_name, CHANGELOG-заголовки, help-тексты |
 | `Rheic` в комментариях кода | `Gyrel` | комментарии/doc.go |
+| `rsbx` (CLI binary) | `bourn` (каноничный бинарник) | CLI cmd/bourn; `rsbx` остаётся переходным argv0-алиасом с warning |
 
-`rsbx`, `sandboxesd`, `ctr`, `gvproxy`, `nerdbox-*`, `sbx`-совместимость — **не меняются** (нейтральные имена бинарей).
+`sandboxesd`, `ctr`, `gvproxy`, `nerdbox-*`, `sbx`-совместимость — **не меняются** (нейтральные имена бинарей). `rsbx` остаётся переходным symlink/argv0-псевдонимом для `bourn`.
 
 ## 2. Дисковые и wire-контракты (осторожно!)
 | Артефакт | Было | Стало | Миграция (alpha-правило) |

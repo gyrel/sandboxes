@@ -7,22 +7,22 @@
 Выберите default-deny для одной песочницы или для глобального значения по умолчанию:
 
 ```sh
-rsbx run --policy-profile deny-all shell .
-rsbx policy init deny-all
-rsbx settings set policy.profile deny-all
+bourn run --policy-profile deny-all shell .
+bourn policy init deny-all
+bourn settings set policy.profile deny-all
 ```
 
-Действующие профили — `allow-all`, `balanced` и `deny-all`; `sbx-compat` принимается как alias для `allow-all`. Выбранный профиль сохраняется вместе с sandbox и показывается в таблице `rsbx ls` и в `rsbx get`.
+Действующие профили — `allow-all`, `balanced` и `deny-all`; `sbx-compat` принимается как alias для `allow-all`. Выбранный профиль сохраняется вместе с sandbox и показывается в таблице `bourn ls` и в `bourn get`.
 
 Правила при создании принимают IPv4 CIDR и необязательный порт. По умолчанию используется TCP; для UDP добавьте префикс `udp:`:
 
 ```sh
-rsbx run --allow-network 203.0.113.8/32:443 shell .
-rsbx run --allow-network udp:203.0.113.53/32:53 shell .
-rsbx run --deny-network 203.0.113.0/24 shell .
+bourn run --allow-network 203.0.113.8/32:443 shell .
+bourn run --allow-network udp:203.0.113.53/32:53 shell .
+bourn run --deny-network 203.0.113.0/24 shell .
 ```
 
-В примерах используются специальные адреса для документации. Замените их только на адреса, нужные задаче. Запрет имеет приоритет над разрешением. Глобальные правила и правила sandbox показывает `rsbx policy ls`.
+В примерах используются специальные адреса для документации. Замените их только на адреса, нужные задаче. Запрет имеет приоритет над разрешением. Глобальные правила и правила sandbox показывает `bourn policy ls`.
 
 Доменные правила требуют настроенный DNS upstream и совместимую patched-сборку gateway. Проверка TLS для доменных правил остаётся экспериментальной. Для неё известны ограничения с encrypted ClientHello, UDP только по домену и пересечениями с прямыми IP-правилами. Не используйте доменное разрешение как универсальный DNS- или HTTP-фильтр.
 
@@ -38,15 +38,15 @@ HTTP-условия оцениваются по ограниченному reque
 
 Allow и deny с одинаковым selector в одном scope отклоняются типизированной ошибкой конфликта с именами обоих правил. Противоположные дубликаты отклоняются при изменении политики, а не оставляются на разрешение datapath.
 
-Слой политики gateway реализует, валидирует и рендерит эти условия, но локальная surface политики `rsbx` пока не содержит полей `method`, `path` и `query`. Поэтому в этой альфе `rsbx run` и `rsbx policy` не могут создать правило с HTTP-условиями. Live-применение HTTP-условий и CONNECT в datapath `gvproxy` также остаётся непроверенным, поэтому HTTP-правило не доказывает работающий пакетный фильтр.
+Слой политики gateway реализует, валидирует и рендерит эти условия, но локальная surface политики `bourn` пока не содержит полей `method`, `path` и `query`. Поэтому в этой альфе `bourn run` и `bourn policy` не могут создать правило с HTTP-условиями. Live-применение HTTP-условий и CONNECT в datapath `gvproxy` также остаётся непроверенным, поэтому HTTP-правило не доказывает работающий пакетный фильтр.
 
 ## Опубликуйте порт
 
 Опубликованные guest-порты привязываются к loopback host-системы и недоступны другим устройствам локальной сети:
 
 ```sh
-rsbx run --publish 127.0.0.1:8080:3000 shell .
-rsbx ports my-sandbox
+bourn run --publish 127.0.0.1:8080:3000 shell .
+bourn ports my-sandbox
 ```
 
 Поддерживаются TCP и UDP. Формы IPv4 и IPv6 loopback доступны на совместимых сборках gateway. Guest-приложение должно слушать адрес, доступный из интерфейса sandbox, обычно `0.0.0.0`.
@@ -56,13 +56,13 @@ rsbx ports my-sandbox
 ## Просмотр и изменение правил
 
 ```sh
-rsbx policy ls my-sandbox
-rsbx policy allow network --sandbox my-sandbox 203.0.113.8/32:443
-rsbx policy deny network --sandbox my-sandbox 203.0.113.8/32:443
-rsbx policy check network --sandbox my-sandbox 203.0.113.8:443
+bourn policy ls my-sandbox
+bourn policy allow network --sandbox my-sandbox 203.0.113.8/32:443
+bourn policy deny network --sandbox my-sandbox 203.0.113.8/32:443
+bourn policy check network --sandbox my-sandbox 203.0.113.8:443
 ```
 
-Локальная команда `policy check` оценивает сохранённые правила. Она не спрашивает gateway и не доказывает, что сетевой пакет будет пропущен. `rsbx policy ls --json` выводит sbx-схему `{"rules":[...]}`; `rsbx policy org` показывает enforced и advisory правила организации.
+Локальная команда `policy check` оценивает сохранённые правила. Она не спрашивает gateway и не доказывает, что сетевой пакет будет пропущен. `bourn policy ls --json` выводит sbx-схему `{"rules":[...]}`; `bourn policy org` показывает enforced и advisory правила организации.
 
 ## Ограничения
 
